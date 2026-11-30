@@ -161,6 +161,7 @@ describe("a Coach turn runs as an authenticated Convex action", () => {
     expect(result.coach.text).toBe("You're someone who shows up.");
     expect(modelCalls).toHaveLength(1);
     const body = modelCalls[0].body;
+    expect(DEFAULT_COACH_MODEL).toBe("gpt-6-luna");
     expect(body.model).toBe(DEFAULT_COACH_MODEL);
     expect(body.store).toBe(false);
     expect(body.tools.map((tool: { name: string }) => tool.name).sort()).toEqual([...COACH_TOOL_NAMES].sort());
@@ -177,6 +178,15 @@ describe("a Coach turn runs as an authenticated Convex action", () => {
     }
     expect(body.safety_identifier).toMatch(/^rt-[0-9a-f]{32}$/);
     expect(body.input[body.input.length - 1]).toEqual({ role: "user", content: "Why push today?" });
+  });
+
+  test("COACH_MODEL on the deployment overrides the default model", async () => {
+    process.env.COACH_MODEL = "gpt-5.6-luna";
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE);
+    await send(t, ALICE, "Why push today?");
+    expect(modelCalls).toHaveLength(1);
+    expect(modelCalls[0].body.model).toBe("gpt-5.6-luna");
   });
 });
 

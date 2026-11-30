@@ -2121,3 +2121,10 @@ Two lines added to the Diet paragraph of the instructions (`convex/coachPrompt.t
 With them `gpt-5.6-luna` passed all 35 turns in every run, while `gpt-6-luna` still declined the sample-meals turn in 3 of 6 runs, short of the every-run bar, so `DEFAULT_COACH_MODEL` (`convex/coachModel.ts`) stays `gpt-5.6-luna`.
 The clarification ships; the disclosure and its version are unchanged.
 ADR-0017's 2026-11-30 amendment records the decision.
+
+## The Coach defaults to `gpt-6-luna` (2026-11-30)
+
+`DEFAULT_COACH_MODEL` (`convex/coachModel.ts`) is now `gpt-6-luna`, matching what production already ran through its `COACH_MODEL` override, where a full `convex/coachEval.ts` run passed 35 of 35.
+The captain accepts its known miss, declining an adult's sample day of eating in 3 of 6 earlier runs; ADR-0017's second 2026-11-30 amendment records the decision.
+Every request setting is unchanged, `COACH_MODEL` still overrides the default (a test now pins both), and `COACH_MODEL=gpt-5.6-luna` on a deployment goes back to the previous model.
+The disclosure, the privacy policy and the disclosure version (4) are unchanged, since they name OpenAI, never the model.

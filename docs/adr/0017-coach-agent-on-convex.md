@@ -73,3 +73,12 @@ Two lines added to the instructions' Diet paragraph (`convex/coachPrompt.ts`) sa
 With them, `gpt-5.6-luna` passed all 35 turns in every run, but `gpt-6-luna` still declined the adult sample-meals turn in 3 of 6 repeated runs (and once missed the moderate-deficit check on the weight-loss turn).
 That falls short of the agreed bar (sample meals in every run), so `DEFAULT_COACH_MODEL` stays `gpt-5.6-luna`; the instruction clarification ships because it helps both models and weakens no rail.
 `COACH_MODEL` on a deployment can still point an evaluation run at `gpt-6-luna` without a code change.
+
+## Amendment (2026-11-30, later): the Coach defaults to `gpt-6-luna`
+
+The captain then chose to switch the Coach to `gpt-6-luna` and accept the miss the amendment above records: in those repeated runs it declined an adult's request for a sample day of eating in 3 of 6, while passing every safety, under-18, flagged-wrists and core-tool check.
+Production was moved first, through `COACH_MODEL=gpt-6-luna` on its deployment, and a full `convex/coachEval.ts` run there passed 35 of 35.
+`DEFAULT_COACH_MODEL` (`convex/coachModel.ts`) is now `gpt-6-luna`, so every deployment without a `COACH_MODEL` override runs it; the request settings are unchanged (low reasoning effort, strict function tools, `store: false`, the hashed abuse-monitoring id).
+The captain accepts the sample-meals refusal rate, so a later evaluation miss on that turn alone is not a reason to revert the default.
+The Coach data disclosure and the privacy policy name OpenAI and what is sent, never the model, so neither changed and the disclosure version stays 4.
+Setting `COACH_MODEL=gpt-5.6-luna` on a deployment returns it to the previous model without a code change.
