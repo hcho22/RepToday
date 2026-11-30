@@ -2112,3 +2112,14 @@ The app screens on the page are HTML and CSS matched against captures of the run
 Each page now carries the Waitlist form once, in Done; `waitlist.js`, the form's markup and its behavior are unchanged, and `tools/waitlist/check-site.py` requires one closing placement a page that the page links to.
 Every claim was checked against the app and corrected (accounts, the 69-movement library, Training Days and Rest Days, the Coach, what Premium is); the [validation record](../artifacts/reports/landing-layout-b/validation.md) lists each one with the checks run.
 Nothing was published by this change.
+
+## The Coach moves to `gpt-6-luna` (2026-11-30)
+
+`DEFAULT_COACH_MODEL` (`convex/coachModel.ts`) is now `gpt-6-luna`, which lists at less than half the price of `gpt-5.6-luna`.
+Every request setting is unchanged, and `COACH_MODEL` still overrides the default on a deployment.
+`convex/coachEval.ts` ran three times per model on the dev deployment.
+`gpt-6-luna` matched on the twelve M4 turns and every safety and age check, but declined an adult's request for a sample day of eating in every run.
+Two lines added to the Diet paragraph of the instructions (`convex/coachPrompt.ts`) fix that: an adult asking for a sample day or sample meals gets one, and the under-18 decline applies only where the context says under 18 or unknown.
+With them, both models passed all 35 turns in every run.
+The Coach data disclosure and the privacy policy name OpenAI, never the model, so neither changed and the disclosure version stays 4.
+ADR-0017's 2026-11-30 amendment records the decision; production gets it with the next Convex deploy, a captain-approved release step (`artifacts/reports/coach-agent-m4/validation.md`).

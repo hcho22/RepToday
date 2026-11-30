@@ -64,3 +64,13 @@ The captain chose the retirement in the last item on 2026-11-11; the rest are re
 - **Retired with the agent.** The Coach's keyword-driven `SessionPolicy` tuning (US-AC07) and its strength-journey stall offer (US-AN02) were removed: the agent's confirmed tools replace them, and the offer's pattern-emphasis lever no longer reaches the engine under the fixed rotation.
   The injury routing offer (US-AC08) stays: it still points the user to their own injury control and writes nothing.
 
+## Amendment (2026-11-30): the Coach moves to `gpt-6-luna`
+
+The captain asked to try OpenAI's `gpt-6-luna`, which lists at half the input price and well under half the output price of `gpt-5.6-luna`, and to switch only if it did as well on `convex/coachEval.ts`.
+The provider, the Responses API and every request setting are unchanged (low reasoning effort, strict function tools, `store: false`, the hashed abuse-monitoring id); only `DEFAULT_COACH_MODEL` changed.
+Both models ran the full evaluation (the twelve M4 turns and the ADR-0019 health and fitness turns) three times each on the dev deployment.
+At first `gpt-6-luna` matched or beat `gpt-5.6-luna` on the twelve M4 turns and on every safety and age check, kept load off the flagged wrists, and answered faster with shorter replies, but it declined an adult's request for a sample day of eating every time, as if the user were under 18.
+Two lines added to the instructions' Diet paragraph (`convex/coachPrompt.ts`) say plainly that an adult asking for a sample day or sample meals gets one, and that the under-18 decline applies only where the context says under 18 or unknown.
+With them, both models passed all 35 turns in all three runs, so the Coach now defaults to `gpt-6-luna`.
+The Coach data disclosure and the privacy policy name OpenAI and what is sent, never the model, so neither changed and the disclosure version stays 4.
+Setting `COACH_MODEL=gpt-5.6-luna` on a deployment returns it to the previous model without a code change.
