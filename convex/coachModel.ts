@@ -10,11 +10,10 @@ import { COACH_TOOLS, type ToolCall } from "./coachTools";
  * become proposals the user confirms in the app (`convex/coachTools.ts`). Because a proposal's result
  * is the user's later tap, not a server computation, a turn never needs a second model round trip.
  *
- * Model choice (Open Question 3, decided in M4 and recorded in ADR-0017, amended 2026-11-30):
- * `gpt-6-luna` with low reasoning effort - the provider's fast, low-cost tier, which supports strict
- * function calling and structured arguments; it replaced `gpt-5.6-luna` after matching it on
- * `coachEval`. `COACH_MODEL` on the deployment overrides it for an evaluation run, or a return to the
- * previous model, without a code change.
+ * Model choice (Open Question 3, decided in M4 and recorded in ADR-0017): `gpt-5.6-luna` with low
+ * reasoning effort - the provider's fast, low-cost tier, which supports strict function calling and
+ * structured arguments. `COACH_MODEL` on the deployment overrides it for an evaluation run without a
+ * code change.
  *
  * `OPENAI_API_KEY` is a deployment environment variable; without it the Coach answers
  * `coach_unavailable` and makes no call.
@@ -22,7 +21,7 @@ import { COACH_TOOLS, type ToolCall } from "./coachTools";
 
 declare const process: { readonly env: Readonly<Record<string, string | undefined>> };
 
-export const DEFAULT_COACH_MODEL = "gpt-6-luna";
+export const DEFAULT_COACH_MODEL = "gpt-5.6-luna";
 export const COACH_REASONING_EFFORT = "low";
 /** The output ceiling: a reply plus one Custom Workout's arguments fit well inside it. */
 export const COACH_MAX_OUTPUT_TOKENS = 2400;

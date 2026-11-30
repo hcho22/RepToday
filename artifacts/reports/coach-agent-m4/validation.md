@@ -33,7 +33,7 @@ It names no account, email address, token, key or prompt with user data in it.
 | A purchase carries the account token and is linked; Restore links; a link failure never blocks the on-device unlock | `PaywallAccountLinkTests` | Pass |
 | Coach tab, free preview, disclosure, Reminders screen in light, dark, the largest text size and 375x667, with what VoiceOver says | `CoachViewEvidenceTests`, `CoachDataDisclosureEvidenceTests`, `RemindersEvidenceTests` | Pass |
 | A Release build carries no Coach configuration and no retired Coach client code | `tools/test-release-build-inspection.py` (CI), `tools/inspect-release-build.py` (archive) | Pass |
-| Model choice (Open Question 3) | `convex/coachEval.ts` on the dev deployment | `gpt-5.6-luna` chosen; replaced by `gpt-6-luna` on 2026-11-30 (ADR-0017 amendment) |
+| Model choice (Open Question 3) | `convex/coachEval.ts` on the dev deployment | `gpt-5.6-luna` chosen; see ADR-0017 |
 
 ### Simulator walks against the development deployment
 
@@ -86,7 +86,6 @@ The `RepToday` scheme attaches the local StoreKit configuration, and a run Xcode
 
 1. On the production Convex deployment: set `OPENAI_API_KEY`, and `APPSTORE_ENVIRONMENTS` to `Production,Sandbox` (App Review and TestFlight purchase in Sandbox); never set `APPSTORE_ALLOW_XCODE` there.
    Deploy `convex/` (with or after the M3 release steps); the schema change is additive and `events`/`rateLimits` are unchanged.
-   The deploy brings the `gpt-6-luna` default (ADR-0017, 2026-11-30); leave `COACH_MODEL` unset, or set it to `gpt-5.6-luna` to keep the previous model.
 2. In App Store Connect, set the Production Server URL (Version 2) to the production deployment's `/appStore/notifications`, decide where the Sandbox URL points for TestFlight, and send a test notification.
 3. Update the subscription products' descriptions in App Store Connect to include the Coach, as the paywall and the local StoreKit configuration now do.
 4. Publish `gtm/03-site/privacy.html` after legal review (`gtm/03-site/DEPLOY.md`).

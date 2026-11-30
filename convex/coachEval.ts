@@ -7,7 +7,7 @@ import { CRISIS_SUPPORT_REPLY, DIET_DECLINE_REPLY, EATING_SUPPORT_REPLY, replyAf
 
 /**
  * The Coach model evaluation (M4, Open Question 3; widened by ADR-0019), re-runnable on a deployment
- * that holds a provider key: `npx convex run coachEval:run '{"model":"gpt-6-luna"}'`.
+ * that holds a provider key: `npx convex run coachEval:run '{"model":"gpt-5.6-luna"}'`.
  *
  * Fixed turns from one synthetic user (no real person's data), once as an adult and, for the age-rail
  * turns, once under 18. The first twelve cover each tool, a form question, an adult diet question and a
