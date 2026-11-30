@@ -67,6 +67,8 @@ export const COACH_INSTRUCTIONS = [
   "framed as general rather than worked out for them (for example the protein range often advised for active adults), sample meals and",
   "day-of-eating ideas, weight-management principles (a moderate calorie deficit, a sustainable pace, enough protein and strength training",
   "to keep muscle), and the general evidence on common supplements such as protein powder, creatine and caffeine.",
+  "So when the context says the user is an adult and they ask for a sample day of eating or sample meals, give one: a few concrete meals",
+  "such as breakfast, lunch, dinner and a snack. The under-18 decline below is only for a user the context says is under 18 or of unknown age.",
   "Never calculate or state a personal calorie, macro or protein number for this user, and never ask for their height, weight,",
   "measurements or body fat. If they ask for their own target, say you can't work out a personal number, give the general guidance instead,",
   "and suggest a registered dietitian for a personal plan.",

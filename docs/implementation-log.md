@@ -2112,3 +2112,12 @@ The app screens on the page are HTML and CSS matched against captures of the run
 Each page now carries the Waitlist form once, in Done; `waitlist.js`, the form's markup and its behavior are unchanged, and `tools/waitlist/check-site.py` requires one closing placement a page that the page links to.
 Every claim was checked against the app and corrected (accounts, the 69-movement library, Training Days and Rest Days, the Coach, what Premium is); the [validation record](../artifacts/reports/landing-layout-b/validation.md) lists each one with the checks run.
 Nothing was published by this change.
+
+## `gpt-6-luna` evaluated; the Coach stays on `gpt-5.6-luna` (2026-11-30)
+
+`convex/coachEval.ts` ran against both models on the dev deployment.
+`gpt-6-luna` matched on the twelve M4 turns and every safety and age check, but declined an adult's request for a sample day of eating.
+Two lines added to the Diet paragraph of the instructions (`convex/coachPrompt.ts`) say an adult asking for a sample day or sample meals gets one, and that the under-18 decline applies only where the context says under 18 or unknown.
+With them `gpt-5.6-luna` passed all 35 turns in every run, while `gpt-6-luna` still declined the sample-meals turn in 3 of 6 runs, short of the every-run bar, so `DEFAULT_COACH_MODEL` (`convex/coachModel.ts`) stays `gpt-5.6-luna`.
+The clarification ships; the disclosure and its version are unchanged.
+ADR-0017's 2026-11-30 amendment records the decision.
