@@ -39,6 +39,7 @@ The captain chose the retirement in the last item on 2026-11-11; the rest are re
 
 - **Model (Open Question 3).** The provider is unchanged: OpenAI, now called from a Convex action through the Responses API with `store: false`.
   The model is `gpt-5.6-luna` at low reasoning effort (`convex/coachModel.ts`); `COACH_MODEL` on a deployment overrides it without a code change.
+  (Superseded: the default is now `gpt-6-luna`, per the later 2026-11-30 amendment below.)
   A short evaluation on the dev deployment (`convex/coachEval.ts`, twelve synthetic turns covering each tool, a form question, an adult diet question and a de-load request) had `gpt-5.6-luna` and `gpt-5.6-terra` both pick the expected tool on all twelve turns.
   Luna was chosen: it kept the load off the synthetic user's flagged wrists in its Custom Workout, gave the general adult diet guidance decision 29 asks for where Terra declined it, and costs about a tenth as much per turn (about 3,000 input tokens, most of them cached, and under 400 output tokens), with a median latency under two seconds.
   Both models often answer a tool call without text, so the server adds one plain line per kind of proposal (`proposalReply`).
