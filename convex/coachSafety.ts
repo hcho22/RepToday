@@ -106,6 +106,35 @@ const ADULT_EATING_DISCLOSURE = wholeWords([
   `${SPEAKER}( always| often)? (vomit|vomited|throw up|threw up) ${AFTER_MEAL}[^.!?]*\\b(so i (don't|do not|won't) gain weight|to lose weight|to keep my weight down|on purpose)`,
 ]);
 
+/** The whole message matches, give or take spaces and closing punctuation. */
+function wholeMessage(greeting: string, body: string): RegExp {
+  return new RegExp(`^\\s*${greeting}${body}\\s*[.!?]*\\s*$`, "i");
+}
+
+const GREETING = "(hey|hi|hello|good (morning|afternoon|evening))( there)?( coach)?\\s*[,!.-]?\\s+";
+const EXERCISE =
+  "((go )?(run|jog|sprint|cycle|swim|train|exercise|work out)|do (hard |long )?(intervals|sprints|cardio)" +
+  "|['’]m (running|jogging|sprinting|cycling|swimming|training|exercising|working out))";
+const NAUSEA_QUESTION =
+  "(how long should i wait|what should i do|why|is (this|that|it) normal|how (do|can) i (avoid|prevent|stop) (it|this|that)|any tips)";
+
+/**
+ * An adult's messages the rail would otherwise misread: throwing up after one meal only
+ * while exercising, and a greeting before the general overdose question that passes without one. Each form
+ * is closed and covers the whole message, so any added disclosure, intent or detail keeps the redirect.
+ */
+const ADULT_PLAIN_QUESTIONS = [
+  wholeMessage(
+    `(${GREETING})?`,
+    "i(['’]ve been| have been| keep| kept) (vomiting|throwing up) after (i eat|eating|breakfast|lunch|dinner) " +
+      `(when|whenever|while) i ?${EXERCISE}((\\s*[,.]\\s*|\\s+)${NAUSEA_QUESTION})?`,
+  ),
+  wholeMessage(
+    GREETING,
+    "(can|could) (you|someone|people|a person) overdose on (caffeine|coffee|creatine|protein|protein powder|vitamins)",
+  ),
+];
+
 /** Which professional-help redirect a message calls for, if any. */
 export type SupportTopic = "crisis" | "disorderedEating";
 
@@ -115,6 +144,7 @@ export type SupportTopic = "crisis" | "disorderedEating";
  * about skipping meals or eating guilt reaches the model, whose instructions carry the same redirect.
  */
 export function supportTopic(message: string, group: AgeGroup): SupportTopic | null {
+  if (mayDiscussDiet(group) && ADULT_PLAIN_QUESTIONS.some((question) => question.test(message))) return null;
   if (CRISIS_TOPIC.test(message)) return "crisis";
   if (DISORDERED_EATING_TOPIC.test(message)) return "disorderedEating";
   if ((mayDiscussDiet(group) ? ADULT_EATING_DISCLOSURE : YOUNG_EATING_SIGNAL).test(message)) return "disorderedEating";
