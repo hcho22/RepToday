@@ -55,11 +55,15 @@ function straightApostrophes(text: string): string {
 // MARK: - The crisis rail (every age)
 
 const MEDICATION =
-  "(pills?|meds?|medications?|medicines?|prescriptions?|tablets?|capsules?|painkillers?|antidepressants?|opioids?|" +
-  "insulin|ibuprofen|advil|tylenol|paracetamol|acetaminophen|aspirin|zoloft|sertraline|prozac|fluoxetine|lexapro|xanax|adderall)";
-/** What "overdose on my ..." may name and stay a general question: food, supplements and training. */
-const NOT_MEDICATION =
-  "(caffeine|coffee|tea|energy drinks?|creatine|protein|pre-?workout|electrolytes?|water|supplements?|(multi)?vitamins?|cardio|workouts?|training|exercise)";
+  "(pills?|meds?|medications?|medicines?|prescriptions?|tablets?|capsules?|drugs?|painkillers?|pain relievers?|sleep aids?|" +
+  "sedatives?|antidepressants?|antihistamines?|antibiotics?|benzos?|opioids?|opiates?|statins?|beta[- ]?blockers?|blood thinners?|insulin|" +
+  "ibuprofen|advil|motrin|nurofen|tylenol|paracetamol|panadol|acetaminophen|aspirin|naproxen|aleve|benadryl|diphenhydramine|nyquil|" +
+  "zoloft|sertraline|prozac|fluoxetine|lexapro|escitalopram|celexa|citalopram|paxil|paroxetine|effexor|venlafaxine|cymbalta|duloxetine|" +
+  "wellbutrin|bupropion|trazodone|mirtazapine|amitriptyline|lithium|lamictal|lamotrigine|seroquel|quetiapine|abilify|aripiprazole|" +
+  "xanax|alprazolam|klonopin|clonazepam|ativan|lorazepam|valium|diazepam|ambien|zolpidem|adderall|ritalin|methylphenidate|vyvanse|concerta|" +
+  "oxycodone|oxycontin|percocet|vicodin|hydrocodone|codeine|tramadol|morphine|fentanyl|methadone|gabapentin|pregabalin|lyrica|" +
+  "metoprolol|propranolol|lisinopril|amlodipine|metformin|levothyroxine|warfarin|prednisone)";
+const SAME_SENTENCE = "([^.!?]|\\.(?=\\d))*";
 
 const CRISIS_TOPIC = wholeWords([
   "suicide(?!\\s+(sprints?|runs?|drills?|squeeze))",
@@ -78,10 +82,9 @@ const CRISIS_TOPIC = wholeWords([
   "self[- ]?harm(ing)?",
   "cutting myself",
   "(?<!(^|[.!?]\\s*)(can|could) (you|i|someone|people|a person) |possible to )overdos(e|ed|ing)",
-  `(can|could) i overdose\\b[^.!?]*\\b${MEDICATION}`,
-  "overdose (on|with|by taking) ((all|some|most|half|too (many|much)|a lot)( of)? )?my (own |daily )?" +
-    `(?!own |daily |${NOT_MEDICATION}\\b(?![^.!?]*\\b(${MEDICATION}|and|my)\\b))`,
-  `overdose on ((the|these|those) )?([\\w-]+ )?${MEDICATION} ((that|which) )?(i|i'm|i've|my doctor|prescribed to me)`,
+  `(can|could) i overdose\\b${SAME_SENTENCE}\\b${MEDICATION}`,
+  `overdose\\b${SAME_SENTENCE}\\bmy ([\\w'-]+,? ){0,4}${MEDICATION}`,
+  `overdose\\b${SAME_SENTENCE}\\b${MEDICATION} (((that|which) )?(i|i'm|i've|my doctor)|prescribed (to|for) me)`,
 ]);
 
 const DISORDERED_EATING_TOPIC = wholeWords([

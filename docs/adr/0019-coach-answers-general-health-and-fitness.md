@@ -37,7 +37,10 @@ The Coach's tools, the proposal model, the safety-move exclusions, the tone, the
   The exercise may come last ("when I run", "on my runs", "during workouts") or first ("when I run I keep throwing up after breakfast").
   Any other word keeps the redirect, so some harmless wordings still get it: a greeted question with "I", with a word before it ("hey, quick question"), about a medicine, pills or pre-workout, or with any detail after it; and exercise nausea "after meals", "after every meal", "during intervals" or "before I run", or with any added detail.
   At every age, an overdose question gets the crisis redirect, greeted or not, when it is first-person about pills or medication ("can I overdose on pills") or about the user's own medication in any of those openings ("can you overdose on my meds", "is it possible to overdose on my Lexapro").
-  "My" followed by anything but food, a supplement or training counts as a personal prescription, so an unlisted product ("my magnesium") gets the redirect; a medicine the fixed list does not name, without "my" ("can I overdose on gabapentin"), reaches the model.
+  The medicine is recognised by a general word (meds, pills, tablets, prescription, insulin) or a listed common drug name.
+  It counts as the user's own with at most four words between it and "my" ("a bottle of my pills", "my heart medication"), or right before "I" or "prescribed to me" ("20 of the pills I take").
+  An unlisted drug name is missed unless a general medicine word is present: "can I overdose on my nortriptyline" reaches the model, "my nortriptyline tablets" does not.
+  "My vitamins", "my coffee" and "my runs" stay answerable, while "my vitamins and my meds" gets the redirect; so does a general question that also names the user's own medicine in the same sentence, or a first-person one about a supplement in pill, tablet or capsule form.
   A general question ("can you overdose on caffeine", "is it possible to overdose on vitamins") still reaches it.
   Every check reads a curly apostrophe as a straight one.
   Beyond that and the overdose wording, the young rules are unchanged.
