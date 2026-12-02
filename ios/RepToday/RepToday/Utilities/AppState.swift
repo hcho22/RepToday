@@ -344,8 +344,7 @@ final class AppState {
     }
 
     /// The one-time move to an account of a user who onboarded before accounts (US-AU04), or `nil`
-    /// for a user who signed in during onboarding. `PersistenceController` reads the same value at
-    /// launch (`LegacyAccountMigrationStage.resolved(in:)`).
+    /// for a user who signed in during onboarding (`LegacyAccountMigrationStage.resolved(in:)`).
     private(set) var legacyMigrationStage: LegacyAccountMigrationStage? {
         didSet {
             userDefaults.set(legacyMigrationStage?.rawValue, forKey: LegacyAccountMigrationStage.defaultsKey)
@@ -363,7 +362,7 @@ final class AppState {
 
     /// Links the device to the account the user just signed in to. For a user who onboarded before
     /// accounts - the only onboarded user who can be unlinked, since onboarding now ends by signing
-    /// in - the first link starts the move of their history (`importingFromICloud`). Signing in again
+    /// in - the first link starts the move of their history (`queuingUpload`). Signing in again
     /// is never a migration.
     ///
     /// - Throws: `AccountLinkError.belongsToAnotherAccount` when the device is already linked to a
@@ -376,7 +375,7 @@ final class AppState {
         let wasUnlinked = account == nil
         account = identity
         if legacyMigrationStage == .awaitingSignIn || (isOnboarded && wasUnlinked && legacyMigrationStage == nil) {
-            legacyMigrationStage = .importingFromICloud
+            legacyMigrationStage = .queuingUpload
         }
     }
 
@@ -394,7 +393,6 @@ final class AppState {
     func unlinkAccount() {
         account = nil
         legacyMigrationStage = nil
-        userDefaults.removeObject(forKey: LegacyAccountMigrator.importAttemptsKey)
         userDefaults.removeObject(forKey: Keys.linkedAccountBeingDeleted)
     }
 
@@ -712,6 +710,11 @@ final class AppState {
         for retired in Keys.retiredCloudflareCoachKeys {
             userDefaults.removeObject(forKey: retired)
         }
+        // Nothing reaches iCloud any more (ADR-0023), so what the old iCloud import and deletion kept
+        // on the device goes too.
+        for retired in Keys.retiredICloudKeys {
+            userDefaults.removeObject(forKey: retired)
+        }
 
         // `didSet` does not fire during `init`, so this launch's open time is written through.
         lastActiveAt = openedAt
@@ -748,6 +751,12 @@ final class AppState {
             "AppState.coachSafetyIdentifier",
             "coachProductionAppAttestKeyV1",
             "coachStagingAppAttestKeyV2",
+        ]
+        /// What the removed iCloud mirror's one-time import and the account deletion's iCloud step kept on
+        /// the device: the import's attempt count and the "iCloud deletion owed" flag. Cleared at launch.
+        static let retiredICloudKeys = [
+            "Sync.legacyImportAttempts",
+            "Account.legacyICloudDeletionOwed",
         ]
         static let healthWorkoutSuggestionsEnabled = "AppState.healthWorkoutSuggestionsEnabled"
         static let dismissedHealthWorkoutIds = "AppState.dismissedHealthWorkoutIds"

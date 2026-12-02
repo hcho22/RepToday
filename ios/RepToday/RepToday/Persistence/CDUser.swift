@@ -6,8 +6,8 @@ import Foundation
 /// Scalar identity fields (`id`, `displayName`, `createdAt`, `phaseRaw`) are stored as
 /// native attributes so they are queryable; the nested value types (`profile`,
 /// `subscription`, `consistency`, and the v6 `why`/`duration`/`coldStart`) are stored as
-/// JSON-encoded `Data`. Every attribute is optional because `NSPersistentCloudKitContainer`
-/// (US-N02) requires it - `toUser()` re-imposes the domain model's non-optional contract and
+/// JSON-encoded `Data`. Every attribute is optional because the iCloud mirror the store had before
+/// accounts required it (US-N02; removed, ADR-0023) - `toUser()` re-imposes the domain model's non-optional contract and
 /// throws if a required field is missing, except the additive v6 columns, which decode to
 /// documented defaults when absent so pre-v6 records still load (US-D01).
 @objc(CDUser)

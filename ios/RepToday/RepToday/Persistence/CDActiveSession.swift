@@ -7,8 +7,8 @@ import Foundation
 /// abandoned session survives a full relaunch and can be resumed or discarded from the Ready Screen.
 /// `userId` is a native attribute so the record is queryable by its owner; the snapshot is stored
 /// whole as JSON-encoded `Data` (`stateData`) because it nests the generated `Workout`, the play
-/// counters, and the rest-timer instants. As with `CDSessionPolicy`, attributes are optional for
-/// CloudKit (US-N02) and `toActiveSessionState()` re-imposes the non-optional domain contract,
+/// counters, and the rest-timer instants. As with `CDSessionPolicy`, attributes are optional
+/// (US-N02) and `toActiveSessionState()` re-imposes the non-optional domain contract,
 /// failing loudly rather than resuming a silently-corrupt session.
 @objc(CDActiveSession)
 final class CDActiveSession: NSManagedObject {

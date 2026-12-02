@@ -1,11 +1,11 @@
-import CloudKit
 import CoreData
 import XCTest
 @testable import RepToday
 
 /// US-AU04: a user who onboarded before accounts signs in once on their next launch, and everything on
-/// the phone - and in iCloud - moves to the account. Re-running is safe, an interruption at any stage
-/// loses and duplicates nothing, and nothing on the phone or in iCloud is ever deleted by it.
+/// the phone moves to the account. Re-running is safe, an interruption at any stage loses and
+/// duplicates nothing, and nothing on the phone is ever deleted by it. (The move once also waited for
+/// the iCloud mirror; that mirror is gone, ADR-0023.)
 @MainActor
 final class LegacyAccountMigrationTests: XCTestCase {
     private var suiteName = ""
@@ -53,18 +53,11 @@ final class LegacyAccountMigrationTests: XCTestCase {
         XCTAssertFalse(appState.needsAccountSignIn)
     }
 
-    func testTheICloudMirrorRunsOnlyUntilEverythingIsQueued() {
-        XCTAssertTrue(LegacyAccountMigrationStage.awaitingSignIn.mirrorsICloud)
-        XCTAssertTrue(LegacyAccountMigrationStage.importingFromICloud.mirrorsICloud)
-        XCTAssertFalse(LegacyAccountMigrationStage.uploading.mirrorsICloud)
-        XCTAssertFalse(LegacyAccountMigrationStage.complete.mirrorsICloud)
-    }
-
     func testStagesOnlyMoveForward() throws {
         defaults.set(true, forKey: AppState.Keys.isOnboarded)
         let appState = AppState(userDefaults: defaults)
         try appState.linkAccount(Self.identity)
-        XCTAssertEqual(appState.legacyMigrationStage, .importingFromICloud)
+        XCTAssertEqual(appState.legacyMigrationStage, .queuingUpload)
         appState.advanceLegacyMigration(to: .complete)
         appState.advanceLegacyMigration(to: .uploading)
         XCTAssertEqual(appState.legacyMigrationStage, .complete)
@@ -78,7 +71,7 @@ final class LegacyAccountMigrationTests: XCTestCase {
     func testTheWholeHistoryMovesToTheAccountExactlyOnce() async throws {
         let stack = SyncTestStack()
         let seeded = try await seedLegacyHistory(in: stack)
-        let (appState, server, coordinator) = signIn(stack: stack, importer: SettledImporter(.imported))
+        let (appState, server, coordinator) = signIn(stack: stack)
 
         await coordinator.syncNow()
 
@@ -88,24 +81,6 @@ final class LegacyAccountMigrationTests: XCTestCase {
         try await assertPhoneUnchanged(seeded, stack: stack)
     }
 
-    func testWithoutAnICloudAnswerThePhoneStillUploadsAndTheNextLaunchFinishes() async throws {
-        let stack = SyncTestStack()
-        let seeded = try await seedLegacyHistory(in: stack)
-        let (appState, server, coordinator) = signIn(stack: stack, importer: SettledImporter(.unconfirmed))
-
-        await coordinator.syncNow()
-        XCTAssertEqual(appState.legacyMigrationStage, .importingFromICloud, "iCloud never answered, so the mirror stays on")
-        try await assertAccountHolds(seeded, server: server)
-
-        // Next launch: iCloud answers. Everything is queued again and the re-upload changes nothing.
-        let writesBefore = await server.appliedWrites
-        let relaunch = coordinatorFor(stack: stack, appState: appState, server: server, importer: SettledImporter(.imported))
-        await relaunch.syncNow()
-        XCTAssertEqual(appState.legacyMigrationStage, .complete)
-        let writesAfter = await server.appliedWrites
-        XCTAssertEqual(writesAfter, writesBefore, "re-running the migration duplicates nothing")
-    }
-
     func testAnInterruptedUploadResumesWithNothingLostOrDuplicated() async throws {
         let stack = SyncTestStack()
         let seeded = try await seedLegacyHistory(in: stack, logCount: 40)
@@ -113,14 +88,14 @@ final class LegacyAccountMigrationTests: XCTestCase {
         await server.failPush(call: 2, with: .unreachable)
         let appState = legacyAppState()
         try appState.linkAccount(Self.identity)
-        let first = coordinatorFor(stack: stack, appState: appState, server: server, importer: SettledImporter(.imported))
+        let first = coordinatorFor(stack: stack, appState: appState, server: server)
 
         await first.syncNow()
         XCTAssertEqual(appState.legacyMigrationStage, .uploading, "everything was queued before the upload failed")
         XCTAssertEqual(first.status, .waitingForConnection)
 
         // The app is killed and relaunched: a new coordinator over the same store resumes the queue.
-        let relaunch = coordinatorFor(stack: stack, appState: appState, server: server, importer: SettledImporter(.imported))
+        let relaunch = coordinatorFor(stack: stack, appState: appState, server: server)
         await relaunch.syncNow()
         XCTAssertEqual(appState.legacyMigrationStage, .complete)
         try await assertAccountHolds(seeded, server: server)
@@ -132,7 +107,7 @@ final class LegacyAccountMigrationTests: XCTestCase {
         let seeded = try await seedLegacyHistory(in: stack)
         // The queue was written, but the app died before the stage moved on.
         _ = try await stack.store.enqueueAllRecords(changedAt: LegacyAccountMigrator.queuedAt)
-        let (appState, server, coordinator) = signIn(stack: stack, importer: SettledImporter(.imported))
+        let (appState, server, coordinator) = signIn(stack: stack)
 
         await coordinator.syncNow()
         XCTAssertEqual(appState.legacyMigrationStage, .complete)
@@ -150,7 +125,7 @@ final class LegacyAccountMigrationTests: XCTestCase {
                           content: .profile(payload: try SyncFixtures.payload(newer), focusAreas: []))
         let appState = legacyAppState()
         try appState.linkAccount(Self.identity)
-        let coordinator = coordinatorFor(stack: stack, appState: appState, server: server, importer: SettledImporter(.imported))
+        let coordinator = coordinatorFor(stack: stack, appState: appState, server: server)
 
         await coordinator.syncNow()
 
@@ -165,63 +140,20 @@ final class LegacyAccountMigrationTests: XCTestCase {
         XCTAssertEqual(logs.count, seeded.logs.count, "the history this phone held still reaches the account")
     }
 
-    func testAfterSeveralUnansweredLaunchesTheMoveFinishesWithWhatThePhoneHolds() async throws {
+    /// The move queues the phone's history once, on the first sync after sign-in, and never again:
+    /// once it has moved on, asking it to prepare queues nothing.
+    func testTheMoveQueuesThePhonesHistoryOnlyOnce() async throws {
         let stack = SyncTestStack()
-        _ = try await seedLegacyHistory(in: stack)
-        let appState = legacyAppState()
-        try appState.linkAccount(Self.identity)
-        let server = FakeAccountServer()
-        for launch in 1...5 {
-            let coordinator = coordinatorFor(stack: stack, appState: appState, server: server, importer: SettledImporter(.unconfirmed))
-            await coordinator.syncNow()
-            if launch < 5 {
-                XCTAssertEqual(appState.legacyMigrationStage, .importingFromICloud)
-            }
-        }
-        XCTAssertEqual(appState.legacyMigrationStage, .complete, "the iCloud mirror does not stay on forever")
-    }
-
-    // MARK: - Waiting for iCloud
-
-    /// A device with no iCloud account has nothing to import, and its mirror may never report an import,
-    /// so the wait ends at once instead of running out its time.
-    func testADeviceWithNoICloudAccountHasNothingToImport() async {
-        let monitor = LegacyICloudImportMonitor(accountStatus: { .noAccount })
-        let start = ContinuousClock.now
-        let outcome = await monitor.waitForImport(timeout: .seconds(10))
-        XCTAssertEqual(outcome, .nothingToImport)
-        XCTAssertLessThan(ContinuousClock.now - start, .seconds(2))
-        let restricted = await LegacyICloudImportMonitor(accountStatus: { .restricted }).waitForImport(timeout: .seconds(10))
-        XCTAssertEqual(restricted, .nothingToImport)
-    }
-
-    func testTheMirrorsNoAccountErrorsMeanNothingToImport() {
-        XCTAssertTrue(LegacyICloudImportMonitor.meansNoICloudAccount(CKError(.notAuthenticated)))
-        XCTAssertTrue(LegacyICloudImportMonitor.meansNoICloudAccount(NSError(domain: NSCocoaErrorDomain, code: 134400)))
-        XCTAssertFalse(LegacyICloudImportMonitor.meansNoICloudAccount(CKError(.networkUnavailable)), "offline is worth waiting for")
-        XCTAssertFalse(LegacyICloudImportMonitor.meansNoICloudAccount(nil))
-    }
-
-    func testAnAvailableICloudAccountWaitsForTheImport() async {
-        let outcome = await LegacyICloudImportMonitor(accountStatus: { .available }).waitForImport(timeout: .milliseconds(300))
-        XCTAssertEqual(outcome, .unconfirmed, "with an account, only the mirror's import answers")
-    }
-
-    func testALaunchWaitsForICloudOnlyOnce() async throws {
-        let stack = SyncTestStack()
-        _ = try await seedLegacyHistory(in: stack)
-        let appState = legacyAppState()
-        try appState.linkAccount(Self.identity)
-        let importer = CountingImporter()
-        let coordinator = coordinatorFor(stack: stack, appState: appState, server: FakeAccountServer(), importer: importer)
+        let seeded = try await seedLegacyHistory(in: stack)
+        let (appState, server, coordinator) = signIn(stack: stack)
 
         await coordinator.syncNow()
-        try await stack.logs.save(SyncFixtures.log(daysAgo: 0))
-        await coordinator.syncNow()
+        XCTAssertEqual(appState.legacyMigrationStage, .complete)
+        try await LegacyAccountMigrator(appState: appState, store: stack.store).prepareUpload()
 
-        let waits = await importer.calls
-        XCTAssertEqual(waits, 1, "later cycles in the same launch upload without waiting again")
-        XCTAssertEqual(appState.legacyMigrationStage, .importingFromICloud, "the next launch asks iCloud again")
+        let outbox = try await stack.outbox()
+        XCTAssertEqual(outbox, [], "nothing is queued again after the move")
+        try await assertAccountHolds(seeded, server: server)
     }
 
     // MARK: - The store a pre-account build wrote
@@ -250,7 +182,7 @@ final class LegacyAccountMigrationTests: XCTestCase {
         let outboxBefore = try await stack.outbox()
         XCTAssertEqual(outboxBefore, [], "opening the old store queues nothing by itself")
 
-        let (appState, server, coordinator) = signIn(stack: stack, importer: SettledImporter(.imported))
+        let (appState, server, coordinator) = signIn(stack: stack)
         await coordinator.syncNow()
 
         XCTAssertEqual(appState.legacyMigrationStage, .complete)
@@ -292,26 +224,25 @@ final class LegacyAccountMigrationTests: XCTestCase {
         return AppState(userDefaults: defaults)
     }
 
-    private func signIn(stack: SyncTestStack, importer: any LegacyICloudImporting) -> (AppState, FakeAccountServer, AccountSyncCoordinator) {
+    private func signIn(stack: SyncTestStack) -> (AppState, FakeAccountServer, AccountSyncCoordinator) {
         let appState = legacyAppState()
         XCTAssertEqual(appState.legacyMigrationStage, .awaitingSignIn)
         XCTAssertNoThrow(try appState.linkAccount(Self.identity))
         let server = FakeAccountServer()
-        return (appState, server, coordinatorFor(stack: stack, appState: appState, server: server, importer: importer))
+        return (appState, server, coordinatorFor(stack: stack, appState: appState, server: server))
     }
 
     private func coordinatorFor(
         stack: SyncTestStack,
         appState: AppState,
-        server: FakeAccountServer,
-        importer: any LegacyICloudImporting
+        server: FakeAccountServer
     ) -> AccountSyncCoordinator {
         let cursor = InMemorySyncCursorStore()
         return AccountSyncCoordinator(
             engine: stack.engine(server, cursor: cursor, pushBatchSize: 10),
             store: stack.store,
             appState: appState,
-            migrator: LegacyAccountMigrator(appState: appState, store: stack.store, importer: importer, defaults: defaults, importTimeout: .milliseconds(10)),
+            migrator: LegacyAccountMigrator(appState: appState, store: stack.store),
             beginBackgroundWork: { _ in {} },
             onRemoteChangesApplied: {}
         )
@@ -403,20 +334,4 @@ final class LegacyAccountMigrationTests: XCTestCase {
         cdActivity.setValue(activity.durationMinutes, forKey: "durationMinutes")
         try context.save()
     }
-}
-
-/// Counts how often the migration waited for iCloud; iCloud never answers.
-private actor CountingImporter: LegacyICloudImporting {
-    private(set) var calls = 0
-    func waitForImport(timeout: Duration) async -> LegacyICloudImportOutcome {
-        calls += 1
-        return .unconfirmed
-    }
-}
-
-/// An iCloud import that has already settled one way or the other.
-private struct SettledImporter: LegacyICloudImporting {
-    let outcome: LegacyICloudImportOutcome
-    init(_ outcome: LegacyICloudImportOutcome) { self.outcome = outcome }
-    func waitForImport(timeout: Duration) async -> LegacyICloudImportOutcome { outcome }
 }

@@ -149,7 +149,7 @@ jobs:
   # bare "name=iPhone 16" destination intermittently matches nothing (xcodebuild
   # exits 70).
   #
-  # Signing: the app carries CloudKit / HealthKit / Sign in with Apple
+  # Signing: the app carries HealthKit / Sign in with Apple
   # entitlements, so a fully unsigned build (CODE_SIGNING_ALLOWED=NO) cannot launch
   # the app-hosted test runner on the simulator (verified: it crashes before
   # bootstrapping). Instead we use cert-less ad-hoc signing ("Sign to Run Locally",

@@ -13,7 +13,7 @@ import XCTest
 /// `docs/test-coverage.md` lists the steps). What the backend holds after each step is read with the
 /// Convex CLI, outside the app.
 ///
-/// Apple and Google sign-in, real airplane mode and real iCloud data are device checks, not these.
+/// Apple and Google sign-in and real airplane mode are device checks, not these.
 final class AccountEndToEndUITests: XCTestCase {
 
     private var app: TestApp!
@@ -150,7 +150,7 @@ final class AccountEndToEndUITests: XCTestCase {
         app.answerHealthPromptIfPresented()
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 30))
         snapshot("c2-today-after-sign-in")
-        // The move waits (bounded) for iCloud, then uploads; the screen says when everything is saved.
+        // The move queues what is on the phone and uploads it; the screen says when everything is saved.
         assertAccountScreen(says: "Everything is saved to your account.", timeout: 120)
         snapshot("c3-account-history-moved")
     }

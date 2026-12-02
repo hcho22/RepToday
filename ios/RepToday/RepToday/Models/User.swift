@@ -187,8 +187,8 @@ extension UserProfile {
     }
 
     /// The value written under the retired `primaryGoal` key. A build from before Focus Areas requires
-    /// that key to decode a profile, and CloudKit can hand this record to such a build on another device,
-    /// so every profile keeps carrying it. Its value was never read by the engine.
+    /// that key to decode a profile, and account sync can hand this record to such a build on another
+    /// device, so every profile keeps carrying it. Its value was never read by the engine.
     static let legacyPrimaryGoalValue = "stay_active"
 
     init(from decoder: Decoder) throws {

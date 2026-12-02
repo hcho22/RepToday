@@ -7,8 +7,8 @@ import Foundation
 /// last-written policy survives relaunch and offline use. `userId` is a native attribute so a
 /// policy is queryable by its owner; the policy itself is stored whole as JSON-encoded `Data`
 /// (`policyData`) because it nests a `[Pillar: Double]` map and several optional value types.
-/// As with `CDUser`/`CDWorkoutLog`, attributes are optional for CloudKit (US-N02, which will
-/// sync this alongside the user and logs) and `toSessionPolicy()` re-imposes the non-optional
+/// As with `CDUser`/`CDWorkoutLog`, attributes are optional (a rule of the iCloud mirror the store
+/// had before accounts, US-N02) and `toSessionPolicy()` re-imposes the non-optional
 /// domain contract, failing loudly rather than substituting a silently-wrong policy.
 @objc(CDSessionPolicy)
 final class CDSessionPolicy: NSManagedObject {

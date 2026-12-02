@@ -1,0 +1,181 @@
+{
+  "activity" : {
+    "date" : 811606400,
+    "durationMinutes" : 30,
+    "id" : "F865BB38-8F32-44AA-85FA-6BC45FF8BA71",
+    "type" : "run"
+  },
+  "cloudKitTables" : [
+    "ANSCKDATABASEMETADATA",
+    "ANSCKEVENT",
+    "ANSCKEXPORTEDOBJECT",
+    "ANSCKEXPORTMETADATA",
+    "ANSCKEXPORTOPERATION",
+    "ANSCKHISTORYANALYZERSTATE",
+    "ANSCKIMPORTOPERATION",
+    "ANSCKIMPORTPENDINGRELATIONSHIP",
+    "ANSCKMETADATAENTRY",
+    "ANSCKMIRROREDRELATIONSHIP",
+    "ANSCKMIRROREDRELATIONSHIPSYSTEMFIELDSASSET",
+    "ANSCKRECORDMETADATA",
+    "ANSCKRECORDMETADATAENCODEDRECORDASSET",
+    "ANSCKRECORDMETADATASYSTEMFIELDSASSET",
+    "ANSCKRECORDZONEMETADATA",
+    "ANSCKRECORDZONEMETADATAENCODEDSHAREASSET",
+    "ANSCKRECORDZONEMOVERECEIPT",
+    "ANSCKRECORDZONEQUERY"
+  ],
+  "logs" : [
+    {
+      "completedAt" : 811606400,
+      "durationMinutes" : 15,
+      "exercises" : [
+        {
+          "completedSets" : [
+            {
+              "reps" : 15
+            }
+          ],
+          "exerciseId" : "push_standard",
+          "id" : "D2947B74-5324-467A-8F4F-1652E2CB3ED0",
+          "movementPattern" : "push",
+          "pillar" : "strength",
+          "skipped" : false
+        }
+      ],
+      "id" : "65B563F6-C64E-41CB-83E5-852F27731EC0",
+      "perceivedDifficulty" : "just_right",
+      "requestedMinutes" : 15,
+      "shape" : "single_focus",
+      "wasReturn" : false,
+      "workoutId" : "DCC9174F-23F5-48DB-B90B-67D99F9D1F05"
+    },
+    {
+      "completedAt" : 811520000,
+      "durationMinutes" : 15,
+      "exercises" : [
+        {
+          "completedSets" : [
+            {
+              "reps" : 15
+            }
+          ],
+          "exerciseId" : "push_standard",
+          "id" : "49A4928F-3282-414D-8225-91188D11287D",
+          "movementPattern" : "push",
+          "pillar" : "strength",
+          "skipped" : false
+        }
+      ],
+      "id" : "57355EFF-F666-41B4-A30F-322C9F56C21B",
+      "perceivedDifficulty" : "just_right",
+      "requestedMinutes" : 15,
+      "shape" : "single_focus",
+      "wasReturn" : false,
+      "workoutId" : "3E8D7E64-A851-41AE-994E-7F4EC6D301B8"
+    },
+    {
+      "completedAt" : 811433600,
+      "durationMinutes" : 15,
+      "exercises" : [
+        {
+          "completedSets" : [
+            {
+              "reps" : 15
+            }
+          ],
+          "exerciseId" : "push_standard",
+          "id" : "972DD768-3CC0-4454-8CAB-811B9560F684",
+          "movementPattern" : "push",
+          "pillar" : "strength",
+          "skipped" : false
+        }
+      ],
+      "id" : "62AD0BAF-9ABE-486C-8DE6-83E67AD85CB6",
+      "perceivedDifficulty" : "just_right",
+      "requestedMinutes" : 15,
+      "shape" : "single_focus",
+      "wasReturn" : false,
+      "workoutId" : "6EBEAD3A-3B6A-401F-9891-28EB999A4D5C"
+    }
+  ],
+  "pendingOutbox" : 6,
+  "policy" : {
+    "patternEmphasis" : [
+      "core",
+      1,
+      "hinge",
+      1,
+      "locomotion",
+      1,
+      "mobility",
+      1,
+      "pull",
+      1,
+      "push",
+      1,
+      "squat",
+      1
+    ],
+    "pillarWeighting" : [
+      "mobility",
+      1,
+      "primal",
+      1,
+      "strength",
+      1
+    ],
+    "progressionRate" : 1,
+    "updatedAt" : 0,
+    "updatedBy" : "default",
+    "varietyWindow" : 3,
+    "version" : 7
+  },
+  "user" : {
+    "coldStart" : {
+      "active" : true,
+      "sessionsLogged" : 2
+    },
+    "consistency" : {
+      "longestChain" : 6,
+      "score" : 78,
+      "totalMinutesExercised" : 540,
+      "totalWorkoutsCompleted" : 38,
+      "weeklyGoal" : 3,
+      "workoutsThisWeek" : 2
+    },
+    "createdAt" : 811692800,
+    "displayName" : "Sam",
+    "duration" : {
+      "completedDurationEWMA" : 13.5,
+      "defaultMinutes" : 15,
+      "onboardingSeedMinutes" : 15
+    },
+    "id" : "fixture-legacy-user",
+    "phase" : "discipline",
+    "profile" : {
+      "age" : 34,
+      "fitnessLevel" : "intermediate",
+      "focusAreas" : [
+
+      ],
+      "heightCm" : 168.5,
+      "injuries" : [
+        "lower_back"
+      ],
+      "primaryGoal" : "stay_active",
+      "sex" : "female",
+      "sitsLong" : true,
+      "typicalAvailableMinutes" : 15,
+      "weightKg" : 62
+    },
+    "subscription" : {
+      "provider" : "apple",
+      "tier" : "free"
+    },
+    "why" : {
+      "openingBias" : "mobility",
+      "statement" : "get on the floor with my grandkids"
+    }
+  }
+}

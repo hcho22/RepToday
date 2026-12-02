@@ -4,10 +4,6 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-	</array>
 	<!-- The anonymous-telemetry sink's deployment origin (US-T04): the Convex deployment's `.site`
 	     host, with the `/logEvent` route appended by `LiveAnalyticsService`. It is configuration
 	     rather than a Swift literal so the deployment can move without a code change, and it is
