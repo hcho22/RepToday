@@ -97,12 +97,14 @@ This page is the current answer.
 
 ## Open release step: Privacy Policy
 
-Required before App Store submission, and not done yet: update the Privacy Policy (`gtm/03-site/privacy.html`), with legal review, so it covers two things these answers declare and the policy does not:
+Required before App Store submission, and not done yet: the published Privacy Policy must cover two things these answers declare.
+The text for both is drafted in `gtm/03-site/privacy.html` (2026-12-02), but no lawyer has reviewed it and it is not published.
 
-- [ ] The Coarse Location and the device and client records Clerk keeps for each sign-in.
-- [ ] The profile photo Clerk stores when the user sets one.
+- [ ] The Coarse Location and the device and client records Clerk keeps for each sign-in: drafted (section 4, "Location and device records Clerk keeps"); legal review and publishing still open.
+- [ ] The profile photo Clerk stores when the user sets one, or copies from a Google sign-in: drafted (section 3, "Your profile photo", and section 4); legal review and publishing still open.
 
-App Review can compare the policy with the App Privacy answers, so submitting before both are covered risks a rejection.
+Not confirmed, so the draft does not state it: how long Clerk keeps these records and images, what it keeps after a user is deleted, and where it stores them.
+App Review can compare the policy with the App Privacy answers, so submitting before the reviewed text is published risks a rejection.
 
 ## Third-party SDKs
 

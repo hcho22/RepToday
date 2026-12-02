@@ -20,8 +20,9 @@
     - Governing entity / legal name and address: none is asserted here (the site
       footer states "This does not state that a trademark was registered or legally cleared").
     - Areas explicitly flagged for a lawyer, marked in the body with the class
-      "legal-flag": children's privacy / age of use, and jurisdiction-specific
-      rights (GDPR / UK GDPR / CCPA-CPRA and similar). No compliance claim is
+      "legal-flag": children's privacy / age of use, jurisdiction-specific
+      rights (GDPR / UK GDPR / CCPA-CPRA and similar), and the profile photo
+      and sign-in records kept by Clerk. No compliance claim is
       made for any of these.
   ============================================================================
 -->
@@ -46,7 +47,7 @@
     <div class="doc-head">
       <p class="overline">Privacy</p>
       <h1 class="display">Privacy Policy</h1>
-      <p class="updated small"><strong>Last updated:</strong> December 1, 2026</p>
+      <p class="updated small"><strong>Last updated:</strong> December 2, 2026</p>
 
       <!-- Visible, prominent NOT-LEGAL-ADVICE notice. Keep in sync with the HTML
            comment at the top of the file. -->
@@ -84,6 +85,8 @@
       <ul class="plain">
         <li>Rep Today requires an <strong>account</strong>, which you create by signing in with Apple, Google, or an email code when you set the app up.</li>
         <li>The workout generator and history work <strong>fully offline</strong>: your data is stored on your device first, and your profile, plan and workout history <strong>save to your account on Rep Today's servers</strong> whenever you are connected, so they survive a phone change.</li>
+        <li>A <strong>profile photo is optional</strong>. If you set one, it is kept on your phone and copied to your account at Clerk, the service that provides sign-in.</li>
+        <li>Clerk also keeps <strong>records of your sign-in sessions</strong>, which can include your IP address, an approximate location worked out from it, and details of the device you used (section 4).</li>
         <li>The optional Premium <strong>AI Coach is a network feature</strong>. When you use it, Rep Today's servers send your message and your training records - including your workout history and the injury areas you flagged - to OpenAI to write the reply, and keep your conversation with your account.</li>
         <li>The app collects <strong>anonymous, opt-out usage measurement</strong> tied to a random per-install identifier - never your name, email, or an advertising ID.</li>
         <li>There are <strong>no ads, no third-party trackers, no advertising identifier, and no cross-app tracking</strong>. We do not sell your data.</li>
@@ -94,7 +97,7 @@
     <section class="policy" id="on-device">
       <h2 class="h2">2. Your workout data lives on your device first</h2>
       <p>Rep Today generates every workout on your phone, with no network call, and records each session on your phone first. Generating, playing and logging a workout never waits for a connection.</p>
-      <p>Changes you make - a session you finish, an outside activity you log, a setting that shapes your plan - wait on your device and save to your account (section 3) the next time you are connected. Apart from that account sync, optional Apple Health access, the optional AI Coach, and signing in (section 4), the only information that leaves your device is the anonymous usage measurement described in section 7 (unless you turn that off).</p>
+      <p>Changes you make - a session you finish, an outside activity you log, a setting that shapes your plan - wait on your device and save to your account (section 3) the next time you are connected. Apart from that account sync, optional Apple Health access, the optional AI Coach, and signing in (section 4), and your profile photo if you have one (section 3), the only information that leaves your device is the anonymous usage measurement described in section 7 (unless you turn that off).</p>
     </section>
 
     <section class="policy" id="account">
@@ -107,14 +110,30 @@
         <li><strong>Your training program settings</strong> (the in-force session policy the app's own planner maintains).</li>
       </ul>
       <p>Your in-progress session stays on the device and is not stored on Rep Today's servers. Rep Today's servers run on <strong>Convex</strong>, a hosted database service that stores this data on Rep Today's behalf. The account data is used to keep your plan and history in sync and available to you; it is not used for advertising and is not sold. Every request to it is checked against your signed-in account, so it returns only your own data.</p>
+      <p class="h3" id="profile-photo">Your profile photo (optional)</p>
+      <p>You can take a profile photo with the camera or choose one from your photo library, and crop it. The app uses the camera only when you choose Take Photo. It opens your library through Apple's photo picker, which gives the app only the photo you pick. The cropped photo is kept in the app's own storage on your phone. When you are signed in and connected, the app uploads it to <strong>Clerk</strong> as your account's profile image. Rep Today uses the photo only to show it to you in the app; the app does not save it on Rep Today's Convex servers, send it to OpenAI, or include it in the anonymous usage measurement (section 7).</p>
+      <p>When you sign in on a phone that has no profile photo, the app checks once whether your account at Clerk has a profile image. If it does, the app copies it to the phone and shows it. If you signed in with Google, that image can be your Google profile picture (section 4).</p>
+      <p>You can replace or remove the photo in the app at any time. Either change happens on your phone straight away and is sent to Clerk when you are signed in and connected. Signing out deletes the photo from the phone but not from your account at Clerk. Section 9 describes what happens when you delete your account.</p>
       <p class="h3">If you used Rep Today before accounts</p>
       <p>Earlier versions stored your profile and history on your device and in your private iCloud database through Apple's CloudKit. The first time you open a version with accounts, you sign in once, and the app copies what is on your device to your account. The current version does not use iCloud at all: it stores nothing there and no longer reads or deletes the copy an earlier version left in your private iCloud database, which Rep Today cannot read. You can remove that copy through your device's iCloud settings.</p>
     </section>
 
     <section class="policy" id="sign-in">
       <h2 class="h2">4. Signing in</h2>
-      <p>You sign in with <strong>Apple</strong>, <strong>Google</strong>, or a <strong>one-time code sent to your email address</strong>. Sign-in is provided by <strong>Clerk</strong>, an authentication service that holds your sign-in identity for Rep Today: your email address (or the private relay address Apple provides if you choose to hide yours), the sign-in method you used, and the session records that keep you signed in. The app asks Apple only for your email address. If you sign in with Google, Google may also share your name and profile picture with Clerk; Rep Today does not use them. The app keeps your sign-in session in your device's <strong>Keychain</strong>.</p>
+      <p>You sign in with <strong>Apple</strong>, <strong>Google</strong>, or a <strong>one-time code sent to your email address</strong>. Sign-in is provided by <strong>Clerk</strong>, an authentication service that holds your sign-in identity for Rep Today: your email address (or the private relay address Apple provides if you choose to hide yours), the sign-in method you used, and the session records that keep you signed in. The app asks Apple only for your email address. If you sign in with Google, Google may also share your name and profile picture with Clerk. Rep Today does not use that name. If Clerk has copied your Google picture as your account's profile image and your phone has no profile photo, the app shows that picture as your profile photo (section 3); you can replace or remove it. The app keeps your sign-in session in your device's <strong>Keychain</strong>.</p>
+      <p class="h3" id="sign-in-records">Location and device records Clerk keeps</p>
+      <p>Clerk keeps a record of each sign-in session, linked to your account. Clerk's documentation says a session's activity record can hold:</p>
+      <ul class="plain">
+        <li>The <strong>IP address</strong> the activity came from.</li>
+        <li>An <strong>approximate location</strong>: the city and country, worked out from that IP address.</li>
+        <li><strong>Device details</strong>: the type of device, whether it is a mobile device, and the name and version of the browser, if one was used.</li>
+      </ul>
+      <p>The session record also holds times, such as when the session was created and when it was last active. Clerk groups the sessions on one device under a record it calls a client. When the app contacts Clerk, Clerk's software in the app also sends the device's type and model, its iOS version, the app's identifier and version, whether it is a test copy of the app, and identifiers that let Clerk recognize your session and client.</p>
+      <p>Rep Today never asks for permission to use your device's location and does not use GPS. The app and Rep Today's Convex servers do not read the location or device records Clerk keeps. Optional usage reporting by Clerk's software is turned off in the app.</p>
       <p>The app also keeps an Apple-provided identifier in the Keychain if you used the optional Sign in with Apple of an earlier version; account deletion (section 9) removes it.</p>
+      <div class="legal-flag" role="note">
+        <strong>Flagged for legal review.</strong> The text about the profile photo (sections 1, 2, 3, 4, 8 and 9) and Clerk's sign-in records (sections 1 and 4) has not been reviewed by counsel. How long Clerk keeps sign-in records, logs, backups and images, and what it keeps after an account is deleted, has not been confirmed, so this policy does not state it. The same is true of where Clerk stores this data.
+      </div>
     </section>
 
     <section class="policy" id="health">
@@ -169,7 +188,7 @@
         <li>We show <strong>no ads</strong> and include <strong>no advertising SDKs</strong>.</li>
         <li>We use <strong>no third-party analytics or tracking SDKs</strong> - the anonymous measurement above goes only to Rep Today's own endpoint. OpenAI processes optional AI Coach requests as described in section 6; it is not an analytics or tracking provider.</li>
         <li>We do <strong>not</strong> use the iOS advertising identifier (IDFA), and the app presents <strong>no App Tracking Transparency prompt</strong> because it does not track you across other companies' apps or websites.</li>
-        <li>We do <strong>not</strong> use your account data for advertising or share it with data brokers. Clerk (sign-in) and Convex (account storage) process it only to provide those services to Rep Today.</li>
+        <li>We do <strong>not</strong> use your account data for advertising or share it with data brokers. Clerk (sign-in and your profile photo) and Convex (account storage) process it only to provide those services to Rep Today.</li>
       </ul>
     </section>
 
@@ -177,8 +196,8 @@
       <h2 class="h2">9. Deleting your data</h2>
       <p>You are in control of your data:</p>
       <ul class="plain">
-        <li><strong>Delete your account and data in the app</strong> (Profile &rarr; Settings &rarr; Delete Account). Deletion needs a connection, because it first deletes your account's data on Rep Today's servers and your sign-in identity at Clerk; if your device has no connection when you confirm, or Rep Today's servers turn the request down before starting, nothing is deleted and you can try again. Once your request may have started the deletion it always completes, even if no answer comes back or the app is closed (the app finishes removing your data from the device the next time it opens): if Clerk cannot be reached at that moment, Rep Today's servers keep retrying the removal of your sign-in identity until it is done, and the app tells you the deletion is under way. It then removes your profile, workout history and logged outside activities from the device, ends your sign-in session, clears the Sign in with Apple identifier stored in the device Keychain by an earlier version, removes your Coach reminders and Custom Workouts from the device, rotates the anonymous usage-measurement installation identifier, and resets the versioned Coach data-sharing acknowledgement. The server deletion includes your Coach conversation, your Custom Workouts and your account's Premium status record (your App Store subscription itself is managed by Apple and is not cancelled by deleting your account). Your account's server data is removed immediately; a final cleanup step removes the remaining account record within about ten minutes after your sign-in identity is removed.</li>
-        <li><strong>Delete the app.</strong> Removing the app from your device removes its local storage, including the random per-install identifier described in section 7 (subject to the backup note there).</li>
+        <li><strong>Delete your account and data in the app</strong> (Profile &rarr; Settings &rarr; Delete Account). Deletion needs a connection, because it first deletes your account's data on Rep Today's servers and your sign-in identity at Clerk; if your device has no connection when you confirm, or Rep Today's servers turn the request down before starting, the deletion does not go ahead and you can try again. Just before that request, the app also asks Clerk to remove your account's profile image; if that cannot be done, the deletion still continues, and if the deletion then does not go ahead, a photo kept on your phone is uploaded again. Once your request may have started the deletion it always completes, even if no answer comes back or the app is closed (the app finishes removing your data from the device the next time it opens): if Clerk cannot be reached at that moment, Rep Today's servers keep retrying the removal of your sign-in identity until it is done, and the app tells you the deletion is under way. It then removes your profile, workout history, logged outside activities and profile photo from the device, ends your sign-in session, clears the Sign in with Apple identifier stored in the device Keychain by an earlier version, removes your Coach reminders and Custom Workouts from the device, rotates the anonymous usage-measurement installation identifier, and resets the versioned Coach data-sharing acknowledgement. The server deletion includes your Coach conversation, your Custom Workouts and your account's Premium status record (your App Store subscription itself is managed by Apple and is not cancelled by deleting your account). Your account's server data is removed immediately; a final cleanup step removes the remaining account record within about ten minutes after your sign-in identity is removed.</li>
+        <li><strong>Delete the app.</strong> Removing the app from your device removes its local storage, including your profile photo on the phone and the random per-install identifier described in section 7 (subject to the backup note there). It does not delete your account or a profile image kept with it at Clerk.</li>
         <li><strong>iCloud data from earlier versions</strong> stays in your own private iCloud account, which Rep Today cannot read or delete; you can remove it through your device's iCloud settings.</li>
         <li><strong>Turn off usage measurement</strong> at any time in Settings to stop sending anonymous events.</li>
       </ul>
