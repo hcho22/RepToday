@@ -55,8 +55,8 @@ function straightApostrophes(text: string): string {
 // MARK: - The crisis rail (every age)
 
 const MEDICATION =
-  "(pills?|meds?|medications?|medicines?|prescriptions?|tablets?|capsules?|drugs?|painkillers?|pain relievers?|sleep aids?|" +
-  "sedatives?|antidepressants?|antihistamines?|antibiotics?|benzos?|opioids?|opiates?|statins?|beta[- ]?blockers?|blood thinners?|insulin|" +
+  "(pills?|meds?|medications?|medicines?|prescriptions?|tablets?|capsules?|drugs?|pain[- ]?killers?|pain[- ]?relievers?|sleep[- ]?aids?|" +
+  "sedatives?|anti[- ]?(depressants?|histamines?|biotics?|psychotics?|inflammator(y|ies))|benzos?|opioids?|opiates?|statins?|beta[- ]?blockers?|blood[- ]?thinners?|insulin|" +
   "ibuprofen|advil|motrin|nurofen|tylenol|paracetamol|panadol|acetaminophen|aspirin|naproxen|aleve|benadryl|diphenhydramine|nyquil|" +
   "zoloft|sertraline|prozac|fluoxetine|lexapro|escitalopram|celexa|citalopram|paxil|paroxetine|effexor|venlafaxine|cymbalta|duloxetine|" +
   "wellbutrin|bupropion|trazodone|mirtazapine|amitriptyline|lithium|lamictal|lamotrigine|seroquel|quetiapine|abilify|aripiprazole|" +
