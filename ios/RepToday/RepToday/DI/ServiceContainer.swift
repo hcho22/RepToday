@@ -66,8 +66,6 @@ struct ServiceContainer {
     let syncRemote: (any SyncRemote)?
     /// Runs sync cycles over `syncStore` and `syncRemote`; `nil` exactly when `syncRemote` is.
     let syncEngine: SyncEngine?
-    /// Reports when a migrating user's iCloud import has settled (US-AU04).
-    let legacyICloudImport: any LegacyICloudImporting
     /// The phone's copy of the user's profile photo, in the app's own container.
     let profilePhotoStore: any ProfilePhotoStoring
     /// The account's profile image (Clerk's), or `nil` when this build has no account provider: the
@@ -109,7 +107,6 @@ struct ServiceContainer {
         syncCursorStore: any SyncCursorStore = InMemorySyncCursorStore(),
         syncRemote: (any SyncRemote)? = nil,
         syncEngine: SyncEngine? = nil,
-        legacyICloudImport: any LegacyICloudImporting = LegacyICloudImportMonitor(settled: .nothingToImport),
         profilePhotoStore: any ProfilePhotoStoring = InMemoryProfilePhotoStore(),
         accountProfileImageService: (any AccountProfileImageServiceProtocol)? = nil
     ) {
@@ -139,7 +136,6 @@ struct ServiceContainer {
         self.syncCursorStore = syncCursorStore
         self.syncRemote = syncRemote
         self.syncEngine = syncEngine
-        self.legacyICloudImport = legacyICloudImport
         self.profilePhotoStore = profilePhotoStore
         self.accountProfileImageService = accountProfileImageService
     }
@@ -327,9 +323,6 @@ struct ServiceContainer {
     ///   - linkedAccountUserId: Reads the Clerk user id of the account this device is linked to, so the
     ///     account backend only ever receives that account's session token. Bound to `AppState`'s store
     ///     the same way `analyticsGate` is.
-    ///   - legacyICloudErasure: Deletes the Rep Today data in the user's iCloud from before accounts
-    ///     during account deletion. `nil` by default, so a test building this container never reaches
-    ///     CloudKit.
     static func live(
         context: NSManagedObjectContext,
         installId: String,
@@ -339,17 +332,15 @@ struct ServiceContainer {
         analyticsConsentGeneration: @escaping @Sendable () -> Int = AppState.analyticsConsentGenerationProvider(),
         analyticsService: (any AnalyticsServiceProtocol)? = nil,
         accountConfiguration: Bundle = .main,
-        legacyICloudImport: any LegacyICloudImporting = LegacyICloudImportMonitor(settled: .nothingToImport),
-        linkedAccountUserId: @escaping @Sendable () -> String? = AppState.linkedAccountUserId(),
-        legacyICloudErasure: LegacyICloudErasure? = nil
+        linkedAccountUserId: @escaping @Sendable () -> String? = AppState.linkedAccountUserId()
     ) -> ServiceContainer {
         // The bundled exercise library is integrity-gated at load; a failure here is a build-time
         // defect, so `try!` surfaces it loudly rather than shipping an empty catalog.
         let exerciseService = try! MockExerciseService()
         let userService = CoreDataUserService(context: context)
         let workoutLogService = CoreDataWorkoutLogService(context: context)
-        // Logged Outside Activities (US-HO04), in the on-device `Local` store: never in iCloud, synced to
-        // the account through the outbox like every other record.
+        // Logged Outside Activities (US-HO04), in the on-device `Local` store, synced to the account
+        // through the outbox like every other record.
         let outsideActivityService = CoreDataOutsideActivityService(context: context)
         // One policy store shared by the Programmer (re-programs) and the completion recorder
         // (the cold-start handoff's reconciled policy, US-G04).
@@ -516,8 +507,7 @@ struct ServiceContainer {
                     engine: syncEngine,
                     profileImage: accountProfileImageService
                 ),
-                profilePhotoStore: profilePhotoStore,
-                legacyICloud: legacyICloudErasure
+                profilePhotoStore: profilePhotoStore
             ),
             // The Coach agent and the Premium entitlement on the account backend (M4); nil without one.
             coachService: coachService,
@@ -531,7 +521,6 @@ struct ServiceContainer {
             syncCursorStore: syncCursorStore,
             syncRemote: syncRemote,
             syncEngine: syncEngine,
-            legacyICloudImport: legacyICloudImport,
             profilePhotoStore: profilePhotoStore,
             accountProfileImageService: accountProfileImageService
         )

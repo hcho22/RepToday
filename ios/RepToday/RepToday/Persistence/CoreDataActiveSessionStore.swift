@@ -7,7 +7,7 @@ import Foundation
 /// Reads, writes, and clears the one `CDActiveSession` record per user (`userId`-keyed, overwritten
 /// in place), on the supplied context. The running app injects the shared stack's context; unlike
 /// the user, logs, and policy, an in-progress session lives in the device-local store
-/// configuration and is **never** synced through CloudKit (US-N02) - it is transient, device-bound
+/// configuration and is **never** synced (US-N02) - it is transient, device-bound
 /// state (absolute wall-clock instants tied to this device's run) with no meaning on another
 /// device. The store is otherwise unit-tested directly, and the player and Ready Screen are
 /// unit-tested against `InMemoryActiveSessionStore`, keeping their logic free of CoreData.

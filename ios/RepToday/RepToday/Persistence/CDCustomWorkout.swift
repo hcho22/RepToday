@@ -3,7 +3,7 @@ import Foundation
 
 /// CoreData mirror of an accepted `CustomWorkout` (M4, US-CA05), new in model version 4.
 ///
-/// It lives in the on-device `Local` configuration, never in iCloud, and syncs to the account through
+/// It lives in the on-device `Local` configuration and syncs to the account through
 /// the outbox like every other record (M3). The whole workout is kept as its JSON (`workoutData`), so a
 /// step shape a later build adds never needs another model version; `id` and `acceptedAt` are
 /// attributes so the store can find and order it.

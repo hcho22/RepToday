@@ -35,7 +35,7 @@ final class LocalFirstSyncTests: XCTestCase {
         let model = try XCTUnwrap(PersistenceController.modelVersion(named: "RepToday 3"))
         XCTAssertTrue(try XCTUnwrap(model.entities(forConfigurationName: "Local")).contains { $0.name == "CDSyncChange" })
         XCTAssertFalse(try XCTUnwrap(model.entities(forConfigurationName: "Cloud")).contains { $0.name == "CDSyncChange" },
-                       "the outbox must never mirror to iCloud while a migration still reads it")
+                       "the outbox is this device's own pending work")
     }
 
     func testAPhaseAdvanceAndADeletionAreQueuedToo() async throws {

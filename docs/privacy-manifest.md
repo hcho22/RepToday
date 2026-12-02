@@ -25,14 +25,13 @@ Nothing the app sends is combined with other companies' data for advertising or 
 
 | Category | Reason | Why |
 | --- | --- | --- |
-| UserDefaults (`NSPrivacyAccessedAPICategoryUserDefaults`) | `CA92.1` | The app reads and writes its own settings and small state: `AppState` (onboarding, the telemetry opt-out, the per-install telemetry id, one-time notes), `ServiceContainer`, `PersistenceController`, account deletion and the legacy iCloud erasure, sync and the legacy iCloud move, Today's choices, reminders, StoreKit transaction bookkeeping and the session-completion telemetry. No App Group is shared with another app or extension, so `1C8F.1` does not apply. |
+| UserDefaults (`NSPrivacyAccessedAPICategoryUserDefaults`) | `CA92.1` | The app reads and writes its own settings and small state: `AppState` (onboarding, the telemetry opt-out, the per-install telemetry id, one-time notes), `ServiceContainer`, account deletion, sync and the legacy account move, Today's choices, reminders, StoreKit transaction bookkeeping and the session-completion telemetry. No App Group is shared with another app or extension, so `1C8F.1` does not apply. |
 
 The other categories were looked for in the app's own Swift sources and are not used:
 
 - File timestamp: no `creationDate`, `modificationDate`, `contentModificationDateKey`, `attributesOfItem` or `stat` call.
   The profile photo store reads and writes its files without reading their attributes.
 - System boot time: no `systemUptime` or `mach_absolute_time`.
-  The legacy iCloud wait uses Swift's `ContinuousClock` for a timeout, which is not one of the listed APIs.
 - Disk space: no `volumeAvailableCapacity*`, `systemFreeSize` or `statfs`.
 - Active keyboards: no `activeInputModes`.
 
@@ -41,7 +40,7 @@ A later change that calls one of these must add its category and reason here and
 ## Collected data
 
 "Collected" means it leaves the phone to Rep Today's servers (the Convex deployment and the Clerk account service) or to a provider acting for Rep Today (OpenAI, for the Coach).
-Data that stays on the phone, or only in the user's own iCloud or Apple Health, is not collected.
+Data that stays on the phone, or only in Apple Health, is not collected.
 Nothing is used for tracking.
 
 | App Privacy category | Data type | Manifest key | Linked to the user | Purposes | What it is |

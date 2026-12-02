@@ -2,7 +2,7 @@ import CoreData
 import Foundation
 
 /// The CoreData-backed `OutsideActivityServiceProtocol` (US-HO04): logged Outside Activities survive
-/// relaunch in the on-device `Local` store, which never mirrors to iCloud. Every save and delete also
+/// relaunch in the on-device `Local` store. Every save and delete also
 /// records the change in the sync outbox (`CDSyncChange`), so activities reach the user's account
 /// (M3, US-AU03).
 ///

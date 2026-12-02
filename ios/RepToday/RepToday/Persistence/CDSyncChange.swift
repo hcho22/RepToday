@@ -28,8 +28,7 @@ enum SyncRecordType: String, CaseIterable, Sendable {
 /// app kill can never leave a saved change without its entry. `revision` is replaced on every change,
 /// so an upload removes the entry only if no newer change arrived while it was in flight.
 ///
-/// It lives in the on-device `Local` configuration: it describes this device's pending work and must
-/// never mirror to iCloud while the one-time migration still reads it.
+/// It lives in the on-device `Local` configuration: it describes this device's own pending work.
 @objc(CDSyncChange)
 final class CDSyncChange: NSManagedObject {
     @nonobjc class func fetchRequest() -> NSFetchRequest<CDSyncChange> {

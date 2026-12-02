@@ -204,16 +204,16 @@ Exit criteria: fresh install, existing-user migration, offline use and account d
 **Acceptance Criteria:**
 - [x] Core Data remains the on-device store; changes queue and sync to Convex when online; idempotent by record id.
 - [x] Sessions generate, play and log fully offline.
-- [ ] CloudKit container and sync removed. (Deferred, captain-accepted: the iCloud mirror stays on only for a user who onboarded before accounts and whose history has not finished uploading; no new user ever mirrors iCloud, and the mirror stops once the move has queued everything. Removing the CloudKit container (`NSPersistentCloudKitContainer`), the iCloud container entitlement and the `remote-notification` background mode moves to a later build, once the upload window has passed; ADR-0016.)
+- [x] CloudKit container and sync removed. (Done 2026-12-01 before App Store submission, ADR-0023: the store is a plain `NSPersistentContainer` and the iCloud container entitlement, the push environment and the `remote-notification` background mode are gone; history only in a user's iCloud is no longer brought down, accepted by the captain. Earlier deferral, captain-accepted: the iCloud mirror stays on only for a user who onboarded before accounts and whose history has not finished uploading; no new user ever mirrors iCloud, and the mirror stops once the move has queued everything. Removing the CloudKit container (`NSPersistentCloudKitContainer`), the iCloud container entitlement and the `remote-notification` background mode moves to a later build, once the upload window has passed; ADR-0016.)
 
 #### US-AU04: Existing-user migration
 **Acceptance Criteria:**
 - [x] One-time required sign-in on next launch for users onboarded before M3.
-- [x] On-device and iCloud history uploads automatically; re-running is safe; nothing is lost if interrupted.
+- [x] On-device and iCloud history uploads automatically; re-running is safe; nothing is lost if interrupted. (Since ADR-0023 only on-device history: the iCloud wait is gone.)
 
 #### US-AU05: Account deletion and privacy
 **Acceptance Criteria:**
-- [x] Delete account removes Convex data and the Clerk user, and wipes local data. (It also deletes the legacy iCloud copy - the Core Data CloudKit zone in the user's private database - while the container exists; when iCloud is unavailable that deletion is owed and retried on a later launch.)
+- [x] Delete account removes Convex data and the Clerk user, and wipes local data. (It also deleted the legacy iCloud copy - the Core Data CloudKit zone in the user's private database - until ADR-0023 removed the container; the app can no longer reach that copy, which the user can remove in iCloud settings.)
 - [x] Privacy policy and App Store privacy labels updated before release. (The policy source `gtm/03-site/privacy.html` and the label declarations in `artifacts/reports/accounts-m3/validation.md` are updated; publishing the site and entering the labels in App Store Connect are release steps.)
 
 ### M4 - Coach Agent

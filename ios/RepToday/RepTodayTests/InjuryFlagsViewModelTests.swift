@@ -472,7 +472,7 @@ final class InjuryFlagsViewModelTests: XCTestCase {
 
     /// The write must land on the *freshest* aggregate, not the snapshot the screen opened with.
     /// `User` carries consistency, cold-start, duration, phase and subscription beside the profile and
-    /// the service saves the whole record, so a completed session (or a CloudKit merge) landing while
+    /// the service saves the whole record, so a completed session (or a synced change) landing while
     /// this screen is open must not be rolled back by an injury save.
     func testSavingDoesNotClobberAnotherWritersChanges() async throws {
         let service = MockUserService(user: makeUser())

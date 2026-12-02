@@ -11,9 +11,8 @@ import SwiftUI
 @main
 struct RepTodayApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    /// The app-wide CoreData stack, instantiated at launch so the store loads immediately. It mirrors
-    /// iCloud only for a pre-account user's one-time import, and degrades to local-only whenever
-    /// CloudKit is unavailable, so the core loop never needs an iCloud account.
+    /// The app-wide CoreData stack, instantiated at launch so the store loads immediately. It is
+    /// on-device only, so the core loop never needs a network or an account.
     private let persistenceController = PersistenceController.shared
     private let services: ServiceContainer
     /// Retained for the app's lifetime: finishes out-of-band StoreKit transactions (renewals,
@@ -59,23 +58,15 @@ struct RepTodayApp: App {
         // telemetry gate travels the same way the install id does - built from this `AppState`, so
         // it is bound to the store the Settings toggle writes rather than to one it is assumed to
         // share.
-        // Account deletion also deletes the Rep Today data in the user's iCloud from before accounts;
-        // a deletion iCloud could not take is retried below, on every launch until it lands.
-        let legacyICloudErasure = LegacyICloudErasure(
-            deleter: CloudKitLegacyICloudDataDeleter(containerIdentifier: PersistenceController.cloudKitContainerIdentifier)
-        )
         let services = ServiceContainer.live(
             context: PersistenceController.shared.viewContext,
             installId: appState.installId,
             analyticsInstallId: appState.analyticsInstallId,
             analyticsGate: appState.analyticsGate,
             analyticsConsentGeneration: appState.analyticsConsentGenerationProvider,
-            legacyICloudImport: PersistenceController.shared.legacyICloudImport,
-            linkedAccountUserId: appState.linkedAccountUserIdProvider,
-            legacyICloudErasure: legacyICloudErasure
+            linkedAccountUserId: appState.linkedAccountUserIdProvider
         )
         self.services = services
-        Task { await legacyICloudErasure.retryIfOwed() }
         // A deletion whose request went out before the app was closed finishes here (US-AU05).
         Task { [appState] in try? await services.accountDeletionService.resumeRequestedDeletion(appState: appState) }
         // Clerk restores the cached session at launch, before anything asks for a token.
@@ -84,12 +75,7 @@ struct RepTodayApp: App {
             engine: services.syncEngine,
             store: services.syncStore,
             appState: appState,
-            migrator: LegacyAccountMigrator(
-                appState: appState,
-                store: services.syncStore,
-                importer: services.legacyICloudImport,
-                defaults: .standard
-            ),
+            migrator: LegacyAccountMigrator(appState: appState, store: services.syncStore),
             onRemoteChangesApplied: { [appState] in appState.markPlanInputsChanged() }
         ))
         _profilePhoto = State(initialValue: ProfilePhotoModel(services: services, appState: appState))

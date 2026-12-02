@@ -52,7 +52,7 @@ struct AccountSignOutService: AccountSignOutServiceProtocol {
         // A user who onboarded before accounts and has not finished moving to theirs may still have
         // records the outbox has not been given, so the outbox alone cannot say they are saved.
         let migrationStage = await MainActor.run { appState.legacyMigrationStage }
-        if migrationStage == .awaitingSignIn || migrationStage == .importingFromICloud {
+        if migrationStage == .awaitingSignIn || migrationStage == .queuingUpload {
             return .unsavedChanges
         }
         let linkedUserId = await MainActor.run { appState.account?.userId }

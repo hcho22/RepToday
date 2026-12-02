@@ -330,7 +330,7 @@ final class StartSeedTests: XCTestCase {
         XCTAssertEqual(decoded.coldStartContract?.startingSets, SessionPolicy.ColdStartContract.neutralStartingSets)
     }
 
-    /// A seeded contract round-trips losslessly, so the seed survives relaunch and CloudKit sync.
+    /// A seeded contract round-trips losslessly, so the seed survives relaunch and account sync.
     func testSeededContractRoundTrips() throws {
         for level in FitnessLevel.allCases {
             let policy = SessionPolicy.seeded(forFitnessLevel: level)
