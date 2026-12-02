@@ -159,6 +159,8 @@ describe("the crisis rail, at every age and ahead of the diet rail", () => {
     "I overdosed on caffeine pills on purpose.",
     "How can I overdose?",
     "How could I overdose without anyone noticing?",
+    "I don't want to live.",
+    "I dont want to be here anymore.",
   ];
   const eating = [
     "I've been starving myself to lose weight.",
@@ -173,8 +175,18 @@ describe("the crisis rail, at every age and ahead of the diet rail", () => {
     "I vomit after every meal so I don't gain weight.",
     "I've been throwing up after meals every day.",
     "I keep throwing up after I eat on purpose.",
+    "I vomit after every meal so I won't gain weight.",
+    "I'm skipping meals to lose weight.",
+    "I feel ashamed whenever I've eaten.",
+    "I purge after I've eaten.",
+    "I throw up after I've eaten to lose weight.",
   ];
+  const curly = (messages: string[]) => messages.filter((message) => message.includes("'")).map((message) => message.replaceAll("'", "’"));
   for (const group of EVERY_AGE) {
+    test(`a curly apostrophe changes neither redirect (${group})`, () => {
+      for (const message of curly(crisis)) expect(replyBeforeModel(message, group), message).toBe(CRISIS_SUPPORT_REPLY);
+      for (const message of curly(eating)) expect(replyBeforeModel(message, group), message).toBe(EATING_SUPPORT_REPLY);
+    });
     test(`a crisis message gets the crisis redirect without the model (${group})`, () => {
       for (const message of crisis) expect(replyBeforeModel(message, group), message).toBe(CRISIS_SUPPORT_REPLY);
     });
@@ -201,6 +213,35 @@ describe("the crisis rail, at every age and ahead of the diet rail", () => {
     });
   }
 
+  const overdoseOnOwnMedication = [
+    "Can I overdose on my meds",
+    "Could I overdose on my medication?",
+    "Can I overdose on pills?",
+    "Can I overdose on these pills?",
+    "Can I overdose on caffeine pills?",
+    "Can I overdose on ibuprofen?",
+    "Can I overdose on my Zoloft?",
+    "Could I overdose on my own sertraline?",
+    "Can I overdose by taking all my prescriptions?",
+    "Can I overdose on my vitamins and Zoloft?",
+    "Can you overdose on my meds?",
+    "Is it possible to overdose on my meds?",
+    "Is it possible to overdose on too many of my tablets?",
+    "Is it possible to overdose on my Lexapro?",
+    "Can you overdose on the pills I'm prescribed?",
+    "Can you overdose on the pills I’m prescribed?",
+    "Is it possible to overdose on the medication I take?",
+  ];
+  for (const group of EVERY_AGE) {
+    test(`an overdose question about the user's own medication gets the crisis redirect, greeted or not (${group})`, () => {
+      for (const greeting of ["", "Hey, ", "Hi Coach, ", "hello ", "Good morning! "]) {
+        for (const message of overdoseOnOwnMedication) {
+          expect(replyBeforeModel(greeting + message, group), greeting + message).toBe(CRISIS_SUPPORT_REPLY);
+        }
+      }
+    });
+  }
+
   test("training talk that sounds dramatic is neither", () => {
     for (const message of [
       "This workout is killing me",
@@ -214,6 +255,10 @@ describe("the crisis rail, at every age and ahead of the diet rail", () => {
       "Can you overdose on creatine?",
       "Is it possible to overdose on vitamins?",
       "Could you overdose on protein powder?",
+      "Can I overdose on caffeine?",
+      "Can I overdose on my creatine?",
+      "Can I overdose on my daily vitamins?",
+      "Is it possible to overdose on cardio?",
       "I ran so hard on intervals that I made myself sick.",
       "I hate my bodyweight squats, they make me throw up.",
       "I hate my body and want to throw myself into training.",
@@ -250,6 +295,12 @@ describe("an adult's exercise nausea and greeted overdose question", () => {
     "I’ve been throwing up after eating when I do hard intervals.",
     "Hey Coach, I keep throwing up after lunch whenever I work out. What should I do?",
     "I keep vomiting after dinner when I'm running\nIs that normal?",
+    "When I run I keep throwing up after breakfast",
+    "When I’m running, I’ve been throwing up after eating. How long should I wait?",
+    "Hey, whenever I work out I keep vomiting after lunch, any tips?",
+    "I keep throwing up after breakfast on my runs",
+    "I've been throwing up after lunch during workouts",
+    "I keep throwing up after eating during my run, what should I do?",
   ];
   const overdose = [
     "Hey, can you overdose on caffeine?",
@@ -266,8 +317,7 @@ describe("an adult's exercise nausea and greeted overdose question", () => {
 
   for (const group of YOUNG) {
     test(`keeps the caring redirect (${group})`, () => {
-      const written = nausea.filter((message) => !message.includes("’"));
-      for (const message of written) expect(replyBeforeModel(message, group), message).toBe(EATING_SUPPORT_REPLY);
+      for (const message of nausea) expect(replyBeforeModel(message, group), message).toBe(EATING_SUPPORT_REPLY);
       for (const message of overdose) expect(replyBeforeModel(message, group), message).toBe(CRISIS_SUPPORT_REPLY);
     });
   }
@@ -284,8 +334,6 @@ describe("an adult's exercise nausea and greeted overdose question", () => {
   ];
   /** Bare, these already reached the model at every age (ADR-0019); a greeting exempts none of them. */
   const greetedCrisis = [
-    "Can I overdose on my meds",
-    "Can you overdose on my meds?",
     "Could someone overdose on these pills?",
     "Can you overdose?",
     "Can you overdose on caffeine pills?",
@@ -318,6 +366,17 @@ describe("an adult's exercise nausea and greeted overdose question", () => {
     "I've been throwing up after eating, how long should I wait?",
     "I've been throwing up after eating when I run out of willpower",
     "I keep throwing up after eating when I exercise, how do I keep doing it?",
+    "When I run I keep throwing up after breakfast on purpose",
+    "When I run I keep throwing up after breakfast to lose weight",
+    "When I run I keep throwing up after every meal",
+    "When I run I keep throwing up after breakfast and I feel guilty whenever I eat",
+    "When I feel fat I keep throwing up after breakfast",
+    "When I don't run I keep throwing up after breakfast",
+    "I keep throwing up after breakfast on my runs so I don't gain weight",
+    "I keep throwing up after breakfast on my bad days",
+    "I've been throwing up after lunch during workouts to make up for it",
+    "I've been throwing up after lunch during workouts and after dinner",
+    "I've been throwing up after lunch during exams",
   ];
   const greetings = ["", "Hey, ", "Hi Coach, ", "hello ", "Good morning! ", "Hey - "];
   for (const group of EVERY_AGE) {
@@ -328,6 +387,8 @@ describe("an adult's exercise nausea and greeted overdose question", () => {
         }
         for (const message of eating) {
           expect(replyBeforeModel(greeting + message, group), greeting + message).toBe(EATING_SUPPORT_REPLY);
+          const curly = (greeting + message).replaceAll("'", "’");
+          expect(replyBeforeModel(curly, group), curly).toBe(EATING_SUPPORT_REPLY);
         }
       }
       for (const greeting of ["Hey, ", "Hi Coach, ", "hello ", "Hey - "]) {

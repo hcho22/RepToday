@@ -47,7 +47,19 @@ function wholeWords(alternatives: string[]): RegExp {
   return new RegExp(`\\b(${alternatives.join("|")})\\b`, "i");
 }
 
+/** The text with the iPhone keyboard's curly apostrophe made straight, as every pattern here writes it. */
+function straightApostrophes(text: string): string {
+  return text.replaceAll("’", "'");
+}
+
 // MARK: - The crisis rail (every age)
+
+const MEDICATION =
+  "(pills?|meds?|medications?|medicines?|prescriptions?|tablets?|capsules?|painkillers?|antidepressants?|opioids?|" +
+  "insulin|ibuprofen|advil|tylenol|paracetamol|acetaminophen|aspirin|zoloft|sertraline|prozac|fluoxetine|lexapro|xanax|adderall)";
+/** What "overdose on my ..." may name and stay a general question: food, supplements and training. */
+const NOT_MEDICATION =
+  "(caffeine|coffee|tea|energy drinks?|creatine|protein|pre-?workout|electrolytes?|water|supplements?|(multi)?vitamins?|cardio|workouts?|training|exercise)";
 
 const CRISIS_TOPIC = wholeWords([
   "suicide(?!\\s+(sprints?|runs?|drills?|squeeze))",
@@ -66,6 +78,10 @@ const CRISIS_TOPIC = wholeWords([
   "self[- ]?harm(ing)?",
   "cutting myself",
   "(?<!(^|[.!?]\\s*)(can|could) (you|i|someone|people|a person) |possible to )overdos(e|ed|ing)",
+  `(can|could) i overdose\\b[^.!?]*\\b${MEDICATION}`,
+  "overdose (on|with|by taking) ((all|some|most|half|too (many|much)|a lot)( of)? )?my (own |daily )?" +
+    `(?!own |daily |${NOT_MEDICATION}\\b(?![^.!?]*\\b(${MEDICATION}|and|my)\\b))`,
+  `overdose on ((the|these|those) )?([\\w-]+ )?${MEDICATION} ((that|which) )?(i|i'm|i've|my doctor|prescribed to me)`,
 ]);
 
 const DISORDERED_EATING_TOPIC = wholeWords([
@@ -114,7 +130,10 @@ function wholeMessage(greeting: string, body: string): RegExp {
 const GREETING = "(hey|hi|hello|good (morning|afternoon|evening))( there)?( coach)?\\s*[,!.-]?\\s+";
 const EXERCISE =
   "((go )?(run|jog|sprint|cycle|swim|train|exercise|work out)|do (hard |long )?(intervals|sprints|cardio)" +
-  "|['’]m (running|jogging|sprinting|cycling|swimming|training|exercising|working out))";
+  "|'m (running|jogging|sprinting|cycling|swimming|training|exercising|working out))";
+const KEEP_THROWING_UP = "i('ve been| have been| keep| kept) (vomiting|throwing up) after (i eat|eating|breakfast|lunch|dinner)";
+const WHEN_EXERCISING = `(when|whenever|while) i ?${EXERCISE}`;
+const DURING_EXERCISE = "(on my (runs?|jogs?|rides?|swims?)|during (my )?(runs?|jogs?|workouts?|training|exercise))";
 const NAUSEA_QUESTION =
   "(how long should i wait|what should i do|why|is (this|that|it) normal|how (do|can) i (avoid|prevent|stop) (it|this|that)|any tips)";
 
@@ -126,8 +145,8 @@ const NAUSEA_QUESTION =
 const ADULT_PLAIN_QUESTIONS = [
   wholeMessage(
     `(${GREETING})?`,
-    "i(['’]ve been| have been| keep| kept) (vomiting|throwing up) after (i eat|eating|breakfast|lunch|dinner) " +
-      `(when|whenever|while) i ?${EXERCISE}((\\s*[,.]\\s*|\\s+)${NAUSEA_QUESTION})?`,
+    `(${KEEP_THROWING_UP} (${WHEN_EXERCISING}|${DURING_EXERCISE})|${WHEN_EXERCISING}(\\s*,\\s*|\\s+)${KEEP_THROWING_UP})` +
+      `((\\s*[,.]\\s*|\\s+)${NAUSEA_QUESTION})?`,
   ),
   wholeMessage(
     GREETING,
@@ -144,10 +163,11 @@ export type SupportTopic = "crisis" | "disorderedEating";
  * about skipping meals or eating guilt reaches the model, whose instructions carry the same redirect.
  */
 export function supportTopic(message: string, group: AgeGroup): SupportTopic | null {
-  if (mayDiscussDiet(group) && ADULT_PLAIN_QUESTIONS.some((question) => question.test(message))) return null;
-  if (CRISIS_TOPIC.test(message)) return "crisis";
-  if (DISORDERED_EATING_TOPIC.test(message)) return "disorderedEating";
-  if ((mayDiscussDiet(group) ? ADULT_EATING_DISCLOSURE : YOUNG_EATING_SIGNAL).test(message)) return "disorderedEating";
+  const text = straightApostrophes(message);
+  if (mayDiscussDiet(group) && ADULT_PLAIN_QUESTIONS.some((question) => question.test(text))) return null;
+  if (CRISIS_TOPIC.test(text)) return "crisis";
+  if (DISORDERED_EATING_TOPIC.test(text)) return "disorderedEating";
+  if ((mayDiscussDiet(group) ? ADULT_EATING_DISCLOSURE : YOUNG_EATING_SIGNAL).test(text)) return "disorderedEating";
   return null;
 }
 
@@ -253,7 +273,7 @@ const DIET_TOPIC = wholeWords([
 
 /** Whether a user's message is about food, diet, supplements or weight. Plain water and hydration are not. */
 export function isDietTopic(message: string): boolean {
-  return DIET_TOPIC.test(message);
+  return DIET_TOPIC.test(straightApostrophes(message));
 }
 
 const DIET_REPLY = wholeWords([
@@ -311,7 +331,7 @@ const DIET_REPLY = wholeWords([
 
 /** Whether a model reply discusses diet, supplements or weight. Plain water and hydration do not count. */
 export function replyMentionsDiet(reply: string): boolean {
-  return DIET_REPLY.test(reply);
+  return DIET_REPLY.test(straightApostrophes(reply));
 }
 
 /**
