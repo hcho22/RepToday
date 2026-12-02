@@ -50,7 +50,7 @@ Nothing is used for tracking.
 | Identifiers | User ID | `UserID` | Yes | App Functionality | The Clerk user id that owns the account data; the Coach's abuse-prevention id sent to OpenAI is a one-way hash of it. |
 | Health & Fitness | Fitness | `Fitness` | Yes | App Functionality, Analytics | Completed sessions, Outside Activities (some suggested from Apple Health workouts), Custom Workouts and the training program settings, synced to the account. When the user messages the Coach, recent sessions and activities, Custom Workouts, progress (Strength Phase and Consistency), usual session length, weekly goal and today's plan are sent to OpenAI; the training program settings are not. Session length and rated difficulty also go out in the anonymous usage events below. |
 | Health & Fitness | Health | `Health` | Yes | App Functionality | Flagged injury areas, height and weight, stored with the profile. Only the injury areas are also sent to OpenAI for Coach replies; height and weight never are. |
-| User Content | Photos or Videos | `PhotosorVideos` | Yes | App Functionality | The profile photo, when the user sets one, copied to the account's Clerk profile image. |
+| User Content | Photos or Videos | `PhotosorVideos` | Yes | App Functionality | The account's Clerk profile image: the profile photo the user sets, or the Google picture Clerk copies from a Google sign-in. |
 | User Content | Other User Content | `OtherUserContent` | Yes | App Functionality | The Coach conversation, stored with the account and sent to OpenAI to write a reply. |
 | Purchases | Purchase History | `PurchaseHistory` | Yes | App Functionality, Analytics | The Premium subscription's product, period end and original transaction id, kept with the account so the Coach can check Premium; the anonymous trial-started and subscribe usage events record a purchase, and the subscribe event names its product. |
 | Other Data | Other Data Types | `OtherDataTypes` | Yes | App Functionality | Age, sex, fitness level, Focus Areas and the stated reason for training, stored with the profile. The age group (18 or over, or not; never the age), fitness level and Focus Areas are also sent to OpenAI for Coach replies. |
@@ -97,12 +97,14 @@ This page is the current answer.
 
 ## Open release step: Privacy Policy
 
-Required before App Store submission, and not done yet: update the Privacy Policy (`gtm/03-site/privacy.html`), with legal review, so it covers two things these answers declare and the policy does not:
+Required before App Store submission, and not done yet: the published Privacy Policy must cover two things these answers declare.
+The text for both is drafted in `gtm/03-site/privacy.html` (2026-12-02), but no lawyer has reviewed it and it is not published.
 
-- [ ] The Coarse Location and the device and client records Clerk keeps for each sign-in.
-- [ ] The profile photo Clerk stores when the user sets one.
+- [ ] The Coarse Location and the device and client records Clerk keeps for each sign-in: drafted (section 4, "Location and device records Clerk keeps"); legal review and publishing still open.
+- [ ] The profile photo Clerk stores when the user sets one, or copies from a Google sign-in: drafted (section 3, "Your profile photo", and section 4); legal review and publishing still open.
 
-App Review can compare the policy with the App Privacy answers, so submitting before both are covered risks a rejection.
+Not confirmed, so the draft does not state it: how long Clerk keeps these records and images, what it keeps after a user is deleted, and where it stores them.
+App Review can compare the policy with the App Privacy answers, so submitting before the reviewed text is published risks a rejection.
 
 ## Third-party SDKs
 
