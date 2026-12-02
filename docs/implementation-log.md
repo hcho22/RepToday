@@ -2128,3 +2128,10 @@ ADR-0017's 2026-11-30 amendment records the decision.
 The captain accepts its known miss, declining an adult's sample day of eating in 3 of 6 earlier runs; ADR-0017's second 2026-11-30 amendment records the decision.
 Every request setting is unchanged, `COACH_MODEL` still overrides the default (a test now pins both), and `COACH_MODEL=gpt-5.6-luna` on a deployment goes back to the previous model.
 The disclosure, the privacy policy and the disclosure version (4) are unchanged, since they name OpenAI, never the model.
+
+## Privacy manifest (2026-12-01)
+
+The app ships `PrivacyInfo.xcprivacy` at the root of its bundle, so an App Store upload no longer draws ITMS-91053 for its UserDefaults use, and Xcode's privacy report states what the app collects.
+`docs/privacy-manifest.md` owns every declaration, the call sites behind the one required-reason category (UserDefaults, `CA92.1`), the Clerk SDK's own manifest, and the App Privacy answers in App Store Connect that must match.
+`PrivacyManifestGuardTests` reads the manifest out of the built app and pins its declarations.
+No runtime behavior changed.
