@@ -10,14 +10,17 @@ import SwiftUI
 /// so the final save/seed goes through the real services. The flow ends at "Save your plan" (M3,
 /// US-AU02): `onComplete` is called with the signed-in account once its plan is on the phone - brought
 /// back from the account, or created from these answers - so the router can link the account and flip
-/// `AppState` to the main app.
+/// `AppState` to the main app. "Skip for now" (ADR-0024) creates the plan on this phone only and calls
+/// `onSkip` instead.
 struct OnboardingView: View {
     @State private var viewModel: OnboardingViewModel
     @State private var signIn: AccountSignInViewModel
     /// Hands the signed-in account to the router once there is a plan on the phone.
     private let onComplete: (AccountIdentity) throws -> Void
+    /// Tells the router the user finished without an account.
+    private let onSkip: () -> Void
 
-    init(services: ServiceContainer, onComplete: @escaping (AccountIdentity) throws -> Void) {
+    init(services: ServiceContainer, onSkip: @escaping () -> Void = {}, onComplete: @escaping (AccountIdentity) throws -> Void) {
         self.init(
             viewModel: OnboardingViewModel(
                 userService: services.userService,
@@ -26,6 +29,7 @@ struct OnboardingView: View {
                 analytics: services.analyticsService
             ),
             accountAuth: services.accountAuthService,
+            onSkip: onSkip,
             onComplete: onComplete
         )
     }
@@ -36,10 +40,12 @@ struct OnboardingView: View {
     init(
         viewModel: OnboardingViewModel,
         accountAuth: any AccountAuthServiceProtocol = StubAccountAuthService(),
+        onSkip: @escaping () -> Void = {},
         onComplete: @escaping (AccountIdentity) throws -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onComplete = onComplete
+        self.onSkip = onSkip
         _signIn = State(initialValue: AccountSignInViewModel(auth: accountAuth, context: .onboarding) { identity in
             // An account with no plan, signed in to from the Welcome step, answers the questions first
             // and finishes from the last of them.
@@ -72,7 +78,7 @@ struct OnboardingView: View {
                 }
 
                 // The sign-in panel explains its own outcome on the last step.
-                if let errorMessage = viewModel.errorMessage, viewModel.step != .saveYourPlan {
+                if let errorMessage = viewModel.errorMessage, viewModel.step != .saveYourPlan || viewModel.skipFailed {
                     Text(errorMessage)
                         .font(Theme.Typography.footnote)
                         .foregroundStyle(Theme.Colors.danger)
@@ -136,7 +142,7 @@ struct OnboardingView: View {
         case .why:             WhyStep(viewModel: viewModel)
         case .lifestyle:       LifestyleStep(viewModel: viewModel)
         case .duration:        DurationStep(viewModel: viewModel)
-        case .saveYourPlan:    SaveYourPlanStep(signIn: signIn)
+        case .saveYourPlan:    SaveYourPlanStep(signIn: signIn, offersSkip: viewModel.offersSkip)
         }
     }
 
@@ -152,8 +158,16 @@ struct OnboardingView: View {
             : AnyLayout(HStackLayout(spacing: 10))
         return layout {
             if viewModel.step == .saveYourPlan {
-                // Signing in is the only way forward from here, so Back stands alone.
-                backButton
+                // Signing in has its own buttons above; the way on without it stands beside Back.
+                if viewModel.offersSkip && dynamicTypeSize.isAccessibilitySize {
+                    skipButton
+                    backButton
+                } else {
+                    backButton
+                    if viewModel.offersSkip {
+                        skipButton
+                    }
+                }
             } else if dynamicTypeSize.isAccessibilitySize {
                 primaryButton
                 backButton
@@ -167,9 +181,9 @@ struct OnboardingView: View {
     @ViewBuilder
     private var backButton: some View {
         if !viewModel.isFirstStep {
-            // Its own width beside the primary action; the full width when it stands alone (Save your
-            // plan) or stacks under it at the accessibility text sizes.
-            let fills = viewModel.step == .saveYourPlan || dynamicTypeSize.isAccessibilitySize
+            // Its own width beside the primary action or Skip; the full width when it stands alone (signing
+            // in from the Welcome step) or stacks under it at the accessibility text sizes.
+            let fills = (viewModel.step == .saveYourPlan && !viewModel.offersSkip) || dynamicTypeSize.isAccessibilitySize
             // Back keeps the question screens' size on the story screens too, beside their taller Continue.
             Button(action: viewModel.goBack) {
                 Text("Back")
@@ -180,6 +194,20 @@ struct OnboardingView: View {
             }
             .secondaryButtonStyle()
             .disabled(isBusy)
+        }
+    }
+
+    private var skipButton: some View {
+        AccountSkipButton(isWorking: viewModel.isFinishing && !signIn.isWorking, action: skip)
+            .disabled(isBusy)
+    }
+
+    private func skip() {
+        Task {
+            // A session the user signed in to without going on does not stay behind.
+            await signIn.abandon()
+            guard await viewModel.skipSignIn() else { return }
+            onSkip()
         }
     }
 
@@ -801,10 +829,11 @@ private struct DurationStep: View {
 
 // MARK: - Save your plan
 
-/// The last onboarding step (M3, US-AU02, decision 23): signing in to a Rep Today account, required to
-/// finish. Copy stays discipline-first - what the account keeps, not what could be lost.
+/// The last onboarding step (M3, US-AU02): signing in to a Rep Today account, or skipping it (ADR-0024,
+/// the button beside Back). Copy stays discipline-first - what the account keeps, not what could be lost.
 private struct SaveYourPlanStep: View {
     let signIn: AccountSignInViewModel
+    let offersSkip: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.mlg) {
@@ -820,6 +849,12 @@ private struct SaveYourPlanStep: View {
                     .font(Theme.Typography.fieldLabel.weight(.regular))
                     .foregroundStyle(Theme.Colors.text2)
                     .fixedSize(horizontal: false, vertical: true)
+                if offersSkip {
+                    Text(AccountSkipCopy.explanation)
+                        .font(Theme.Typography.fieldLabel.weight(.regular))
+                        .foregroundStyle(Theme.Colors.text2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Link(destination: LegalLinks.privacyPolicy) {
                     InlineLinkLabel(title: "Privacy Policy", font: Theme.Typography.fieldLabel)
                 }

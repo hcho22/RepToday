@@ -26,11 +26,15 @@ struct RootView: View {
         ZStack {
             Group {
                 if appState.isOnboarded && appState.needsAccountSignIn {
-                    // A user who onboarded before accounts signs in once before anything else (US-AU04).
-                    // Their data is untouched until then, and moves to the account afterwards.
-                    AccountRequiredView(auth: services.accountAuthService) { identity in
-                        try linkAccount(identity)
-                    }
+                    // A user who onboarded before accounts is offered sign-in once (US-AU04). Their data is
+                    // untouched until they sign in, and moves to the account then; skipping (ADR-0024)
+                    // opens the app with everything kept on this phone.
+                    AccountOfferView(
+                        auth: services.accountAuthService,
+                        onCombine: { try linker.combine($0) },
+                        onSkip: { appState.skipAccountSignIn() },
+                        onSignedIn: { try await linker.link($0) }
+                    )
                     .transition(.opacity)
                 } else if appState.isOnboarded {
                     if appOpenReconciliationComplete {
@@ -46,15 +50,16 @@ struct RootView: View {
                 } else {
                     // The minimal v6 onboarding flow (US-I01), ending at "Save your plan" (US-AU02). On
                     // completion the signed-in account's plan is already on the phone, so the router links
-                    // the account - before marking the user onboarded, so they are never mistaken for a
-                    // pre-account user - and flips into the main app. A freshly onboarded user lands on
-                    // Today: the Welcome Page is for cold launches.
-                    OnboardingView(services: services) { identity in
+                    // the account - before marking the user onboarded, so they are never mistaken for
+                    // someone who was using the app without one - and flips into the main app. Skipping
+                    // (ADR-0024) does the same with no account. A freshly onboarded user lands on Today:
+                    // the Welcome Page is for cold launches.
+                    OnboardingView(services: services, onSkip: {
+                        appState.skipAccountSignIn()
+                        finishOnboarding()
+                    }) { identity in
                         try linkAccount(identity)
-                        appOpenReconciliationComplete = false
-                        appState.markWelcomeSeen()
-                        appState.isOnboarded = true
-                        appState.selectedTab = .home
+                        finishOnboarding()
                     }
                 }
             }
@@ -181,7 +186,19 @@ struct RootView: View {
         presentGraduationIfReady()
     }
 
-    /// Links the account the user just signed in to, through the sync coordinator when there is one.
+    private func finishOnboarding() {
+        appOpenReconciliationComplete = false
+        appState.markWelcomeSeen()
+        appState.isOnboarded = true
+        appState.selectedTab = .home
+    }
+
+    /// Links a phone that already has a plan on it.
+    private var linker: AccountLinker {
+        AccountLinker(services: services, appState: appState, syncCoordinator: syncCoordinator)
+    }
+
+    /// Links the account onboarding just signed in to, through the sync coordinator when there is one.
     private func linkAccount(_ identity: AccountIdentity) throws {
         if let syncCoordinator {
             try syncCoordinator.linkAccount(identity)

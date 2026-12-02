@@ -31,7 +31,7 @@ final class LegacyAccountMigrationTests: XCTestCase {
         XCTAssertEqual(LegacyAccountMigrationStage.resolved(in: defaults), .awaitingSignIn)
         let appState = AppState(userDefaults: defaults)
         XCTAssertEqual(appState.legacyMigrationStage, .awaitingSignIn)
-        XCTAssertTrue(appState.needsAccountSignIn, "the one-time sign-in is required before anything else")
+        XCTAssertTrue(appState.needsAccountSignIn, "the one-time sign-in is offered")
         XCTAssertEqual(defaults.string(forKey: LegacyAccountMigrationStage.defaultsKey), "awaitingSignIn", "persisted for the store to read")
     }
 
@@ -242,7 +242,7 @@ final class LegacyAccountMigrationTests: XCTestCase {
             engine: stack.engine(server, cursor: cursor, pushBatchSize: 10),
             store: stack.store,
             appState: appState,
-            migrator: LegacyAccountMigrator(appState: appState, store: stack.store),
+            migrator: LegacyAccountMigrator(appState: appState, store: stack.store, engine: stack.engine(server, cursor: cursor)),
             beginBackgroundWork: { _ in {} },
             onRemoteChangesApplied: {}
         )

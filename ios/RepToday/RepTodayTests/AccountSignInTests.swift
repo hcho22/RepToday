@@ -164,7 +164,13 @@ final class AccountSignInTests: XCTestCase {
             let words = [presentation.headline, presentation.detail ?? ""].joined(separator: " ").lowercased()
             XCTAssertFalse(words.contains("lost") || words.contains("streak"), "\(status): \(words)")
             XCTAssertEqual(presentation.offersSignIn, status == .needsSignIn)
+            XCTAssertFalse(presentation.offersFirstSignIn, "an account is linked")
         }
+        let noAccount = AccountStatusPresentation(account: nil, status: .signedOut, pendingCount: 0, lastSyncedAt: nil, migrationStage: .awaitingSignIn, now: now)
+        XCTAssertTrue(noAccount.offersFirstSignIn)
+        XCTAssertFalse(noAccount.offersSignIn)
+        XCTAssertEqual(noAccount.headline, "Your plan and sessions are on this phone only.")
+        XCTAssertEqual(noAccount.accountLine, "Not signed in")
         let waiting = AccountStatusPresentation(account: account, status: .waitingForConnection, pendingCount: 1, lastSyncedAt: nil, migrationStage: nil, now: now)
         XCTAssertEqual(waiting.headline, "1 change will save when you're online.")
         let saved = AccountStatusPresentation(account: account, status: .upToDate, pendingCount: 0, lastSyncedAt: now, migrationStage: nil, now: now)

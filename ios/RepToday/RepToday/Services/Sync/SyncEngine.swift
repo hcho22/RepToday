@@ -29,6 +29,15 @@ protocol AccountRestoring: Sendable {
     /// record found. A restore that fails leaves no synced records behind, so nothing from one account
     /// can stay on a device that goes on to sign in to another.
     func restoreFromAccount() async throws -> Set<SyncRecordType>
+    /// Erases whatever a restore wrote, for a user who goes on without an account: nothing of an account
+    /// they tried may stay on the phone, where it could later upload to another one. Sends nothing.
+    func discardRestoredRecords() async throws
+}
+
+/// Says whether an account already holds records of its own, before a device that has its own plan
+/// links to it (`AccountLinker`). `SyncEngine` is the implementation.
+protocol AccountPlanChecking: Sendable {
+    func accountHoldsRecords() async throws -> Bool
 }
 
 /// What one sync cycle did.
@@ -39,6 +48,8 @@ struct SyncReport: Equatable, Sendable {
     var applied = 0
     /// Records still waiting after the cycle.
     var pending = 0
+    /// The kinds of record pulled.
+    var pulledTypes: Set<SyncRecordType> = []
 }
 
 /// One sync cycle over the outbox and the account (M3, US-AU03): upload everything waiting, then pull
@@ -51,9 +62,12 @@ struct SyncReport: Equatable, Sendable {
 /// with nothing lost and nothing duplicated (the account's upsert is keyed by record id).
 ///
 /// Cycles never overlap: a request while one runs joins it.
-actor SyncEngine: AccountRestoring {
+actor SyncEngine: AccountRestoring, AccountPlanChecking {
     private let store: any SyncStore
+    /// The linked account's backend.
     private let remote: any SyncRemote
+    /// The backend as the session just signed in to, before the device links to it. Only ever read from.
+    private let unlinkedRemote: any SyncRemote
     private let cursorStore: any SyncCursorStore
     private let pushBatchSize: Int
     private let pullPageSize: Int
@@ -65,12 +79,14 @@ actor SyncEngine: AccountRestoring {
         store: any SyncStore,
         remote: any SyncRemote,
         cursorStore: any SyncCursorStore,
+        unlinkedRemote: (any SyncRemote)? = nil,
         pushBatchSize: Int = 25,
         pullPageSize: Int = 100,
         maxRoundsPerCycle: Int = 40
     ) {
         self.store = store
         self.remote = remote
+        self.unlinkedRemote = unlinkedRemote ?? remote
         self.cursorStore = cursorStore
         self.pushBatchSize = pushBatchSize
         self.pullPageSize = pullPageSize
@@ -103,7 +119,7 @@ actor SyncEngine: AccountRestoring {
         try await store.eraseSyncedRecords()
         cursorStore.reset()
         do {
-            return try await pullAll().types
+            return try await pullAll(from: unlinkedRemote).types
         } catch {
             try? await store.eraseSyncedRecords()
             cursorStore.reset()
@@ -111,10 +127,48 @@ actor SyncEngine: AccountRestoring {
         }
     }
 
+    func discardRestoredRecords() async throws {
+        await waitForIdle()
+        try await store.eraseSyncedRecords()
+        cursorStore.reset()
+    }
+
+    /// Whether the account just signed in to holds any record. Reads one, and writes nothing anywhere.
+    func accountHoldsRecords() async throws -> Bool {
+        let page = try await unlinkedRemote.pull(since: 0, limit: 1)
+        return !page.records.isEmpty || page.hasMore
+    }
+
+    /// The first step of linking a phone that already has a plan (ADR-0024): reads everything the
+    /// account holds onto the phone before anything is uploaded, the account's plan winning
+    /// (`SyncApplyRule.accountPlanWins`). Safe to repeat after an interruption.
+    func combineWithAccount() async throws -> SyncReport {
+        await waitForIdle()
+        let task = Task { try await self.runCombine() }
+        running = task
+        defer { running = nil }
+        return try await task.value
+    }
+
+    private func runCombine() async throws -> SyncReport {
+        var report = SyncReport()
+        cursorStore.reset()
+        var hasMore = true
+        while hasMore {
+            let pulled = try await pullAll(from: remote, rule: .accountPlanWins)
+            report.applied += pulled.applied
+            report.pulledTypes.formUnion(pulled.types)
+            hasMore = pulled.hasMore
+        }
+        return report
+    }
+
     private func runCycle() async throws -> SyncReport {
         var report = SyncReport()
         report.uploaded = try await pushAll()
-        report.applied = try await pullAll().applied
+        let pulled = try await pullAll(from: remote)
+        report.applied = pulled.applied
+        report.pulledTypes = pulled.types
         report.pending = try await store.pendingCount()
         return report
     }
@@ -142,21 +196,26 @@ actor SyncEngine: AccountRestoring {
     }
 
     /// Pulls every page after the cursor, saving each page before moving the cursor past it.
-    private func pullAll() async throws -> (applied: Int, types: Set<SyncRecordType>) {
+    private func pullAll(
+        from remote: any SyncRemote,
+        rule: SyncApplyRule = .newestWins
+    ) async throws -> (applied: Int, types: Set<SyncRecordType>, hasMore: Bool) {
         var applied = 0
+        var hasMore = false
         var types: Set<SyncRecordType> = []
         var since = cursorStore.cursor()
         for _ in 0..<maxRoundsPerCycle {
             try Task.checkCancellation()
             let page = try await remote.pull(since: since, limit: pullPageSize)
-            applied += try await store.apply(page.records)
+            applied += try await store.apply(page.records, rule: rule)
             types.formUnion(page.records.map(\.type))
             since = max(since, page.cursor)
             cursorStore.setCursor(since)
-            if !page.hasMore {
+            hasMore = page.hasMore
+            if !hasMore {
                 break
             }
         }
-        return (applied, types)
+        return (applied, types, hasMore)
     }
 }

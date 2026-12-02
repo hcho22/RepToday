@@ -3,9 +3,9 @@ import UIKit
 
 /// The Account screen (M3): who is signed in and how much of the device's data is on the account.
 ///
-/// Signing in is required and happens before the app opens, so there is nothing optional here. The one
-/// action it can offer is signing in again, when the account no longer accepts this device's session;
-/// the data stays on the phone until then. Signing in to a different account than the one this phone
+/// Someone using Rep Today without an account (ADR-0024) can sign in here (`AccountSignInSheet`).
+/// Otherwise the one action it can offer is signing in again, when the account no longer accepts this
+/// device's session; the data stays on the phone until then. Signing in to a different account than the one this phone
 /// saves to is refused - two accounts' data never mix - and offers erasing this phone's data instead.
 /// Premium stays with the App Store account.
 struct AccountView: View {
@@ -15,6 +15,7 @@ struct AccountView: View {
     /// The profile photo, shown beside the account when one is set. Optional so hosted test surfaces
     /// without one still render.
     @Environment(ProfilePhotoModel.self) private var profilePhoto: ProfilePhotoModel?
+    @State private var isSignInPresented = false
     @State private var reSignIn: AccountSignInViewModel?
     @State private var isEraseConfirmationPresented = false
     @State private var isErasing = false
@@ -54,11 +55,22 @@ struct AccountView: View {
                     AccountSignInPanel(viewModel: reSignIn)
                 }
 
+                if presentation.offersFirstSignIn {
+                    Button { isSignInPresented = true } label: {
+                        Text("Sign in")
+                            .font(Theme.Typography.button)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: Theme.Spacing.buttonHeight)
+                    }
+                    .accentFilledButtonStyle()
+                    .accessibilityHint("Saves your plan and sessions to an account")
+                }
+
                 if presentation.offersErase {
                     eraseButton
                 }
 
-                Text("Your plan and sessions live on this phone first and save to your account whenever you're connected. Premium purchases and restores use your App Store account.")
+                Text(presentation.footer)
                     .font(Theme.Typography.callout)
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -78,6 +90,7 @@ struct AccountView: View {
         } message: {
             Text(AccountSignInPanel.eraseConfirmationMessage)
         }
+        .sheet(isPresented: $isSignInPresented) { AccountSignInSheet(reason: .save) }
         .onAppear {
             if reSignIn == nil {
                 let deletionService = services.accountDeletionService

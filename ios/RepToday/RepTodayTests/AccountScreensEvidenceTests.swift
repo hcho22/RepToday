@@ -59,7 +59,8 @@ final class AccountScreensEvidenceTests: XCTestCase {
     private func assertDisciplineFirstCopy(_ root: UIView, file: StaticString = #filePath, line: UInt = #line) {
         let spoken = AccessibilityTree.spokenStrings(in: root).joined(separator: " ").lowercased()
         for word in ["streak", "lose", "lost", "don't miss", "last chance"] {
-            XCTAssertFalse(spoken.contains(word), "no streak or guilt framing (\(word))", file: file, line: line)
+            // Whole words: the sheet's "Close" is not "lose".
+            XCTAssertNil(spoken.range(of: "\\b\(word)\\b", options: .regularExpression), "no streak or guilt framing (\(word))", file: file, line: line)
         }
     }
 
@@ -72,9 +73,10 @@ final class AccountScreensEvidenceTests: XCTestCase {
             waitFor("Continue with email", in: root)
             XCTAssertNotNil(AccessibilityTree.element(labeled: "Save your plan", in: root), "\(AccessibilityTree.labels(in: root))")
             XCTAssertNotNil(AccessibilityTree.element(labeled: "Step 7 of 7", in: root))
-            try assertControls(["Continue with Apple", "Continue with Google", "Continue with email", "Back"], in: root, window: window)
+            try assertControls(["Continue with Apple", "Continue with Google", "Continue with email", "Back", "Skip for now"], in: root, window: window)
             try assertChoicesMatch(in: root)
-            XCTAssertNil(AccessibilityTree.element(labeled: "Continue", in: root), "signing in is the only way forward")
+            XCTAssertNil(AccessibilityTree.element(labeled: "Continue", in: root), "signing in or skipping are the ways forward")
+            XCTAssertNotNil(AccessibilityTree.element(labeled: AccountSkipCopy.explanation, in: root))
             assertDisciplineFirstCopy(root)
             try EvidenceOutput.write(HostedSurface.capture(root, size: phone), named: name, for: story)
         }
@@ -87,7 +89,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
         )
         let root = host.view!
         waitFor("Continue with email", in: root)
-        try assertControls(["Continue with Apple", "Continue with Google", "Continue with email", "Back"], in: root, window: window)
+        try assertControls(["Continue with Apple", "Continue with Google", "Continue with email", "Back", "Skip for now"], in: root, window: window)
         try assertChoicesMatch(in: root)
         try EvidenceOutput.write(HostedSurface.capture(root, size: tall), named: "save-your-plan-ax5-375.png", for: story)
         let (darkHost, _) = HostedSurface.host(
@@ -128,28 +130,154 @@ final class AccountScreensEvidenceTests: XCTestCase {
 
     // MARK: - The existing user's one-time sign-in
 
-    func testTheOneTimeSignInForAnExistingUser() throws {
+    func testTheOneTimeSignInOfferForAnExistingUser() throws {
         for (style, name) in [(UIUserInterfaceStyle.light, "keep-your-history-light.png"), (.dark, "keep-your-history-dark.png")] {
             let (host, window) = HostedSurface.host(
-                AccountRequiredView(auth: StubAccountAuthService(isConfigured: true)) { _ in },
+                AccountOfferView(auth: StubAccountAuthService(isConfigured: true)) { _ in },
                 size: phone, style: style
             )
             let root = host.view!
             waitFor("Continue with email", in: root)
             XCTAssertNotNil(AccessibilityTree.element(labeled: "Keep your history", in: root))
-            try assertControls(["Continue with Google", "Continue with email"], in: root, window: window)
-            XCTAssertNil(AccessibilityTree.element(whereLabel: { $0.contains("Skip") }, in: root), "the one-time sign-in is required")
+            try assertControls(["Continue with Google", "Continue with email", "Skip for now"], in: root, window: window)
+            XCTAssertNotNil(AccessibilityTree.element(labeled: AccountSkipCopy.explanation, in: root))
             assertDisciplineFirstCopy(root)
             try EvidenceOutput.write(HostedSurface.capture(root, size: phone), named: name, for: story)
         }
         let tall = CGSize(width: smallPhone.width, height: 2000)
         let (host, window) = HostedSurface.host(
-            AccountRequiredView(auth: StubAccountAuthService(isConfigured: true)) { _ in }.environment(\.dynamicTypeSize, .accessibility5),
+            AccountOfferView(auth: StubAccountAuthService(isConfigured: true)) { _ in }.environment(\.dynamicTypeSize, .accessibility5),
             size: tall, style: .light
         )
         waitFor("Continue with email", in: host.view)
-        try assertControls(["Continue with Google", "Continue with email"], in: host.view, window: window)
+        try assertControls(["Continue with Google", "Continue with email", "Skip for now"], in: host.view, window: window)
         try EvidenceOutput.write(HostedSurface.capture(host.view, size: tall), named: "keep-your-history-ax5-375.png", for: story)
+    }
+
+    // MARK: - Signing in later (ADR-0024)
+
+    private func signInSheet(_ reason: AccountSignInSheet.Reason, phase: AccountIdentity? = nil) -> some View {
+        AccountSignInSheet(
+            reason: reason,
+            signIn: AccountSignInViewModel(auth: StubAccountAuthService(isConfigured: true), context: .existingUser) { _ in }
+        )
+        .environment(\.services, ServiceContainer.mock())
+    }
+
+    func testEveryPlaceThatNeedsAnAccountAsksInItsOwnWordsAndCanBeClosed() throws {
+        for reason in [AccountSignInSheet.Reason.save, .premium, .coach] {
+            let (host, window) = HostedSurface.host(signInSheet(reason), size: phone, style: .dark)
+            waitFor("Continue with email", in: host.view)
+            XCTAssertNotNil(AccessibilityTree.element(labeled: reason.title, in: host.view))
+            XCTAssertNotNil(AccessibilityTree.element(labeled: reason.text, in: host.view))
+            try assertControls(["Close", "Continue with Apple", "Continue with Google", "Continue with email"], in: host.view, window: window)
+            assertDisciplineFirstCopy(host.view)
+            try EvidenceOutput.write(HostedSurface.capture(host.view, size: phone), named: "sign-in-sheet-\(reason.rawValue).png", for: story)
+            let tall = CGSize(width: smallPhone.width, height: 2000)
+            let (large, largeWindow) = HostedSurface.host(
+                signInSheet(reason).environment(\.dynamicTypeSize, .accessibility5), size: tall, style: .dark
+            )
+            waitFor("Continue with email", in: large.view)
+            try assertControls(["Close", "Continue with Google", "Continue with email"], in: large.view, window: largeWindow)
+            try EvidenceOutput.write(HostedSurface.capture(large.view, size: tall), named: "sign-in-sheet-\(reason.rawValue)-ax5-375.png", for: story)
+        }
+    }
+
+    func testTheAccountAlreadyHasAPlanQuestionSaysWhatIsKeptAndReplaced() async throws {
+        let auth = StubAccountAuthService(isConfigured: true)
+        for (size, type, name) in [(phone, DynamicTypeSize.large, "combine.png"), (CGSize(width: 375, height: 2600), .accessibility5, "combine-ax5-375.png")] {
+            let viewModel = AccountSignInViewModel(auth: auth, context: .existingUser, combine: { _ in }) { _ in
+                throw AccountLinkError.accountHasPlan
+            }
+            await viewModel.signInWithGoogle()
+            let (host, window) = HostedSurface.host(
+                AccountSignInSheet(reason: .save, signIn: viewModel)
+                    .environment(\.services, ServiceContainer.mock())
+                    .environment(\.dynamicTypeSize, type),
+                size: size, style: .dark
+            )
+            try await HostedSurface.settle(until: { AccessibilityTree.element(labeled: "Combine", in: host.view) != nil })
+            XCTAssertNotNil(AccessibilityTree.element(labeled: AccountSignInPanel.accountHasPlanTitle, in: host.view))
+            let spoken = AccessibilityTree.spokenStrings(in: host.view).joined(separator: " ")
+            XCTAssertTrue(spoken.contains("you@example.com"), "it names the account: \(spoken)")
+            for word in ["every session", "Injury areas", "replaced", "goal", "photo"] {
+                XCTAssertTrue(spoken.contains(word), "it says \(word)")
+            }
+            try assertControls(["Combine", "Use a different account", "Not now"], in: host.view, window: window)
+            try EvidenceOutput.write(HostedSurface.capture(host.view, size: size), named: name, for: story)
+        }
+    }
+
+    func testTheAccountAndSettingsScreensOfferSigningInAndDeletingWithNoAccount() throws {
+        let suite = "AccountScreensEvidenceTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let appState = AppState(userDefaults: defaults)
+        appState.isOnboarded = true
+        appState.skipAccountSignIn()
+        for (size, type, suffix) in [(phone, DynamicTypeSize.large, ""), (CGSize(width: 375, height: 2000), .accessibility5, "-ax5-375")] {
+            let (host, window) = HostedSurface.host(
+                NavigationStack { AccountView() }
+                    .environment(\.services, ServiceContainer.mock()).environment(appState).environment(\.dynamicTypeSize, type),
+                size: size, style: .dark
+            )
+            waitFor("Sign in", in: host.view)
+            XCTAssertNotNil(AccessibilityTree.element(whereLabel: { $0.contains("on this phone only") }, in: host.view))
+            try assertControls(["Sign in"], in: host.view, window: window)
+            try EvidenceOutput.write(HostedSurface.capture(host.view, size: size), named: "account-signed-out\(suffix).png", for: story)
+        }
+        let tall = CGSize(width: 393, height: 1900)
+        let (host, window) = HostedSurface.host(
+            NavigationStack { SettingsView() }.environment(\.services, ServiceContainer.mock()).environment(appState),
+            size: tall, style: .dark
+        )
+        waitFor("Delete My Data", in: host.view)
+        try assertControls(["Sign In", "Delete My Data"], in: host.view, window: window)
+        XCTAssertNil(AccessibilityTree.element(labeled: "Sign Out", in: host.view))
+        XCTAssertNil(AccessibilityTree.element(labeled: "Delete Account", in: host.view))
+        XCTAssertFalse(AccessibilityTree.spokenStrings(in: host.view).joined(separator: " ").contains("account, your profile"))
+        try EvidenceOutput.write(HostedSurface.capture(host.view, size: tall), named: "settings-signed-out.png", for: story)
+    }
+
+    func testTheCoachAndThePaywallSayWhatSigningInIsFor() async throws {
+        let premium = Subscription(tier: .premium, provider: .apple, expiresAt: nil, trialEndsAt: nil)
+        for (size, type, suffix) in [(phone, DynamicTypeSize.large, ""), (CGSize(width: 375, height: 2600), .accessibility5, "-ax5-375")] {
+            // No Premium: the preview, with a way in for someone whose account already has it.
+            let free = CoachFixture(premium: false, isAccountLinked: { false })
+            let (coach, coachWindow) = HostedSurface.host(
+                CoachTabView(viewModel: free.viewModel)
+                    .environment(\.services, ServiceContainer.mock()).environment(\.dynamicTypeSize, type),
+                size: size, style: .dark
+            )
+            try await HostedSurface.settle(until: { AccessibilityTree.element(labeled: CoachCopy.alreadyPremium, in: coach.view) != nil })
+            try assertControls([CoachCopy.unlock, CoachCopy.restore, CoachCopy.alreadyPremium], in: coach.view, window: coachWindow)
+            try EvidenceOutput.write(HostedSurface.capture(coach.view, size: size), named: "coach-signed-out\(suffix).png", for: story)
+
+            // Premium owned on this phone: sign in, and nothing to buy.
+            let owned = CoachFixture(premium: false, subscription: premium, isAccountLinked: { false })
+            let (notice, noticeWindow) = HostedSurface.host(
+                CoachTabView(viewModel: owned.viewModel)
+                    .environment(\.services, ServiceContainer.mock()).environment(\.dynamicTypeSize, type),
+                size: size, style: .dark
+            )
+            try await HostedSurface.settle(until: { AccessibilityTree.element(labeled: CoachCopy.signIn, in: notice.view) != nil })
+            try assertControls([CoachCopy.signIn], in: notice.view, window: noticeWindow)
+            XCTAssertNil(AccessibilityTree.element(labeled: CoachCopy.unlock, in: notice.view))
+            try EvidenceOutput.write(HostedSurface.capture(notice.view, size: size), named: "coach-signed-out-owns-premium\(suffix).png", for: story)
+
+            let paywall = PaywallViewModel(subscriptionService: MockSubscriptionService(), isAccountLinked: { false })
+            let (sheet, sheetWindow) = HostedSurface.host(
+                PaywallView(viewModel: paywall)
+                    .environment(\.services, ServiceContainer.mock()).environment(\.dynamicTypeSize, type),
+                size: size, style: .dark
+            )
+            try await HostedSurface.settle(until: { !paywall.plans.isEmpty })
+            HostedSurface.pump(for: 0.3)
+            try assertControls(["Close", "Restore purchases"], in: sheet.view, window: sheetWindow)
+            XCTAssertNotNil(AccessibilityTree.element(whereLabel: { $0.contains("You'll sign in before you buy") }, in: sheet.view),
+                            "\(AccessibilityTree.labels(in: sheet.view))")
+            try EvidenceOutput.write(HostedSurface.capture(sheet.view, size: size), named: "paywall-signed-out\(suffix).png", for: story)
+        }
     }
 
     // MARK: - The Account screen

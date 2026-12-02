@@ -8,7 +8,9 @@ import Foundation
 /// teardown. It composes the existing per-store deletes rather than reaching into CoreData itself, so
 /// each store stays the one place that knows how its records are cleared and saved.
 protocol AccountDeletionServiceProtocol {
-    /// Tears the account down in this order, then routes back to onboarding:
+    /// Tears the account down in this order, then routes back to onboarding. With no account linked
+    /// (ADR-0024) there is no server step and nothing is sent: the same teardown deletes what is on the
+    /// phone.
     ///
     /// 0. With a linked account and an account backend (US-AU05): stop sync, then delete the
     ///    account's server data and its Clerk user (`accounts:deleteAccount`). Before the request is
@@ -263,7 +265,12 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         try await authService.signOut()
         // The account's session on this device. The server already removed it with the Clerk user;
         // this clears what the device kept.
-        await account?.auth.signOut()
+        // With no account linked there is usually no session, and then nothing is sent.
+        if await MainActor.run(body: { appState.account != nil }) {
+            await account?.auth.signOut()
+        } else {
+            await account?.auth.endUnlinkedSession()
+        }
         // The Coach's on-device state: accepted Custom Workouts, the reminders it scheduled (their
         // pending notifications too) and today's choices.
         try await coachState?.erase()

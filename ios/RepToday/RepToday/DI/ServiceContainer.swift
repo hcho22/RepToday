@@ -53,6 +53,10 @@ struct ServiceContainer {
     let todayChoices: any TodayChoicesStoring
     /// Training reminders, as on-device notifications (M4, US-CA08).
     let reminders: CoachReminderService
+    /// Whether this phone is linked to an account, read fresh on every call. What asks for sign-in - the
+    /// Coach and buying Premium - reads it here, so nothing contacts an account that is not there
+    /// (ADR-0024). `true` by default: the mock container stands for a signed-in user.
+    let isAccountLinked: @Sendable () -> Bool
     /// Signs the user in to their Rep Today account (M3, ADR-0016): Clerk in a configured build, the
     /// on-device stub in tests, previews and a Debug build without a Clerk key.
     let accountAuthService: any AccountAuthServiceProtocol
@@ -102,6 +106,7 @@ struct ServiceContainer {
             scheduler: RecordingReminderNotificationScheduler()
         ),
         outsideActivityService: any OutsideActivityServiceProtocol = InMemoryOutsideActivityService(),
+        isAccountLinked: @escaping @Sendable () -> Bool = { true },
         accountAuthService: any AccountAuthServiceProtocol = StubAccountAuthService(),
         syncStore: any SyncStore = NoOpSyncStore(),
         syncCursorStore: any SyncCursorStore = InMemorySyncCursorStore(),
@@ -131,6 +136,7 @@ struct ServiceContainer {
         self.customWorkoutService = customWorkoutService
         self.todayChoices = todayChoices
         self.reminders = reminders
+        self.isAccountLinked = isAccountLinked
         self.accountAuthService = accountAuthService
         self.syncStore = syncStore
         self.syncCursorStore = syncCursorStore
@@ -372,15 +378,25 @@ struct ServiceContainer {
         #endif
         // One Convex client for the account backend: sync, the Coach agent and the Premium entitlement
         // (M4) all reach the same deployment with the linked account's session token.
-        let convexClient: ConvexHTTPClient? = accountAuthService.isConfigured
-            ? AccountBackendConfiguration.convexURL(bundle: accountConfiguration).map { url in
-                ConvexHTTPClient(deploymentURL: url, session: syncSession) {
-                    try await accountAuthService.sessionToken(forLinkedAccount: linkedAccountUserId())
-                }
-            }
+        let accountBackendURL = accountAuthService.isConfigured
+            ? AccountBackendConfiguration.convexURL(bundle: accountConfiguration)
             : nil
+        let convexClient = accountBackendURL.map { url in
+            ConvexHTTPClient(deploymentURL: url, session: syncSession) {
+                try await accountAuthService.sessionToken(forLinkedAccount: linkedAccountUserId())
+            }
+        }
         let syncRemote: (any SyncRemote)? = convexClient.map { ConvexSyncRemote(client: $0) }
-        let syncEngine = syncRemote.map { SyncEngine(store: syncStore, remote: $0, cursorStore: syncCursorStore) }
+        // Reads an account before the phone links to it: onboarding's restore and the first link's check.
+        // Only `SyncEngine` holds it, and it only pulls; everything else needs a linked account.
+        let unlinkedRemote: (any SyncRemote)? = accountBackendURL.map { url in
+            ConvexSyncRemote(client: ConvexHTTPClient(deploymentURL: url, session: syncSession) {
+                try await accountAuthService.sessionToken()
+            })
+        }
+        let syncEngine = syncRemote.map {
+            SyncEngine(store: syncStore, remote: $0, cursorStore: syncCursorStore, unlinkedRemote: unlinkedRemote)
+        }
         let coachService: (any CoachServiceProtocol)? = convexClient.map { ConvexCoachService(client: $0) }
         let premiumEntitlements: (any PremiumEntitlementServiceProtocol)? = convexClient.map { ConvexPremiumEntitlementService(client: $0) }
         // The Coach's on-device state (M4): accepted Custom Workouts in the Local store, today's choices
@@ -516,6 +532,7 @@ struct ServiceContainer {
             todayChoices: todayChoices,
             reminders: reminders,
             outsideActivityService: outsideActivityService,
+            isAccountLinked: { !(linkedAccountUserId() ?? "").isEmpty },
             accountAuthService: accountAuthService,
             syncStore: syncStore,
             syncCursorStore: syncCursorStore,

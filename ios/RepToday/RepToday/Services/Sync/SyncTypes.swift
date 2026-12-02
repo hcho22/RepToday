@@ -76,6 +76,16 @@ enum SyncRemoteError: Error, Equatable {
     case invalidResponse
 }
 
+/// How pulled records meet the ones on the phone.
+enum SyncApplyRule: Equatable, Sendable {
+    /// The newer change wins (`SyncStore.apply`).
+    case newestWins
+    /// The first link of a phone that already has a plan (ADR-0024): the account's plan and policy
+    /// replace the phone's whatever their dates, except that the phone's injury areas are added to the
+    /// account's and the higher phase is kept. Every other record still follows `newestWins`.
+    case accountPlanWins
+}
+
 /// The on-device side of sync: the outbox and the records it names (`CoreDataSyncStore`).
 protocol SyncStore: Sendable {
     /// Up to `limit` outbox entries with their records' current contents, oldest change first.
@@ -87,7 +97,7 @@ protocol SyncStore: Sendable {
     /// Writes pulled records into the store without queueing them for upload. A record with a local
     /// change still waiting is kept unless the pulled one is newer. Returns how many records changed.
     @discardableResult
-    func apply(_ records: [RemoteSyncRecord]) async throws -> Int
+    func apply(_ records: [RemoteSyncRecord], rule: SyncApplyRule) async throws -> Int
     /// Queues every synced record on the device for upload, dated `changedAt` (the migration passes the
     /// epoch, so nothing it uploads replaces newer account data). Returns how many were queued.
     @discardableResult
@@ -97,6 +107,14 @@ protocol SyncStore: Sendable {
     /// Deletes every synced record on the device and the outbox, without queueing anything: the clean
     /// slate an account restore writes onto.
     func eraseSyncedRecords() async throws
+}
+
+extension SyncStore {
+    /// `apply` by the standing rule, the newer change winning.
+    @discardableResult
+    func apply(_ records: [RemoteSyncRecord]) async throws -> Int {
+        try await apply(records, rule: .newestWins)
+    }
 }
 
 /// The account backend (`ConvexSyncRemote`).

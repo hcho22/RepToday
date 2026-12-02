@@ -69,6 +69,16 @@ final class PaywallViewModel {
     /// and best-effort: StoreKit still unlocks the on-device Premium surfaces whatever the server says.
     private let entitlements: (any PremiumEntitlementServiceProtocol)?
 
+    /// Whether an account is linked. Buying Premium needs one (ADR-0024); restoring a purchase already
+    /// owned never does.
+    private let isAccountLinked: () -> Bool
+
+    /// The plan waiting for the user to sign in, or `nil`. Bound by the paywall's sign-in sheet.
+    private(set) var planAwaitingSignIn: SubscriptionPlan?
+
+    /// Whether the paywall says that buying asks for sign-in.
+    var asksForSignInToBuy: Bool { !isAccountLinked() }
+
     /// Injected clock so the emitted millisecond client timestamps are deterministic under test,
     /// mirroring `ReadyViewModel`/`OnboardingViewModel`.
     private let now: () -> Date
@@ -84,12 +94,14 @@ final class PaywallViewModel {
         analytics: (any AnalyticsServiceProtocol)? = nil,
         entryPoint: EntryPoint = .progressUpsell,
         entitlements: (any PremiumEntitlementServiceProtocol)? = nil,
+        isAccountLinked: @escaping () -> Bool = { true },
         now: @escaping () -> Date = { Date() }
     ) {
         self.subscriptionService = subscriptionService
         self.analytics = analytics
         self.entryPoint = entryPoint
         self.entitlements = entitlements
+        self.isAccountLinked = isAccountLinked
         self.now = now
     }
 
@@ -130,8 +142,16 @@ final class PaywallViewModel {
     /// awaiting approval (Ask to Buy) surfaces a gentle "waiting" note without unlocking; a real
     /// failure surfaces a gentle message. On a granted entitlement `unlockedGrant` retains the exact
     /// verified value and provenance for the presenter.
+    ///
+    /// With no account linked nothing is bought: the plan waits in `planAwaitingSignIn` for the sign-in
+    /// sheet, and `signInEnded()` carries on or puts it down.
     func purchase(_ plan: SubscriptionPlan) async {
         guard !isBusy else { return }
+        guard isAccountLinked() else {
+            message = nil
+            planAwaitingSignIn = plan
+            return
+        }
         purchasingPlanID = plan.id
         message = nil
         defer { purchasingPlanID = nil }
@@ -158,6 +178,15 @@ final class PaywallViewModel {
         } catch {
             message = "The purchase didn't go through. No charge was made - your workouts stay free."
         }
+    }
+
+    /// The sign-in sheet closed: buy the waiting plan when the user signed in, or leave the paywall just
+    /// as it was when they did not.
+    func signInEnded() async {
+        guard let plan = planAwaitingSignIn else { return }
+        planAwaitingSignIn = nil
+        guard isAccountLinked() else { return }
+        await purchase(plan)
     }
 
     /// Restore an existing purchase (App Store sync). Grants premium if the account owns it, else a

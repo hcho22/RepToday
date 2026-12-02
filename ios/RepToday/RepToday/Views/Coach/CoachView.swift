@@ -18,6 +18,7 @@ struct CoachTabView: View {
     @State private var showDisclosure = false
     @State private var declinedDisclosure = false
     @State private var showPaywall = false
+    @State private var showSignIn = false
     @State private var routedInjuryArea: InjuryOption?
     @State private var review: CustomWorkoutReview?
     @State private var playback: CustomWorkoutPlayback?
@@ -55,13 +56,17 @@ struct CoachTabView: View {
         .task { await viewModel.load() }
         .onChange(of: viewModel.access) { _, _ in resolveDisclosure() }
         .onAppear(perform: resolveDisclosure)
+        // Signing in here, on the paywall or in Profile opens the tab to the account.
+        .onChange(of: appState?.account) { _, _ in Task { await viewModel.load() } }
+        .sheet(isPresented: $showSignIn) { AccountSignInSheet(reason: .coach) }
         .sheet(isPresented: $showPaywall) {
             PaywallView(
                 subscriptionService: services.subscriptionService,
                 premiumSessionAuthority: services.premiumSessionAuthority,
                 analyticsService: services.analyticsService,
                 entryPoint: .coachUpsell,
-                entitlements: services.premiumEntitlements
+                entitlements: services.premiumEntitlements,
+                isAccountLinked: services.isAccountLinked
             ) { _ in
                 Task { await viewModel.load() }
             }
@@ -119,6 +124,17 @@ struct CoachTabView: View {
                     Task { await viewModel.load() }
                 }
             }
+        case .signedOut(ownsPremium: true):
+            titledNotice {
+                CoachNotice(text: CoachCopy.signInToUse, actionTitle: CoachCopy.signIn) { showSignIn = true }
+            }
+        case .signedOut(ownsPremium: false):
+            CoachPreviewView(
+                note: viewModel.restoreNote,
+                onUnlock: { showPaywall = true },
+                onRestore: { Task { await viewModel.restorePurchases() } },
+                onSignIn: { showSignIn = true }
+            )
         case .free:
             CoachPreviewView(
                 note: viewModel.restoreNote,
@@ -571,6 +587,26 @@ struct CoachPreviewView: View {
     var note: String?
     let onUnlock: () -> Void
     let onRestore: () -> Void
+    /// Signs in, offered while no account is linked: someone whose account already has Premium.
+    var onSignIn: (() -> Void)?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    @ViewBuilder
+    private var signInButton: some View {
+        if let onSignIn {
+            Button(action: onSignIn) {
+                Text(CoachCopy.alreadyPremium)
+                    .font(Theme.Typography.callout.weight(.bold))
+                    .multilineTextAlignment(.center)
+                    .capsuleLabelInset(CoachCopy.alreadyPremium)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: Theme.Spacing.minTouchTarget)
+            }
+            .ghostButtonStyle()
+            .accessibilityHint("Signs in to your Rep Today account")
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -635,6 +671,12 @@ struct CoachPreviewView: View {
                     )
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Example: you tell the coach about a run, and it offers to log it for you.")
+
+                    // At accessibility sizes the pinned buttons already take much of a small phone, so this
+                    // one scrolls with the preview instead.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        signInButton
+                    }
                 }
                 .padding(.horizontal, Theme.Spacing.screenMargin)
                 .padding(.top, Theme.Spacing.xs)
@@ -660,6 +702,10 @@ struct CoachPreviewView: View {
                         .frame(minHeight: Theme.Spacing.minTouchTarget)
                 }
                 .ghostButtonStyle()
+
+                if !dynamicTypeSize.isAccessibilitySize {
+                    signInButton
+                }
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
             .padding(.top, 10)

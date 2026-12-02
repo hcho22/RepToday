@@ -27,6 +27,9 @@ final class CoachViewModel {
         case loading
         /// This build has no account backend, so there is no Coach.
         case unavailable
+        /// No account is linked: the Coach needs one (ADR-0024). `ownsPremium` is whether StoreKit on this
+        /// phone shows Premium, which signing in then brings to the account.
+        case signedOut(ownsPremium: Bool)
         /// The account is not Premium: the preview and the paywall.
         case free
         /// StoreKit shows Premium on this phone and has a signed transaction, but the account does not
@@ -97,6 +100,7 @@ final class CoachViewModel {
     private var trimmedDraft: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private let coach: (any CoachServiceProtocol)?
+    private let isAccountLinked: () -> Bool
     private let entitlements: (any PremiumEntitlementServiceProtocol)?
     private let subscriptionService: any SubscriptionServiceProtocol
     private let premiumAuthority: PremiumSessionAuthority
@@ -135,9 +139,11 @@ final class CoachViewModel {
         customWorkouts: any CustomWorkoutServiceProtocol,
         userService: any UserServiceProtocol,
         exerciseService: any ExerciseServiceProtocol,
+        isAccountLinked: @escaping () -> Bool = { true },
         now: @escaping () -> Date = { Date() }
     ) {
         self.coach = coach
+        self.isAccountLinked = isAccountLinked
         self.entitlements = entitlements
         self.subscriptionService = subscriptionService
         self.premiumAuthority = premiumAuthority
@@ -167,7 +173,8 @@ final class CoachViewModel {
             today: CoachTodayReader(services: services),
             customWorkouts: services.customWorkoutService,
             userService: services.userService,
-            exerciseService: services.exerciseService
+            exerciseService: services.exerciseService,
+            isAccountLinked: services.isAccountLinked
         )
     }
 
@@ -185,6 +192,18 @@ final class CoachViewModel {
         defer { restoreNote = note }
         guard let coach, let entitlements else {
             access = .unavailable
+            return
+        }
+        // With no account linked nothing is asked of the server.
+        guard isAccountLinked() else {
+            let ownsPremium = await hasLocalPremium()
+            guard !isAccountLinked() else {
+                // Signed in meanwhile: the load that change started decides.
+                note = restoreNote
+                return
+            }
+            access = .signedOut(ownsPremium: ownsPremium)
+            note = ownsPremium ? nil : freeNote
             return
         }
         // Only the first load shows the spinner (`access` starts at `.loading`): returning to the tab
@@ -499,6 +518,9 @@ enum CoachCopy {
     static let messageTooLong = "That message is a little long - try shortening it and sending again."
     static let limitReached = "You've talked with the coach a lot today. It'll be ready again tomorrow."
     static let signedOut = "Sign in to your Rep Today account to use the coach."
+    static let signIn = "Sign in"
+    static let alreadyPremium = "Already on Premium? Sign in"
+    static let signInToUse = "You have Premium. Sign in to use the coach - it remembers your training, so it works with your account."
     static let couldNotApply = "That didn't go through. Nothing changed - try again."
     static let couldNotUndo = "That couldn't be undone just now. Try again."
     static let unconfirmed = "Your Premium subscription isn't on your Rep Today account yet. Restore purchases to link it."

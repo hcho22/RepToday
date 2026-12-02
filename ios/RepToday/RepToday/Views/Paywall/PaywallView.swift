@@ -13,6 +13,7 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var viewModel: PaywallViewModel
+    @State private var isSignInPresented = false
     /// The laid-out height of the purchase/restore answer's text, which sizes its pinned area.
     @State private var messageHeight: CGFloat = 0
     private let premiumSessionAuthority: PremiumSessionAuthority
@@ -24,6 +25,7 @@ struct PaywallView: View {
         analyticsService: (any AnalyticsServiceProtocol)? = nil,
         entryPoint: EntryPoint = .progressUpsell,
         entitlements: (any PremiumEntitlementServiceProtocol)? = nil,
+        isAccountLinked: @escaping () -> Bool = { true },
         onUnlock: @escaping (Subscription) -> Void = { _ in }
     ) {
         _viewModel = State(
@@ -31,7 +33,8 @@ struct PaywallView: View {
                 subscriptionService: subscriptionService,
                 analytics: analyticsService,
                 entryPoint: entryPoint,
-                entitlements: entitlements
+                entitlements: entitlements,
+                isAccountLinked: isAccountLinked
             )
         )
         self.premiumSessionAuthority = premiumSessionAuthority
@@ -60,6 +63,14 @@ struct PaywallView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .task { await viewModel.load() }
+        // Buying Premium asks for sign-in (ADR-0024). Closing the sheet returns here with nothing bought;
+        // signing in carries straight on with the plan that was tapped.
+        .sheet(isPresented: $isSignInPresented, onDismiss: { Task { await viewModel.signInEnded() } }) {
+            AccountSignInSheet(reason: .premium)
+        }
+        .onChange(of: viewModel.planAwaitingSignIn) { _, plan in
+            if plan != nil { isSignInPresented = true }
+        }
         .onChange(of: viewModel.unlockedGrant) { _, grant in
             guard let grant else { return }
             premiumSessionAuthority.acceptGrant(grant)
@@ -212,6 +223,13 @@ struct PaywallView: View {
                         isDisabled: viewModel.isBusy && viewModel.purchasingPlanID != plan.id,
                         action: { Task { await viewModel.purchase(plan) } }
                     )
+                }
+                if viewModel.asksForSignInToBuy && !viewModel.plans.isEmpty {
+                    Text("You'll sign in before you buy. Restoring a purchase you already own needs no sign-in.")
+                        .font(Theme.Typography.footnote)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }

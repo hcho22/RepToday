@@ -656,6 +656,91 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertTrue(completed.isEmpty, "onboarding_completed never fires on the failure branch")
     }
 
+    // MARK: - Skipping sign-in (ADR-0024)
+
+    private func viewModelAtSaveYourPlan(
+        users: any UserServiceProtocol,
+        restorer: StubAccountRestorer? = nil,
+        analytics: MockAnalyticsService = MockAnalyticsService()
+    ) -> OnboardingViewModel {
+        let vm = OnboardingViewModel(
+            userService: users,
+            sessionPolicyService: MockSessionPolicyService(),
+            accountRestorer: restorer,
+            analytics: analytics,
+            userIdentifier: { "skipping-user" },
+            now: { self.fixedDate }
+        )
+        fillAnswers(vm)
+        vm.onboardingStarted()
+        while vm.step != .saveYourPlan { vm.advance() }
+        return vm
+    }
+
+    func testSkippingCreatesThePlanFromTheAnswersAndCompletesOnboardingExactlyOnce() async throws {
+        let users = MockUserService(user: nil)
+        let analytics = MockAnalyticsService()
+        let restorer = StubAccountRestorer(result: .success([]))
+        let vm = viewModelAtSaveYourPlan(users: users, restorer: restorer, analytics: analytics)
+        XCTAssertTrue(vm.offersSkip)
+
+        async let first = vm.skipSignIn()
+        async let second = vm.skipSignIn()
+        let results = await [first, second]
+        let again = await vm.skipSignIn()
+
+        XCTAssertEqual(results.filter { $0 }.count, 1, "a double tap finishes once")
+        XCTAssertFalse(again)
+        let user = try await users.currentUser()
+        XCTAssertEqual(user?.id, "skipping-user")
+        let completed = await analytics.recordedEvents.filter { $0.name == .onboardingCompleted }
+        XCTAssertEqual(completed.count, 1)
+        let names = await analytics.recordedEvents.map(\.name)
+        XCTAssertEqual(Set(names), [.onboardingStarted, .onboardingCompleted], "no event was added")
+        let restores = await restorer.calls
+        XCTAssertEqual(restores, 0, "no account is contacted")
+    }
+
+    func testSkippingErasesWhateverAnEarlierSignInBroughtDown() async {
+        let restorer = StubAccountRestorer(result: .success([]))
+        let vm = viewModelAtSaveYourPlan(users: MockUserService(user: nil), restorer: restorer)
+        _ = await vm.skipSignIn()
+        let discards = await restorer.discards
+        XCTAssertEqual(discards, 1)
+    }
+
+    func testAFailedSkipSavesNothingSaysSoAndCanBeTriedAgain() async throws {
+        let users = MockUserService(user: nil)
+        let analytics = MockAnalyticsService()
+        let restorer = StubAccountRestorer(result: .success([]))
+        await restorer.failDiscard(with: CocoaError(.fileWriteUnknown))
+        let vm = viewModelAtSaveYourPlan(users: users, restorer: restorer, analytics: analytics)
+
+        let failed = await vm.skipSignIn()
+        XCTAssertFalse(failed)
+        XCTAssertTrue(vm.skipFailed)
+        XCTAssertNotNil(vm.errorMessage)
+        let none = try await users.currentUser()
+        XCTAssertNil(none)
+
+        await restorer.failDiscard(with: nil)
+        let retried = await vm.skipSignIn()
+        XCTAssertTrue(retried)
+        XCTAssertFalse(vm.skipFailed)
+        let completed = await analytics.recordedEvents.filter { $0.name == .onboardingCompleted }
+        XCTAssertEqual(completed.count, 1)
+    }
+
+    func testSkipIsNotOfferedBeforeTheQuestionsAreAnswered() async {
+        let vm = OnboardingViewModel(userService: MockUserService(user: nil), sessionPolicyService: MockSessionPolicyService())
+        XCTAssertFalse(vm.offersSkip)
+        vm.goToSignIn()
+        XCTAssertEqual(vm.step, .saveYourPlan)
+        XCTAssertFalse(vm.offersSkip, "signing in from the first screen has Back to the questions instead")
+        let skipped = await vm.skipSignIn()
+        XCTAssertFalse(skipped)
+    }
+
     /// The two funnel emissions are optional: a view model built with no analytics sink completes
     /// onboarding without trapping.
     func testTelemetryIsOptional() async {
@@ -683,6 +768,15 @@ private actor StubAccountRestorer: AccountRestoring {
     private let result: Result<Set<SyncRecordType>, Error>
     private let sideEffect: (@Sendable () async throws -> Void)?
     private(set) var calls = 0
+    private(set) var discards = 0
+    private var discardError: Error?
+
+    func failDiscard(with error: Error?) { discardError = error }
+
+    func discardRestoredRecords() async throws {
+        discards += 1
+        if let discardError { throw discardError }
+    }
 
     init(result: Result<Set<SyncRecordType>, Error>, sideEffect: (@Sendable () async throws -> Void)? = nil) {
         self.result = result

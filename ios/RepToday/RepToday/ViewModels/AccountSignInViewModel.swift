@@ -29,6 +29,9 @@ final class AccountSignInViewModel {
         /// Signed in to `attempted`, but this phone's data belongs to another account. The attempted
         /// session has been signed out.
         case belongsToAnotherAccount(attempted: AccountIdentity)
+        /// Signed in to an account that already has a plan, and this phone has one too. Nothing is linked
+        /// until the user agrees to combine them (`AccountLinker`).
+        case accountHasPlan(AccountIdentity)
     }
 
     /// What the panel says while it works.
@@ -52,6 +55,8 @@ final class AccountSignInViewModel {
     private let auth: any AccountAuthServiceProtocol
     private let context: Context
     private let eraseThisDevice: (@MainActor () async throws -> Void)?
+    private let combine: (@MainActor (AccountIdentity) async throws -> Void)?
+    private let onNotNow: (@MainActor () -> Void)?
     private let finish: @MainActor (AccountIdentity) async throws -> Void
 
     /// Where the panel is shown, which only changes how a connection problem is explained.
@@ -62,16 +67,23 @@ final class AccountSignInViewModel {
 
     /// - Parameter eraseThisDevice: erases this phone's Rep Today data, offered when the data belongs
     ///   to another account; `nil` where that cannot happen.
+    /// - Parameter combine: links the account after the user agreed to combine this phone with the plan
+    ///   it already has; needed wherever `finish` can throw `AccountLinkError.accountHasPlan`.
+    /// - Parameter onNotNow: leaves the screen after "Not now" on that question.
     init(
         auth: any AccountAuthServiceProtocol,
         context: Context,
         eraseThisDevice: (@MainActor () async throws -> Void)? = nil,
+        combine: (@MainActor (AccountIdentity) async throws -> Void)? = nil,
+        onNotNow: (@MainActor () -> Void)? = nil,
         finish: @escaping @MainActor (AccountIdentity) async throws -> Void
     ) {
         self.auth = auth
         self.isConfigured = auth.isConfigured
         self.context = context
         self.eraseThisDevice = eraseThisDevice
+        self.combine = combine
+        self.onNotNow = onNotNow
         self.finish = finish
     }
 
@@ -79,6 +91,13 @@ final class AccountSignInViewModel {
     var canEraseThisDevice: Bool { eraseThisDevice != nil }
 
     var isWorking: Bool { activity != nil }
+
+    /// Whether the panel is asking about combining. The screen around it then drops its own heading, so
+    /// the question stands alone.
+    var isAskingToCombine: Bool {
+        if case .accountHasPlan = phase { return true }
+        return false
+    }
 
     var canSendCode: Bool {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -172,6 +191,39 @@ final class AccountSignInViewModel {
         phase = .choosing
     }
 
+    /// Ends a session the user signed in to but did not go on with, when they skip or close the screen.
+    /// Nothing of it was linked, so nothing has reached the account.
+    func abandon() async {
+        guard !isWorking else { return }
+        await auth.endUnlinkedSession()
+        message = nil
+        phase = .choosing
+    }
+
+    // MARK: - An account that already has a plan
+
+    /// "Combine": the user agreed to combine this phone with the account's plan.
+    func confirmCombine() async {
+        guard case .accountHasPlan(let identity) = phase, let combine, !isWorking else { return }
+        message = nil
+        activity = .finishing
+        defer { activity = nil }
+        do {
+            try await combine(identity)
+        } catch {
+            message = "We couldn't combine them just now. Nothing changed - please try again."
+        }
+    }
+
+    /// "Not now": the session ends and nothing changes on the phone or the account.
+    func declineCombine() async {
+        guard case .accountHasPlan = phase, !isWorking else { return }
+        await auth.signOut()
+        message = nil
+        phase = .choosing
+        onNotNow?()
+    }
+
     // MARK: - Another account's phone
 
     /// Asks to confirm erasing this phone's data, after signing in to another account was refused.
@@ -221,6 +273,8 @@ final class AccountSignInViewModel {
             // This session must not stay signed in: sync would upload this phone's data with its token.
             await auth.signOut()
             phase = .belongsToAnotherAccount(attempted: identity)
+        } catch AccountLinkError.accountHasPlan {
+            phase = .accountHasPlan(identity)
         } catch {
             message = context == .onboarding
                 ? "You're signed in, but we couldn't reach your account to save your plan. Check your connection and try again."

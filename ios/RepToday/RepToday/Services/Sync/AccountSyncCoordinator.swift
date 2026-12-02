@@ -182,8 +182,11 @@ final class AccountSyncCoordinator {
         let endBackgroundWork = beginBackgroundWork("Rep Today sync")
         defer { endBackgroundWork() }
         do {
-            // A no-op except the once a pre-account user's history still has to be queued.
-            try await migrator.prepareUpload()
+            // A no-op except the once a phone that was used without an account joins one.
+            let combined = try await migrator.prepareUpload()
+            if combined > 0 {
+                onRemoteChangesApplied()
+            }
             let report = try await engine.sync()
             pendingCount = report.pending
             lastSyncedAt = now()

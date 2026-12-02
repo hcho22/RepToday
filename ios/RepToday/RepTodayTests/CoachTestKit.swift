@@ -43,7 +43,8 @@ struct CoachFixture {
         user: User? = MockPersistence.sampleUser,
         notifications: NotificationPermission = .notDetermined,
         grantsNotifications: Bool = true,
-        consent: Bool = true
+        consent: Bool = true,
+        isAccountLinked: @escaping () -> Bool = { true }
     ) {
         self.coach = coach
         entitlements = MockPremiumEntitlementService(premium: premium)
@@ -93,6 +94,7 @@ struct CoachFixture {
             customWorkouts: customWorkouts,
             userService: userService,
             exerciseService: exerciseService,
+            isAccountLinked: isAccountLinked,
             now: { CoachFixture.now }
         )
         if consent { viewModel.grantDataSharingConsent() }

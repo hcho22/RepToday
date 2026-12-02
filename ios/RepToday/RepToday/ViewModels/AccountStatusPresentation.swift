@@ -19,6 +19,10 @@ struct AccountStatusPresentation: Equatable {
     let icon: AppIcon
     /// Whether the screen offers signing in again.
     let offersSignIn: Bool
+    /// Whether the screen offers signing in for the first time: the app is used without an account.
+    let offersFirstSignIn: Bool
+    /// The lines under the cards: where the data lives, and whose the purchases are.
+    let footer: String
     /// Whether the screen offers erasing this phone's data, the only way on from an account being
     /// deleted.
     let offersErase: Bool
@@ -34,6 +38,10 @@ struct AccountStatusPresentation: Equatable {
         accountLine = account.map { Self.methodLine($0.method) } ?? "Not signed in"
         accountDetail = account?.email.flatMap { $0.isEmpty ? nil : $0 }
         offersSignIn = status == .needsSignIn
+        offersFirstSignIn = account == nil
+        footer = account == nil
+            ? "Your plan, workouts and progress work on this phone without an account. Buying Premium and using the coach need one; restoring a purchase uses your App Store account."
+            : "Your plan and sessions live on this phone first and save to your account whenever you're connected. Premium purchases and restores use your App Store account."
         offersErase = status == .accountBeingDeleted
 
         let moving = migrationStage == .queuingUpload || migrationStage == .uploading
@@ -68,9 +76,9 @@ struct AccountStatusPresentation: Equatable {
             detail = nil
             icon = .lock
         case .signedOut:
-            headline = "Not signed in."
-            detail = nil
-            icon = .profile
+            headline = "Your plan and sessions are on this phone only."
+            detail = "Sign in to save them to an account, so they're there on your next phone."
+            icon = .lock
         }
     }
 

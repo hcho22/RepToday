@@ -7,8 +7,8 @@ import Observation
 /// handful of answers the deterministic engine needs, then ends by handing the app a fully-seeded
 /// user so the Ready Screen (Epic J) can generate the first session with no picker to clear.
 ///
-/// The last step, "Save your plan" (M3, US-AU02, decision 23), asks the user to sign in to their Rep
-/// Today account; onboarding cannot finish without it. Once they have signed in,
+/// The last step, "Save your plan" (M3, US-AU02), offers signing in to a Rep Today account. Skipping it
+/// (`skipSignIn()`, ADR-0024) finishes onboarding with the plan on this phone only. Once they have signed in,
 /// `completeSignIn(as:)` either brings back the plan the account already holds - someone signing in on
 /// a new phone - or creates the new user through `finish()`.
 ///
@@ -52,7 +52,7 @@ final class OnboardingViewModel {
         case why
         case lifestyle
         case duration
-        /// Sign in so the plan is saved to the account (US-AU02). Required to finish.
+        /// Sign in so the plan is saved to the account (US-AU02), or skip (ADR-0024).
         case saveYourPlan
 
         var id: Int { rawValue }
@@ -94,6 +94,13 @@ final class OnboardingViewModel {
 
     /// A user-facing message set only when the final save/seed fails; `nil` in the happy path.
     private(set) var errorMessage: String?
+
+    /// Whether skipping sign-in is what failed: the sign-in panel explains its own failures, so this is
+    /// when "Save your plan" shows `errorMessage` itself.
+    private(set) var skipFailed = false
+
+    /// Whether the user has finished by skipping, so a second tap can never finish twice.
+    private var didSkip = false
 
     /// Whether "Save your plan" was reached from the Welcome step's sign-in link rather than through
     /// the questions, so its Back returns to Welcome and an account with no plan goes on to the
@@ -198,6 +205,10 @@ final class OnboardingViewModel {
     /// deduplicated separately by its stable `eventId`.
     private var didEmitOnboardingStarted = false
 
+    /// Guards `onboarding_completed` the same way, so signing in, retrying and skipping can only ever
+    /// complete one flow once.
+    private var didEmitOnboardingCompleted = false
+
     /// The instant `onboarding_started` was emitted, captured off the injected clock. It anchors the
     /// `elapsed_seconds` `onboarding_completed` carries. `nil` until the first `onboardingStarted()`
     /// call, so a `finish()` that somehow ran without one omits the elapsed anchor cleanly rather than
@@ -290,7 +301,36 @@ final class OnboardingViewModel {
         step = .saveYourPlan
     }
 
+    /// Whether "Save your plan" offers "Skip for now". Not when it was opened to sign in to an existing
+    /// account, before any question was answered: there Back leads to the questions.
+    var offersSkip: Bool { step == .saveYourPlan && !isSigningInFromWelcome }
+
     // MARK: - Finish
+
+    /// Finishes onboarding without an account (ADR-0024): the answers become the plan on this phone. Any
+    /// record an earlier sign-in attempt brought down is erased first, so nothing of that account stays
+    /// on a phone that is not linked to it. Returns whether it finished, exactly once.
+    func skipSignIn() async -> Bool {
+        guard offersSkip, !didSkip, !isFinishing else { return false }
+        skipFailed = false
+        do {
+            try await accountRestorer?.discardRestoredRecords()
+        } catch {
+            errorMessage = Self.finishFailedMessage
+            skipFailed = true
+            return false
+        }
+        guard !didSkip else { return false }
+        didSkip = true
+        guard await finish() else {
+            didSkip = false
+            skipFailed = true
+            return false
+        }
+        return true
+    }
+
+    private static let finishFailedMessage = "We couldn't finish setting up. Please try again."
 
     /// Finishes onboarding for the account the user just signed in to (US-AU02). An account that
     /// already holds a plan - the same person on a new phone - gets it back, history and all, and the
@@ -347,14 +387,14 @@ final class OnboardingViewModel {
             recordOnboardingCompleted()
             return true
         } catch {
-            errorMessage = "We couldn't finish setting up. Please try again."
+            errorMessage = Self.finishFailedMessage
             return false
         }
     }
 
     /// The plan was saved but the signed-in account could not be linked to it, so the flow stays put.
     func reportFinishingFailed() {
-        errorMessage = "We couldn't finish setting up. Please try again."
+        errorMessage = Self.finishFailedMessage
     }
 
     /// `onboarding_completed` (US-T08), for a created or a restored plan. `elapsed_seconds` is whole
@@ -362,6 +402,8 @@ final class OnboardingViewModel {
     /// handed to the sink after the durable work; the sink never awaits delivery, so telemetry cannot
     /// gate finishing. With no start instant recorded, elapsed is 0 rather than a fabricated start.
     private func recordOnboardingCompleted() {
+        guard !didEmitOnboardingCompleted else { return }
+        didEmitOnboardingCompleted = true
         let elapsedSeconds = onboardingStartInstant.map { max(0, Int(now().timeIntervalSince($0))) } ?? 0
         analytics?.record(
             AnalyticsEvent(
