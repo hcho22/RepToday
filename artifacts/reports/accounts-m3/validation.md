@@ -7,12 +7,12 @@ It names no account, email address, token or key value.
 
 ## Accepted contract and impact
 
-- **Intended behavior:** new users sign in with Clerk (Apple, Google, email code) at a required "Save your plan" step; users onboarded before accounts sign in once on their next launch and their on-device and iCloud history uploads automatically; Core Data stays the local store and syncs to Convex when online; CloudKit sync ends; account deletion removes the account's Convex data, the Clerk user and the data on the device.
+- **Intended behavior:** new users sign in with Clerk (Apple, Google, email code) at a required "Save your plan" step; users onboarded before accounts sign in once on their next launch and their on-device history uploads automatically (as landed, also their iCloud history; ADR-0023 ended that); Core Data stays the local store and syncs to Convex when online; CloudKit sync ends; account deletion removes the account's Convex data, the Clerk user and the data on the device.
 - **Preserved behavior:** sessions generate, play and log fully offline; the Training Day engine, Rest Days, Focus Areas and Outside Activities behave as before; telemetry (`events`, `rateLimits`, `POST /logEvent`, `POST /webEvent`) is untouched; the Coach works as before; no data is lost or duplicated by the migration, and a device's `User.id` is never rekeyed.
 - **Accepted change:** the optional Sign in with Apple step is gone and sign-in is required.
 - **Impact:** onboarding, launch routing, persistence (model version 3), account deletion and Settings in the app; a new Convex schema and functions; a Clerk instance; the Privacy Policy source; the App Store privacy labels.
 - **Risk:** high - persisted user data moves to a new server and sign-in gates the app.
-- **Recovery:** before release, revert the PR. After a build ships, user iCloud data is never deleted by the migration, so a fixed build can re-run it; Convex data can be deleted per user. A broken sign-in gate is contained only by shipping a new build.
+- **Recovery:** before release, revert the PR. After a build ships, the migration never deletes the phone's records, so a fixed build can re-run it from the phone (no longer from iCloud, ADR-0023); Convex data can be deleted per user. A broken sign-in gate is contained only by shipping a new build.
 
 ## How it was verified
 
