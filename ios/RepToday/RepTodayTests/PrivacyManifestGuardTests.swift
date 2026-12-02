@@ -9,10 +9,15 @@ import XCTest
 /// built app - the test bundle is hosted by `RepToday.app`, so `Bundle.main` is the app - which proves
 /// the project wiring as well as the file.
 ///
-/// The collected data types are pinned exactly, with their Linked flags, so a change to them is a
+/// The collected data types are pinned exactly, with their Linked flags and purposes, so a change to them is a
 /// deliberate edit here and in `docs/privacy-manifest.md`, which maps each one to the App Privacy
 /// answers in App Store Connect.
 final class PrivacyManifestGuardTests: XCTestCase {
+
+    private struct CollectedData: Equatable {
+        let linked: Bool
+        let purposes: [String]
+    }
 
     private func manifest() throws -> [String: Any] {
         let url = try XCTUnwrap(
@@ -51,31 +56,36 @@ final class PrivacyManifestGuardTests: XCTestCase {
 
     func testDeclaresTheCollectedDataTypesTheAppPrivacyAnswersUse() throws {
         let types = try XCTUnwrap(try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
-        var linked: [String: Bool] = [:]
+        var declared: [String: CollectedData] = [:]
         for entry in types {
             let type = try XCTUnwrap(entry["NSPrivacyCollectedDataType"] as? String)
-            XCTAssertNil(linked[type], "\(type) is declared twice")
-            linked[type] = try XCTUnwrap(entry["NSPrivacyCollectedDataTypeLinked"] as? Bool, type)
+            XCTAssertNil(declared[type], "\(type) is declared twice")
+            let linked = try XCTUnwrap(entry["NSPrivacyCollectedDataTypeLinked"] as? Bool, type)
             XCTAssertEqual(entry["NSPrivacyCollectedDataTypeTracking"] as? Bool, false, type)
             let purposes = try XCTUnwrap(entry["NSPrivacyCollectedDataTypePurposes"] as? [String], type)
-            XCTAssertFalse(purposes.isEmpty, "\(type) needs at least one purpose")
+            declared[type] = CollectedData(linked: linked, purposes: purposes.sorted())
         }
         let prefix = "NSPrivacyCollectedDataType"
-        XCTAssertEqual(linked, [
+        let functionality = prefix + "PurposeAppFunctionality"
+        let analytics = prefix + "PurposeAnalytics"
+        let account = CollectedData(linked: true, purposes: [functionality])
+        let accountAndUsage = CollectedData(linked: true, purposes: [analytics, functionality])
+        let usage = CollectedData(linked: false, purposes: [analytics])
+        XCTAssertEqual(declared, [
             // The account and what it stores.
-            prefix + "EmailAddress": true,
-            prefix + "Name": true,
-            prefix + "UserID": true,
-            prefix + "Fitness": true,
-            prefix + "Health": true,
-            prefix + "PhotosorVideos": true,
-            prefix + "OtherUserContent": true,
-            prefix + "PurchaseHistory": true,
-            prefix + "OtherDataTypes": true,
+            prefix + "EmailAddress": account,
+            prefix + "Name": account,
+            prefix + "UserID": account,
+            prefix + "Fitness": accountAndUsage,
+            prefix + "Health": account,
+            prefix + "PhotosorVideos": account,
+            prefix + "OtherUserContent": account,
+            prefix + "PurchaseHistory": accountAndUsage,
+            prefix + "OtherDataTypes": account,
             // The anonymous usage measurement, keyed only by a random per-install id.
-            prefix + "ProductInteraction": false,
-            prefix + "PerformanceData": false,
-            prefix + "DeviceID": false,
+            prefix + "ProductInteraction": usage,
+            prefix + "PerformanceData": usage,
+            prefix + "DeviceID": usage,
         ])
     }
 }

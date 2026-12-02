@@ -6,7 +6,8 @@ This page lists every declaration in it, why each is there, and the answers in A
 
 The manifest is an engineering reading of what the code does.
 The App Privacy answers are entered by hand in App Store Connect, so the two only agree if whoever enters them follows the table below.
-`PrivacyManifestGuardTests` fails the unit run if the manifest leaves the bundle, loses the UserDefaults declaration, or its collected data types change without this page changing too.
+`PrivacyManifestGuardTests` fails the unit run if the manifest leaves the bundle, loses the UserDefaults declaration, or its collected data types, their Linked flags or their purposes differ from the list in the test.
+The test does not read this page, so a change to that list must be made here by hand too.
 
 ## Wiring
 
@@ -92,8 +93,17 @@ In App Store Connect > the app > App Privacy:
 3. For each, answer "linked to the user's identity" and the purposes exactly as the tables say.
 4. For every type, "used for tracking purposes": **No**.
 
-The earlier per-feature records (`artifacts/reports/accounts-m3/validation.md`, `artifacts/reports/coach-agent-m4/validation.md`, `artifacts/reports/profile-photo/validation.md`) agree with this table, except that this page adds Performance Data and Device ID for the usage events, Analytics as a second purpose of Fitness and Purchase History, and Clerk's Coarse Location and Other Diagnostic Data.
+The earlier per-feature records (`artifacts/reports/accounts-m3/validation.md`, `artifacts/reports/coach-agent-m4/validation.md`, `artifacts/reports/profile-photo/validation.md`) agree with this table, except that this page adds Performance Data and Device ID for the usage events, Analytics as a second purpose of Fitness and Purchase History, and Clerk's Coarse Location and Other Diagnostic Data, and puts accepted Custom Workouts under Fitness where the Coach record puts them under Other User Content (both types are declared either way).
 This page is the current answer.
+
+## Open release step: Privacy Policy
+
+Required before App Store submission, and not done yet: update the Privacy Policy (`gtm/03-site/privacy.html`), with legal review, so it covers two things these answers declare and the policy does not:
+
+- [ ] The Coarse Location and the device and client records Clerk keeps for each sign-in.
+- [ ] The profile photo Clerk stores when the user sets one.
+
+App Review can compare the policy with the App Privacy answers, so submitting before both are covered risks a rejection.
 
 ## Third-party SDKs
 
