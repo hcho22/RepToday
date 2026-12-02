@@ -21,8 +21,8 @@ enum PersistenceCoder {
 
 /// Raised when a stored CoreData record cannot be reconstructed into its domain struct.
 ///
-/// CloudKit (US-N02) requires every attribute to be optional or have a default, so the
-/// managed-object properties are optional even where the domain model is not. Conversion
+/// The iCloud mirror the store had before accounts (US-N02; removed, ADR-0023) required every
+/// attribute to be optional or have a default, so the managed-object properties are optional even where the domain model is not. Conversion
 /// back to a domain struct therefore fails loudly - naming the offending field or value -
 /// rather than silently substituting defaults and corrupting the user's history.
 enum PersistenceError: Error, Equatable, CustomStringConvertible {

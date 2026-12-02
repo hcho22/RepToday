@@ -5,8 +5,8 @@ import XCTest
 /// Tests for the CoreData-backed `UserServiceProtocol`/`WorkoutLogServiceProtocol` and the
 /// production `ServiceContainer.live(...)` wiring (US-N02).
 ///
-/// Each test runs against a fresh in-memory `MockPersistence` stack (the single-store,
-/// CloudKit-free test path), so they stay isolated and never touch the device store or iCloud.
+/// Each test runs against a fresh in-memory `MockPersistence` stack (the single-store test path),
+/// so they stay isolated and never touch the device store.
 /// The contract: a saved user/log reloads equal, re-saving overwrites in place (never
 /// duplicates), logs are queryable by date range, deletes clear, and the production container
 /// composes those CoreData services so a write through one is read back through another.

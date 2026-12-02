@@ -28,10 +28,7 @@ protocol AccountDeletionServiceProtocol {
     /// 1. Delete every durable record on the device - the `CDUser`/`CDWorkoutLog`/`CDSessionPolicy`
     ///    rows in the Cloud store and the `CDActiveSession`/`CDOutsideActivity` rows in the Local
     ///    store - each saved as it goes, then empty the sync outbox, forget the sync cursor and delete
-    ///    the profile photo kept on the phone. Then
-    ///    delete the Rep Today data kept in the user's iCloud from before accounts
-    ///    (`LegacyICloudErasure`); when iCloud cannot take it, the deletion is recorded as owed and
-    ///    retried on a later launch, and the rest of the teardown carries on.
+    ///    the profile photo kept on the phone.
     /// 2. Clear the Keychain-held Sign in with Apple identifier from before accounts
     ///    (`AuthServiceProtocol.signOut()`) - non-optional, since the Keychain item survives a
     ///    reinstall - and end the account's session on this device.
@@ -58,8 +55,8 @@ protocol AccountDeletionServiceProtocol {
     func resumeRequestedDeletion(appState: AppState) async throws
 
     /// Erases this phone's Rep Today data and routes back to onboarding - steps 1 to 3 above, with no
-    /// server step and no iCloud deletion - so the phone can be set up with another account. The
-    /// account itself is not deleted. Offered when the phone's data belongs to a different account
+    /// server step - so the phone can be set up with another account. The account itself is not
+    /// deleted. Offered when the phone's data belongs to a different account
     /// than the one just signed in to (`AccountLinkError`), and run by signing out
     /// (`AccountSignOutServiceProtocol`).
     func eraseThisDevice(appState: AppState) async throws
@@ -90,16 +87,13 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
     /// The Coach's on-device state (M4): accepted Custom Workouts, scheduled reminders and today's
     /// choices. Optional so a caller that predates the Coach agent still composes the teardown.
     private let coachState: CoachDeviceTeardown?
-    /// Logged Outside Activities (US-HO04), kept in the on-device Local store and never synced to
-    /// iCloud. Optional so a caller that predates them still composes the teardown.
+    /// Logged Outside Activities (US-HO04), kept in the on-device Local store. Optional so a caller
+    /// that predates them still composes the teardown.
     private let outsideActivityService: (any OutsideActivityServiceProtocol)?
     private let account: AccountTeardown?
     /// The phone's copy of the profile photo. Optional so a caller that predates it still composes the
     /// teardown.
     private let profilePhotoStore: (any ProfilePhotoStoring)?
-    /// The Rep Today data in the user's iCloud from before accounts, or `nil` where there is none to
-    /// reach (tests, previews).
-    private let legacyICloud: LegacyICloudErasure?
 
     /// The account half of deletion (M3, US-AU05): the server step and the sync state on the device.
     struct AccountTeardown {
@@ -132,8 +126,7 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         coachState: CoachDeviceTeardown? = nil,
         outsideActivityService: (any OutsideActivityServiceProtocol)? = nil,
         account: AccountTeardown? = nil,
-        profilePhotoStore: (any ProfilePhotoStoring)? = nil,
-        legacyICloud: LegacyICloudErasure? = nil
+        profilePhotoStore: (any ProfilePhotoStoring)? = nil
     ) {
         self.userService = userService
         self.workoutLogService = workoutLogService
@@ -144,14 +137,13 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         self.outsideActivityService = outsideActivityService
         self.account = account
         self.profilePhotoStore = profilePhotoStore
-        self.legacyICloud = legacyICloud
     }
 
     func deleteAccount(appState: AppState) async throws {
         try await withSyncStopped(appState) { linkedAccount in
             let alreadyBeingDeleted = await MainActor.run { appState.isLinkedAccountBeingDeleted }
             try await deleteRemoteAccount(linkedAccount, alreadyBeingDeleted: alreadyBeingDeleted)
-            try await eraseDevice(appState: appState, deletesICloud: true)
+            try await eraseDevice(appState: appState)
         }
     }
 
@@ -167,7 +159,7 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
     func eraseThisDevice(appState: AppState) async throws {
         try await withSyncStopped(appState) { _ in
             await account?.engine?.waitForIdle()
-            try await eraseDevice(appState: appState, deletesICloud: false)
+            try await eraseDevice(appState: appState)
         }
     }
 
@@ -246,8 +238,8 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         try? profilePhotoStore?.requeueUpload()
     }
 
-    /// Steps 1 to 3: everything on the device, the legacy iCloud copy when `deletesICloud`, then routing.
-    private func eraseDevice(appState: AppState, deletesICloud: Bool) async throws {
+    /// Steps 1 to 3: everything on the device, then routing.
+    private func eraseDevice(appState: AppState) async throws {
         // 1. Durable records across both store configurations, each saved as it goes. Every delete is
         //    wholesale and single-user - the log store carries no
         //    owner column, and the policy and active-session stores clear their one record without a
@@ -265,11 +257,6 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         // The profile photo kept on the phone. The account's copy goes with the account, or - when
         // signing out or erasing - stays with it, as the rest of the account's data does.
         try profilePhotoStore?.erase()
-        // The Rep Today data in the user's iCloud from before accounts. Never throws: a deletion iCloud
-        // cannot take now is owed and retried on a later launch.
-        if deletesICloud {
-            await legacyICloud?.erase()
-        }
 
         // 2. The Keychain identifier - mandatory, since it outlives a reinstall. A no-op for the
         //    local-UUID user who never signed in with Apple (`SecItemDelete` tolerates "not found").

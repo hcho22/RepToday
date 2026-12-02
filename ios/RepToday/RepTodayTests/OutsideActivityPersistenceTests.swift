@@ -41,7 +41,7 @@ final class OutsideActivityPersistenceTests: XCTestCase {
     }
 
     /// An activity added from Apple Health carries Health data, which may not be stored in iCloud, so the
-    /// entity sits in the on-device Local configuration and never in the CloudKit-mirrored Cloud one.
+    /// entity sits in the on-device Local configuration and never in the Cloud one (which earlier builds mirrored to iCloud).
     func testTheEntityStaysOnDeviceInTheLocalConfiguration() throws {
         let model = try XCTUnwrap(PersistenceController.modelVersion(named: "RepToday 2"))
         let local = try XCTUnwrap(model.entities(forConfigurationName: "Local"))

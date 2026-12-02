@@ -7,12 +7,12 @@ It names no account, email address, token or key value.
 
 ## Accepted contract and impact
 
-- **Intended behavior:** new users sign in with Clerk (Apple, Google, email code) at a required "Save your plan" step; users onboarded before accounts sign in once on their next launch and their on-device and iCloud history uploads automatically; Core Data stays the local store and syncs to Convex when online; CloudKit sync ends; account deletion removes the account's Convex data, the Clerk user and the data on the device.
+- **Intended behavior:** new users sign in with Clerk (Apple, Google, email code) at a required "Save your plan" step; users onboarded before accounts sign in once on their next launch and their on-device history uploads automatically (as landed, also their iCloud history; ADR-0023 ended that); Core Data stays the local store and syncs to Convex when online; CloudKit sync ends; account deletion removes the account's Convex data, the Clerk user and the data on the device.
 - **Preserved behavior:** sessions generate, play and log fully offline; the Training Day engine, Rest Days, Focus Areas and Outside Activities behave as before; telemetry (`events`, `rateLimits`, `POST /logEvent`, `POST /webEvent`) is untouched; the Coach works as before; no data is lost or duplicated by the migration, and a device's `User.id` is never rekeyed.
 - **Accepted change:** the optional Sign in with Apple step is gone and sign-in is required.
 - **Impact:** onboarding, launch routing, persistence (model version 3), account deletion and Settings in the app; a new Convex schema and functions; a Clerk instance; the Privacy Policy source; the App Store privacy labels.
 - **Risk:** high - persisted user data moves to a new server and sign-in gates the app.
-- **Recovery:** before release, revert the PR. After a build ships, user iCloud data is never deleted by the migration, so a fixed build can re-run it; Convex data can be deleted per user. A broken sign-in gate is contained only by shipping a new build.
+- **Recovery:** before release, revert the PR. After a build ships, the migration never deletes the phone's records, so a fixed build can re-run it from the phone (no longer from iCloud, ADR-0023); Convex data can be deleted per user. A broken sign-in gate is contained only by shipping a new build.
 
 ## How it was verified
 
@@ -41,7 +41,7 @@ The walks left two Clerk test accounts (test addresses only) and their rows on t
 ## Owed on a device (exit criteria)
 
 - Fresh install on an iPhone: sign in with Apple, then on another install with Google; both reach Today.
-- An iPhone running the last pre-account TestFlight build with real history (ideally with a second iPhone or an iCloud-only record): install the M3 build, sign in once, confirm every session appears on the account and on a second device after signing in there.
+- An iPhone running the last pre-account TestFlight build with real history (ideally with a second iPhone): install the current build, sign in once, confirm every session on the phone appears on the account and on a second device after signing in there. Since ADR-0023 an iCloud-only record is no longer brought down; that loss is accepted.
 - Airplane mode: play a session, see "will save when you're online" on Profile > Account, turn airplane mode off, see "Everything is saved".
 - Delete the account; confirm onboarding returns, and signing in again with the same Apple ID starts a new, empty account.
 - VoiceOver on "Save your plan" and "Keep your history".
@@ -54,7 +54,7 @@ The walks left two Clerk test accounts (test addresses only) and their rows on t
 3. Set the Release `REPTODAY_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `REPTODAY_CONVEX_URL` in `ios/RepToday/project.yml`; `tools/archive-release.sh` refuses an archive without both.
 4. Publish `gtm/03-site/privacy.html` after legal review (`gtm/03-site/DEPLOY.md`).
 5. Enter the App Store privacy labels below in App Store Connect before the build is submitted.
-6. After every TestFlight user has moved, a later build removes the iCloud container entitlement and the `NSPersistentCloudKitContainer` class.
+6. Done (2026-12-01, ADR-0023): the iCloud container entitlement, the push environment, the remote-notification background mode and the `NSPersistentCloudKitContainer` class are removed. The iCloud container in the Apple Developer portal can stay; unused, it is harmless.
 
 ## App Store privacy labels (App Store Connect > App Privacy)
 

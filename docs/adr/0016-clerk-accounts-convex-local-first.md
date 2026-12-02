@@ -33,3 +33,4 @@ A Coach agent that remembers users and reads their workout and injury history, c
 - A sync layer and migration become load-bearing code.
 - The app links its first third-party Swift package since Lottie's retirement: Clerk's `ClerkKit` (core target only; the sign-in screen is the app's own). It needs Swift tools 6.2, so the iOS 18 CI lane builds with Xcode 26.3 while still testing an iOS 18 simulator.
 - Reading a pre-account user's iCloud history needs the iCloud mirror for one launch-gated import, so the iCloud container entitlement and the `NSPersistentCloudKitContainer` class stay until a later build, after every TestFlight user has moved; no launch mirrors iCloud once its move has queued everything, and no new user ever does.
+  Follow-up (2026-12-01): that later build is [ADR-0023](0023-remove-cloudkit-before-app-store-submission.md), which removed the mirror, its entitlements and its background mode before App Store submission.

@@ -36,7 +36,7 @@ struct AccountStatusPresentation: Equatable {
         offersSignIn = status == .needsSignIn
         offersErase = status == .accountBeingDeleted
 
-        let moving = migrationStage == .importingFromICloud || migrationStage == .uploading
+        let moving = migrationStage == .queuingUpload || migrationStage == .uploading
         let waiting = Self.waitingPhrase(pendingCount)
         switch status {
         case .upToDate:

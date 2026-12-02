@@ -4,7 +4,7 @@ import XCTest
 /// Tests for the canonical domain enums (US-A02).
 ///
 /// These pin every enum's raw value because those raw values are a persistence
-/// contract: they are encoded into CoreData / CloudKit, so a rename would silently
+/// contract: they are encoded into CoreData and the account sync, so a rename would silently
 /// break already-stored data. The tests fail the moment a documented raw value
 /// changes, and prove each enum encodes to / decodes from its exact string.
 final class EnumsTests: XCTestCase {

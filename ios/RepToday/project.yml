@@ -75,15 +75,16 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        # A partial Info.plist merged with the keys Xcode generates. It carries the CloudKit
-        # remote-notification background mode (US-N02, kept only for a pre-account user's one-time
-        # iCloud import, M3) and the HealthKit write and bounded-read usage descriptions (US-N03). Rep Today requests no general Health read authorization, but its
-        # metadata-filtered duplicate check still requires NSHealthShareUsageDescription.
+        # A partial Info.plist merged with the keys Xcode generates. It carries the HealthKit write and
+        # bounded-read usage descriptions (US-N03). Rep Today requests no general Health read
+        # authorization, but its metadata-filtered duplicate check still requires
+        # NSHealthShareUsageDescription. No background mode: the remote-notification mode served only
+        # the iCloud mirror, removed with it (ADR-0023); reminders are local notifications.
         INFOPLIST_FILE: RepToday/Info.plist
-        # The iCloud container (read only by a pre-account user's one-time import, M3), Sign in with
-        # Apple (through Clerk since M3), and HealthKit (US-N03). The iCloud mirror degrades to
-        # local-only and the Health integration is best-effort/skipped when unavailable (e.g. an
-        # unsigned Simulator build with no provisioning), so the core loop is never gated.
+        # Sign in with Apple (through Clerk since M3) and HealthKit (US-N03). No iCloud container and
+        # no push environment: both served only the iCloud mirror, removed before App Store
+        # submission (ADR-0023). The Health integration is best-effort/skipped when unavailable (e.g.
+        # an unsigned Simulator build with no provisioning), so the core loop is never gated.
         CODE_SIGN_ENTITLEMENTS: RepToday/RepToday.entitlements
       # The anonymous-telemetry deployment origin (US-T04), split per configuration and expanded
       # into `Info.plist`'s `RepTodayAnalyticsEndpoint` key. Debug points at the *development*

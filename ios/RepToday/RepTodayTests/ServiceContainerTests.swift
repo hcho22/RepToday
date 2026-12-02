@@ -11,7 +11,7 @@ final class ServiceContainerTests: XCTestCase {
 
         XCTAssertEqual(
             Mirror(reflecting: services).children.count,
-            29,
+            28,
             "a service was added to ServiceContainer - resolve it below and update this count"
         )
 
@@ -57,8 +57,6 @@ final class ServiceContainerTests: XCTestCase {
         XCTAssertEqual(services.syncCursorStore.cursor(), 0)
         XCTAssertNil(services.syncRemote, "no account backend in the mock container")
         XCTAssertNil(services.syncEngine)
-        let importOutcome = await services.legacyICloudImport.waitForImport(timeout: .zero)
-        XCTAssertEqual(importOutcome, .nothingToImport)
         // The profile photo: in memory, empty, and never copied to an account in the mock container.
         XCTAssertNil(services.profilePhotoStore.photo())
         XCTAssertNil(services.accountProfileImageService)

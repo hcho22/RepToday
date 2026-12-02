@@ -351,7 +351,7 @@ final class AccountSignInTests: XCTestCase {
             engine: fixture.stack.engine(fixture.server, cursor: fixture.cursor),
             store: fixture.stack.store,
             appState: fixture.appState,
-            migrator: LegacyAccountMigrator(appState: fixture.appState, store: fixture.stack.store, importer: LegacyICloudImportMonitor(settled: .nothingToImport), defaults: fixture.defaults),
+            migrator: LegacyAccountMigrator(appState: fixture.appState, store: fixture.stack.store),
             beginBackgroundWork: { _ in {} },
             onRemoteChangesApplied: {}
         )
@@ -394,7 +394,7 @@ final class AccountSignInTests: XCTestCase {
             engine: stack.engine(server, cursor: cursor),
             store: stack.store,
             appState: appState,
-            migrator: LegacyAccountMigrator(appState: appState, store: stack.store, importer: LegacyICloudImportMonitor(settled: .nothingToImport), defaults: defaults),
+            migrator: LegacyAccountMigrator(appState: appState, store: stack.store),
             beginBackgroundWork: { _ in {} },
             onRemoteChangesApplied: {}
         )

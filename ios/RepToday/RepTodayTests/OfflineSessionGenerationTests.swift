@@ -21,9 +21,8 @@ import XCTest
 /// - **Anything on `URLSession.shared`**: a tripwire protocol is registered globally for each test and
 ///   must see no request, so a future shared-session call on the cold-open path fails here.
 ///
-/// CloudKit mirroring, StoreKit and HealthKit are not URL-loading seams; the in-memory store this suite
-/// uses has no CloudKit, so the device-check row in `artifacts/reports/offline-session/validation.md`
-/// carries the real-iPhone half of the claim.
+/// StoreKit and HealthKit are not URL-loading seams, so the device-check row in
+/// `artifacts/reports/offline-session/validation.md` carries the real-iPhone half of the claim.
 @MainActor
 final class OfflineSessionGenerationTests: XCTestCase {
 

@@ -263,6 +263,30 @@ final class AppStateTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "coachStagingAppAttestKeyV2"))
     }
 
+    // MARK: - The removed iCloud mirror (ADR-0023)
+
+    /// Nothing reaches iCloud any more: what the old one-time import and the account deletion's iCloud
+    /// step kept on the device is removed at launch.
+    func testTheRemovedICloudMirrorLeavesNothingOnTheDevice() {
+        defaults.set(3, forKey: "Sync.legacyImportAttempts")
+        defaults.set(true, forKey: "Account.legacyICloudDeletionOwed")
+
+        _ = AppState(userDefaults: defaults)
+
+        XCTAssertNil(defaults.object(forKey: "Sync.legacyImportAttempts"))
+        XCTAssertNil(defaults.object(forKey: "Account.legacyICloudDeletionOwed"))
+    }
+
+    /// An install that stopped mid-move while the move still waited for iCloud resumes at the same
+    /// stage, now named `queuingUpload`: the persisted raw value is unchanged.
+    func testAMoveStoppedWhileWaitingForICloudResumesAtQueuingUpload() {
+        defaults.set("importingFromICloud", forKey: LegacyAccountMigrationStage.defaultsKey)
+
+        let appState = AppState(userDefaults: defaults)
+
+        XCTAssertEqual(appState.legacyMigrationStage, .queuingUpload)
+    }
+
     /// The Coach agent's disclosure (US-CA07) is a new contract: an acknowledgement of the old one does
     /// not cover workout and injury history reaching the model provider.
     func testAnAcknowledgementOfTheOldCoachDisclosureDoesNotCoverTheAgent() {

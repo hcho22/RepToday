@@ -163,10 +163,10 @@ final class AccountSignOutServiceTests: XCTestCase {
     }
 
     /// A user still moving their pre-account history may have records the outbox has not been given yet.
-    func testAMoveFromBeforeAccountsStillImportingIsUnsaved() async throws {
+    func testAMoveFromBeforeAccountsStillQueuingIsUnsaved() async throws {
         let (fixture, eraser) = try await makeFixture()
         try await fixture.stack.store.clearOutbox()
-        defaults.set(LegacyAccountMigrationStage.importingFromICloud.rawValue, forKey: LegacyAccountMigrationStage.defaultsKey)
+        defaults.set(LegacyAccountMigrationStage.queuingUpload.rawValue, forKey: LegacyAccountMigrationStage.defaultsKey)
         let migrating = AppState(userDefaults: defaults)
 
         let result = await fixture.service(eraser: eraser).uploadPendingChanges(appState: migrating)
@@ -368,17 +368,6 @@ final class AccountDeviceLeftoverTests: XCTestCase {
         XCTAssertFalse(appState.hasCelebratedStrengthGraduation)
     }
 
-    /// Delete Account correction: the account's unfinished move from before accounts leaves no attempt
-    /// count behind.
-    func testTheTeardownForgetsTheMovesImportAttempts() async throws {
-        defaults.set(3, forKey: LegacyAccountMigrator.importAttemptsKey)
-        let appState = try makeOnboardedAppState()
-
-        try await makeService().deleteAccount(appState: appState)
-
-        XCTAssertNil(defaults.object(forKey: LegacyAccountMigrator.importAttemptsKey))
-    }
-
     /// Delete Account correction: every notification Rep Today has pending goes, including one no saved
     /// reminder names any more (a lost or corrupt reminder list).
     func testTheTeardownRemovesNotificationsNoReminderNames() async throws {
@@ -415,7 +404,6 @@ final class AccountDeviceLeftoverTests: XCTestCase {
         "Coach.todayChoices": nil,
         "Coach.reminders": nil,
         "Sync.pullCursor": nil,
-        "Sync.legacyImportAttempts": nil,
         "Account.remoteDeletionCompletedFor": nil,
         "Account.remoteDeletionRequestedFor": nil,
         "Account.remoteDeletionUnderWay": nil,
@@ -430,7 +418,6 @@ final class AccountDeviceLeftoverTests: XCTestCase {
         try await reminders.save(CoachReminder(hour: 7, minute: 0, weekdays: [2], createdAt: Date()))
         let cursor = DefaultsSyncCursorStore(defaults: defaults)
         cursor.setCursor(42)
-        defaults.set(3, forKey: LegacyAccountMigrator.importAttemptsKey)
         defaults.set(LegacyAccountMigrationStage.complete.rawValue, forKey: LegacyAccountMigrationStage.defaultsKey)
         let appState = try makeOnboardedAppState()
         appState.markLinkedAccountBeingDeleted()

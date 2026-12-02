@@ -229,7 +229,7 @@ The group it worked gets at least a day off: it swaps behind the next group, or,
 Any other day it keeps without a Training Day is a Day Off, not the Cycle's Rest Day (`RestReason`).
 It counts as showing up for the Consistency Score, though not toward earning the Strength Phase, and never completes a group.
 A played **Custom Workout** is recorded as one, carrying the workout's id and the group its own movements worked.
-The owning code is `Models/OutsideActivity.swift` (stored on-device as `CDOutsideActivity` in the never-iCloud Local store, and synced to the **Account** since M3), `Services/Engine/TrainingRotation.swift` and `Services/Health/HealthWorkoutSuggestions.swift`, which never suggests Rep Today's own workouts back.
+The owning code is `Models/OutsideActivity.swift` (stored on-device as `CDOutsideActivity` in the Local store, and synced to the **Account** since M3), `Services/Engine/TrainingRotation.swift` and `Services/Health/HealthWorkoutSuggestions.swift`, which never suggests Rep Today's own workouts back.
 
 ## Custom Workout
 
@@ -261,7 +261,8 @@ Someone who already has an account can go there straight from the first onboardi
 Data lives on the device first: Core Data stays the store the app runs on, every change also lands in the sync **outbox** (`CDSyncChange`) in the same save, and the outbox uploads to the account on Rep Today's Convex backend whenever the phone is online, idempotent by record id, with the newer change winning; other devices pull what changed.
 Sessions generate, play and log with no connection; only signing in, account deletion and the Coach need one.
 Every account function checks that the caller owns the data (`convex/ownership.ts`).
-A user who onboarded before accounts signs in once on their next launch, and their on-device and iCloud history moves to the account (`LegacyAccountMigrationStage`); iCloud sync ends there; the move never deletes the iCloud copy, and account deletion does.
+A user who onboarded before accounts signs in once on their next launch, and their on-device history moves to the account (`LegacyAccountMigrationStage`).
+Nothing is stored in iCloud: the iCloud mirror those users once had was removed before App Store submission, and a copy left in their iCloud is theirs to remove ([ADR-0023](docs/adr/0023-remove-cloudkit-before-app-store-submission.md)).
 Deleting the account deletes its server data and the Clerk user first, then everything on the device.
 A user can sign out; signing out erases the phone's copy and keeps the server's.
 It first tries to upload what is waiting and warns before losing anything it could not (`AccountSignOutService`), and it erases through the same device teardown as account deletion.
