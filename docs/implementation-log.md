@@ -2138,3 +2138,10 @@ The app no longer uses iCloud or CloudKit in any form; ADR-0023 records why (App
 The entitlements lose the iCloud container, the iCloud services and `aps-environment`; `Info.plist` loses the `remote-notification` background mode (the Coach's reminders are local notifications).
 The Settings deletion copy and `gtm/03-site/privacy.html` no longer say deletion reaches iCloud; publishing the policy is a separate captain-approved step.
 `CloudKitRemovalUpgradeTests` proves the upgrade against a fixture store the previous build wrote with the mirror on (`RepTodayTests/Fixtures/MirroredStoreBeforeCloudKitRemoval-*`, made on main at e3e7950 in the Simulator, since only an entitled build can run the mirror) and a store it wrote with the mirror off.
+
+## Privacy manifest (2026-12-01)
+
+The app ships `PrivacyInfo.xcprivacy` at the root of its bundle, so an App Store upload no longer draws ITMS-91053 for its UserDefaults use, and Xcode's privacy report states what the app collects.
+`docs/privacy-manifest.md` owns every declaration, the call sites behind the one required-reason category (UserDefaults, `CA92.1`), the Clerk SDK's own manifest, and the App Privacy answers in App Store Connect that must match.
+`PrivacyManifestGuardTests` reads the manifest out of the built app and pins its declarations.
+No runtime behavior changed.

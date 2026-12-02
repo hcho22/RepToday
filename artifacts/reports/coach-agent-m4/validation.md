@@ -90,7 +90,7 @@ The `RepToday` scheme attaches the local StoreKit configuration, and a run Xcode
 2. In App Store Connect, set the Production Server URL (Version 2) to the production deployment's `/appStore/notifications`, decide where the Sandbox URL points for TestFlight, and send a test notification.
 3. Update the subscription products' descriptions in App Store Connect to include the Coach, as the paywall and the local StoreKit configuration now do.
 4. Publish `gtm/03-site/privacy.html` after legal review (`gtm/03-site/DEPLOY.md`).
-5. Enter the App Store privacy label changes below before the build is submitted.
+5. Enter the App Privacy answers from `docs/privacy-manifest.md` before the build is submitted.
 6. Retire the Cloudflare Worker's Coach route and its OpenAI secret.
    No shipped build ever had the route configured, so this can follow any time; it is a separate Worker deploy.
 
@@ -98,6 +98,8 @@ The Worker's other route, `POST /variety-language`, is unaffected: it receives o
 It stays as is.
 
 ## App Store privacy labels (App Store Connect > App Privacy)
+
+This section is the record as of this milestone; enter the current answers from `docs/privacy-manifest.md`.
 
 Changes from the M3 declarations (`artifacts/reports/accounts-m3/validation.md`), each **not used for tracking**, purpose **App Functionality**:
 

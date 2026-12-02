@@ -55,6 +55,8 @@ Code only; it rides the next TestFlight build. Nothing changes on the Convex dep
 
 ### App Store privacy label (needs the captain; not changed in App Store Connect)
 
+This section is the record as of this milestone; enter the current answers from `docs/privacy-manifest.md`.
+
 Uploading the photo to the account adds one declaration, alongside the M3 ones in `artifacts/reports/accounts-m3/validation.md`:
 
 | Category | Data type | Linked to the user | Tracking | Purpose |
