@@ -52,7 +52,7 @@ The walks left two Clerk test accounts (test addresses only) and their rows on t
 1. Create the production Clerk instance with Apple, Google and email-code sign-in (no password requirement), activate its Convex integration and register the native iOS app.
 2. Set `CLERK_FRONTEND_API_URL` and `CLERK_SECRET_KEY` on the production Convex deployment, then deploy `convex/` there (the push is refused until the issuer is set). The schema change is additive; `events` and `rateLimits` are unchanged.
 3. Set the Release `REPTODAY_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `REPTODAY_CONVEX_URL` in `ios/RepToday/project.yml`; `tools/archive-release.sh` refuses an archive without both.
-4. Publish `gtm/03-site/privacy.html` after legal review (`gtm/03-site/DEPLOY.md`).
+4. Publish `gtm/03-site/privacy.html` as `docs/privacy-manifest.md` ("Privacy Policy") allows (`gtm/03-site/DEPLOY.md`).
 5. Enter the App Privacy answers from `docs/privacy-manifest.md` in App Store Connect before the build is submitted.
 6. Done (2026-12-01, ADR-0023): the iCloud container entitlement, the push environment, the remote-notification background mode and the `NSPersistentCloudKitContainer` class are removed. The iCloud container in the Apple Developer portal can stay; unused, it is harmless.
 
