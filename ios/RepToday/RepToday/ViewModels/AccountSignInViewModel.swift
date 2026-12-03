@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 /// Drives the account sign-in panel (M3, decision 23): Apple, Google, or an email code. Shared by
-/// onboarding's "Save your plan" step (US-AU02) and the one-time sign-in an existing user meets on
-/// their next launch (US-AU04).
+/// onboarding's "Save your plan" step (US-AU02), the one-time offer an existing user meets on
+/// their next launch (US-AU04) and the sheet for signing in later (ADR-0024).
 ///
 /// Signing in and finishing are two steps. Once Clerk has signed the user in, the host's `finish`
 /// runs (restore or create the plan, link the device); if that fails - say the account cannot be

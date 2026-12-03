@@ -2,8 +2,8 @@ import AuthenticationServices
 import SwiftUI
 
 /// The account sign-in controls (M3, decision 23): Apple, Google and an email code, then the
-/// signed-in confirmation. Shared by onboarding's "Save your plan" step and the existing-user sign-in
-/// screen, which each supply their own heading.
+/// signed-in confirmation. Shared by onboarding's "Save your plan" step, the existing-user offer
+/// and the sheet for signing in later (ADR-0024), which each supply their own heading.
 ///
 /// Every color, font and dimension comes from `Theme`; controls are full-width, at least 56pt tall, and
 /// grow with Dynamic Type instead of truncating. Continue with Apple is the system

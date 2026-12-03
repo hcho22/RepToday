@@ -2157,9 +2157,10 @@ ADR-0024 owns the decision, and `CONTEXT.md` ("Account") the vocabulary.
   Reading an account before linking (onboarding's restore, and the first link's check) uses `SyncEngine`'s own `unlinkedRemote`, which only pulls.
   `ClerkAccountAuthService` starts Clerk at launch only with a linked account, and otherwise at the first sign-in attempt.
 - **Signing in later.** `AccountSignInSheet` is the one sheet for Profile > Account, Settings, the paywall and the Coach.
-  Closing it ends any session signed in to along the way (`AccountSignInViewModel.abandon()`).
+  Closing it ends any session signed in to along the way (`AccountSignInViewModel.abandon(then:)`), and the panel stays busy until that sign-out and the leaving after it finish, so no sign-in can overlap them.
 - **Joining an account.** `AccountLinker` checks the account, asks before combining, and readies the profile photo before the link.
   The first sync after it (`LegacyAccountMigrator`, stage `queuingUpload`) reads the account, recounts the consistency numbers, then queues the phone's records.
 - **Premium.** `PaywallViewModel.planAwaitingSignIn` holds the tapped plan while the sign-in sheet is up; restoring never asks.
+  `signInEnded()` checks the linked account first, as ADR-0024 (point 4) describes.
 - **Coach.** `CoachViewModel.Access.signedOut` shows the preview, or a sign-in prompt when this phone already owns Premium.
 - **Landing places.** Sign Out, Delete Account and Delete My Data all end on the first onboarding screen.

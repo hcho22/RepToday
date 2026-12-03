@@ -551,7 +551,7 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertTrue(vm.canAdvance, "a duration is preselected; the flow is never gated on it")
     }
 
-    /// "Save your plan" is the last step, and signing in is the only way past it (decision 23).
+    /// "Save your plan" is the last step, with no Continue: only signing in or "Skip for now" (ADR-0024) leaves it.
     func testSaveYourPlanIsTheRequiredLastStep() {
         let vm = makeViewModel()
         vm.displayName = "Riley"
