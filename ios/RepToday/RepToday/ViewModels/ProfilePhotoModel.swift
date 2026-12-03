@@ -21,9 +21,9 @@ final class ProfilePhotoModel {
 
     private let store: any ProfilePhotoStoring
     private let sync: ProfilePhotoSync?
-    /// The account this phone is linked to and may sync to now, or `nil` (no account, or the account is
-    /// being deleted or the phone erased).
-    private let syncableAccount: @MainActor () -> String?
+    /// The account this phone is linked to and may sync to now, or `nil` (no account, the account is
+    /// being deleted or the phone erased, or a recorded age is under 16).
+    private let syncableAccount: @MainActor () async -> String?
 
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private var running: Task<Void, Never>?
@@ -37,7 +37,7 @@ final class ProfilePhotoModel {
     ///   - sync: copies the photo to the account, or `nil` when this build has no account provider (the
     ///     photo stays on the phone).
     ///   - syncableAccount: the linked account, read on every run.
-    init(store: any ProfilePhotoStoring, sync: ProfilePhotoSync?, syncableAccount: @escaping @MainActor () -> String?) {
+    init(store: any ProfilePhotoStoring, sync: ProfilePhotoSync?, syncableAccount: @escaping @MainActor () async -> String?) {
         self.store = store
         self.sync = sync
         self.syncableAccount = syncableAccount
@@ -45,10 +45,12 @@ final class ProfilePhotoModel {
     }
 
     /// The model for this app: the container's store and account sync, syncing to the account
-    /// `appState` is linked to unless it is being deleted.
+    /// `appState` is linked to unless it is being deleted or held back for age (ADR-0025).
     convenience init(services: ServiceContainer, appState: AppState) {
         self.init(store: services.profilePhotoStore, sync: services.profilePhotoSync) { [appState] in
-            guard !appState.isAccountDeletionInProgress, !appState.isLinkedAccountBeingDeleted else { return nil }
+            let age = try? await services.userService.currentUser()?.age(asOf: Date())
+            guard !appState.isAccountDeletionInProgress, !appState.isLinkedAccountBeingDeleted,
+                  !appState.isAccountAgeRestricted, !AgePolicy.rulesOutAccount(age) else { return nil }
             return appState.account?.userId
         }
     }
@@ -126,12 +128,12 @@ final class ProfilePhotoModel {
         } while rerunRequested
     }
 
-    private func isSyncable(to account: String) -> Bool {
-        syncableAccount() == account
+    private func isSyncable(to account: String) async -> Bool {
+        await syncableAccount() == account
     }
 
     private func runOnce() async {
-        guard let sync, let account = syncableAccount() else { return }
+        guard let sync, let account = await syncableAccount() else { return }
         do {
             let outcome = try await sync.run(linkedAccount: account) {
                 await self.isSyncable(to: account)

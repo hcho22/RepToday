@@ -19,6 +19,7 @@ struct RootView: View {
     /// never stack. Its one-shot flag flips only when it is actually shown.
     @State private var pendingGraduationLevel: FitnessLevel?
     @State private var appOpenReconciliationComplete = false
+    @State private var isAccountAgeNotePresented = false
 
     var body: some View {
         @Bindable var appState = appState
@@ -31,6 +32,7 @@ struct RootView: View {
                     // opens the app with everything kept on this phone.
                     AccountOfferView(
                         auth: services.accountAuthService,
+                        ageGate: .live(userService: services.userService, appState: appState),
                         onCombine: { try linker.combine($0) },
                         onSkip: { appState.skipAccountSignIn() },
                         onSignedIn: { try await linker.link($0) }
@@ -54,7 +56,7 @@ struct RootView: View {
                     // someone who was using the app without one - and flips into the main app. Skipping
                     // (ADR-0024) does the same with no account. A freshly onboarded user lands on Today:
                     // the Welcome Page is for cold launches.
-                    OnboardingView(services: services, onSkip: {
+                    OnboardingView(services: services, appState: appState, onSkip: {
                         appState.skipAccountSignIn()
                         finishOnboarding()
                     }) { identity in
@@ -76,6 +78,8 @@ struct RootView: View {
                 .transition(.opacity)
                 .zIndex(0.5)
             }
+
+            accountAgeNote
 
             // The Strength-Phase graduation reveal (US-SP06) rides above the whole app shell as its own
             // overlay layer rather than a `.sheet`, so the entrance animation can be stilled under
@@ -142,6 +146,29 @@ struct RootView: View {
                 deletionUnderWay: appState.showAccountDeletionUnderWay
             ))
         }
+    }
+
+    /// Said once, on Today, to someone signed in whose recorded age is under 16 (ADR-0025): their account
+    /// is held back, and signing out or deleting it is in Settings.
+    private var accountAgeNote: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            .alert(AgeRulesCopy.heldTitle, isPresented: $isAccountAgeNotePresented) {
+                Button(AgeRulesCopy.heldNoteOpen) { appState.selectedTab = .profile }
+                Button(AgeRulesCopy.heldNoteLater, role: .cancel) {}
+            } message: {
+                Text(AgeRulesCopy.heldText + " " + AgeRulesCopy.heldChoice)
+            }
+            .task(id: owesAccountAgeNote) {
+                guard owesAccountAgeNote, !appState.hasSeenAccountAgeNote else { return }
+                appState.hasSeenAccountAgeNote = true
+                isAccountAgeNotePresented = true
+            }
+    }
+
+    private var owesAccountAgeNote: Bool {
+        appState.isOnboarded && appState.account != nil && appState.isAccountAgeRestricted && !appState.isWelcomePending
     }
 
     static func deletionNoticeTitle(appleGuidance: Bool) -> String {

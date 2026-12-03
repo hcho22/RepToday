@@ -2175,3 +2175,12 @@ ADR-0024 owns the decision, and `CONTEXT.md` ("Account") the vocabulary.
 - On an iPad the paywall and sign-in sheets are `surface1` with an outline, and the paywall is taller.
   At the accessibility text sizes the iPad paywall lists its plans first; the iPhone keeps its order.
 - `DeviceWording` supplies "phone", "iPhone" or "iPad" to every sentence that names the device.
+
+## Age rules (ADR-0025)
+
+The app is for people 13 and over, an account for 16 and over, and the Coach and any Premium offer for 18 and over.
+`Utilities/AgePolicy.swift` and `convex/agePolicy.ts` hold the numbers and the one ageing rule; `AccountAgeGate` stands in front of every sign-in inside `AccountSignInViewModel`.
+Setup's age row opens with no answer (it used to start at 35).
+An account whose recorded age is under 16 is held: `AccountSyncCoordinator` and `ProfilePhotoModel` stop, `AppState.isAccountAgeRestricted` says so, and signing out keeps the phone's data (`AccountSignOutService.signOutKeepingThisDevice`).
+The server refuses the same things with `age_restricted`.
+The Coach disclosure is version 5: it adds the weekly goal, the usual session length and OpenAI's exceptions to 30 days.

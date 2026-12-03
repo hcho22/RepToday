@@ -37,7 +37,8 @@ struct ServiceContainer {
     /// the account through the same device teardown `accountDeletionService` runs.
     var accountSignOutService: any AccountSignOutServiceProtocol {
         AccountSignOutService(
-            engine: syncEngine, syncStore: syncStore, eraser: accountDeletionService, profilePhotoSync: profilePhotoSync
+            engine: syncEngine, syncStore: syncStore, eraser: accountDeletionService, profilePhotoSync: profilePhotoSync,
+            auth: accountAuthService, cursorStore: syncCursorStore
         )
     }
     /// The Coach agent on the account backend (M4, US-CA01, ADR-0017), `nil` when this build has no
@@ -75,6 +76,10 @@ struct ServiceContainer {
     /// The account's profile image (Clerk's), or `nil` when this build has no account provider: the
     /// photo then stays on the phone.
     let accountProfileImageService: (any AccountProfileImageServiceProtocol)?
+    /// Whether Premium may be offered for sale: only to someone known to be 18 or over (ADR-0025).
+    var mayOfferPremium: () async -> Bool {
+        { [userService] in AgePolicy.mayBeOfferedPremium(try? await userService.currentUser()?.age(asOf: Date())) }
+    }
     /// Copies the phone's profile photo to the account's profile image; `nil` exactly when
     /// `accountProfileImageService` is.
     var profilePhotoSync: ProfilePhotoSync? {

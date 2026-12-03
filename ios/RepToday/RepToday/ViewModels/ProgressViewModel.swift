@@ -35,6 +35,10 @@ final class ProgressViewModel {
     /// tier, which sees a clear, non-nagging upsell in its place.
     private(set) var isPremium = false
 
+    /// Whether Premium may be offered: only to someone known to be 18 or over (ADR-0025). Premium already
+    /// owned shows its layer whatever the age.
+    private(set) var offersPremium = false
+
     /// The phase the user has *earned* (US-H02), read from the persisted profile - drives whether the
     /// free "visible climb" surface (US-SP04) is shown (only while `.discipline`, i.e. still climbing).
     private(set) var phase: Phase = .discipline
@@ -134,6 +138,8 @@ final class ProgressViewModel {
             errorMessage = "No profile found yet."
             return
         }
+
+        offersPremium = AgePolicy.mayBeOfferedPremium(user.age(asOf: now()))
 
         // The whole history: `longestChain` is an all-time maximum and the calendar reflects every
         // logged day, so this reads everything rather than the engine's bounded recent window.

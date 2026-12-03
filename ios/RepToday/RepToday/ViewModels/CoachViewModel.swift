@@ -25,6 +25,11 @@ final class CoachViewModel {
     enum Access: Equatable {
         /// Deciding.
         case loading
+        /// Under 18: the Coach is for adults, and no purchase is offered (ADR-0025). `ownsPremium` is whether
+        /// StoreKit on this phone shows Premium, whose other features stay.
+        case adultsOnly(ownsPremium: Bool)
+        /// The profile holds no age, so it is asked first.
+        case needsAge
         /// This build has no account backend, so there is no Coach.
         case unavailable
         /// No account is linked: the Coach needs one (ADR-0024). `ownsPremium` is whether StoreKit on this
@@ -190,6 +195,20 @@ final class CoachViewModel {
         // Set with the answer, so a re-check keeps the current note on screen until the answer arrives.
         var note: String?
         defer { restoreNote = note }
+        // The age comes before everything: for anyone not known to be 18 or over nothing is asked of the
+        // server and nothing is offered for sale.
+        let user = try? await userService.currentUser()
+        let age = user?.age(asOf: now())
+        guard AgePolicy.mayUseCoach(age) else {
+            if user != nil, age == nil {
+                access = .needsAge
+                return
+            }
+            let ownsPremium = await hasLocalPremium()
+            access = .adultsOnly(ownsPremium: ownsPremium)
+            note = freeNote.map { ownsPremium ? AgeRulesCopy.restoredPremium : $0 }
+            return
+        }
         guard let coach, let entitlements else {
             access = .unavailable
             return
@@ -257,6 +276,13 @@ final class CoachViewModel {
         access = .loading
         let restored = (try? await subscriptionService.restorePurchaseGrant()) != nil
         await load(freeNote: restored ? CoachCopy.noSubscriptionFound : CoachCopy.couldNotRestore)
+    }
+
+    /// The answer to the age question, kept on the profile.
+    func answerAge(_ age: Int) async {
+        guard access == .needsAge else { return }
+        await ProfileAge.save(age, through: userService, now: now())
+        await load()
     }
 
     private func hasLocalPremium() async -> Bool {
@@ -344,6 +370,10 @@ final class CoachViewModel {
             messages.removeAll { $0.id == pendingId }
             pendingRetry = nil
             access = .free
+        case .ageRestricted:
+            messages.removeAll { $0.id == pendingId }
+            pendingRetry = nil
+            access = .adultsOnly(ownsPremium: premiumAuthority.subscription.tier == .premium)
         case .invalidMessage:
             messages.removeAll { $0.id == pendingId }
             if trimmedDraft.isEmpty { draft = text }

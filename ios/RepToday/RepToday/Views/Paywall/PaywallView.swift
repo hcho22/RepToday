@@ -27,6 +27,7 @@ struct PaywallView: View {
         entryPoint: EntryPoint = .progressUpsell,
         entitlements: (any PremiumEntitlementServiceProtocol)? = nil,
         isAccountLinked: @escaping () -> Bool = { true },
+        mayOfferPremium: @escaping () async -> Bool = { true },
         onUnlock: @escaping (Subscription) -> Void = { _ in }
     ) {
         _viewModel = State(
@@ -35,7 +36,8 @@ struct PaywallView: View {
                 analytics: analyticsService,
                 entryPoint: entryPoint,
                 entitlements: entitlements,
-                isAccountLinked: isAccountLinked
+                isAccountLinked: isAccountLinked,
+                mayOfferPremium: mayOfferPremium
             )
         )
         self.premiumSessionAuthority = premiumSessionAuthority

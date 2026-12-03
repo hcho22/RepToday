@@ -12,12 +12,13 @@ struct AccountOfferView: View {
 
     init(
         auth: any AccountAuthServiceProtocol,
+        ageGate: AccountAgeGate,
         onCombine: @escaping @MainActor (AccountIdentity) async throws -> Void = { _ in },
         onSkip: @escaping @MainActor () -> Void = {},
         onSignedIn: @escaping @MainActor (AccountIdentity) async throws -> Void
     ) {
         self.onSkip = onSkip
-        _signIn = State(initialValue: AccountSignInViewModel(auth: auth, context: .existingUser, combine: onCombine) { identity in
+        _signIn = State(initialValue: AccountSignInViewModel(auth: auth, ageGate: ageGate, context: .existingUser, combine: onCombine) { identity in
             try await onSignedIn(identity)
         })
     }
@@ -43,7 +44,7 @@ struct AccountOfferView: View {
                         AccountSignInPanel(viewModel: signIn)
                             .padding(.top, signIn.showsScreenHeading ? 0 : Theme.Spacing.xl)
 
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        if !signIn.isAboutAge { VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                             Text("Your sessions stay on this \(DeviceWording.current.phone) while they save, and you can keep training offline.")
                                 .font(Theme.Typography.fieldLabel.weight(.regular))
                                 .foregroundStyle(Theme.Colors.text2)
@@ -56,7 +57,7 @@ struct AccountOfferView: View {
                                 InlineLinkLabel(title: "Privacy Policy", font: Theme.Typography.fieldLabel)
                             }
                             .accessibilityLabel("Privacy Policy")
-                        }
+                        } }
                     }
                     .screenColumn()
                     .padding(.bottom, Theme.Spacing.xl)
@@ -64,7 +65,13 @@ struct AccountOfferView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
 
-                AccountSkipButton(isWorking: signIn.activity == .leaving) { skip() }
+                Group {
+                    if signIn.phase == .tooYoung {
+                        ContinueWithoutAccountButton(isWorking: signIn.activity == .leaving) { skip() }
+                    } else {
+                        AccountSkipButton(isWorking: signIn.activity == .leaving) { skip() }
+                    }
+                }
                     .disabled(signIn.isWorking)
                     .screenColumn()
                     .padding(.top, 10)

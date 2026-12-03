@@ -20,6 +20,15 @@ final class CoreDataUserService: UserServiceProtocol, @unchecked Sendable {
         self.context = context
     }
 
+    /// How old the user is, read at once, for the app's launch: whether the account's sign-in may start
+    /// has to be known before anything runs. Main thread, on the main-queue context.
+    @MainActor
+    static func ageAtLaunch(in context: NSManagedObjectContext, now: Date = Date()) -> Int? {
+        let request = CDUser.fetchRequest()
+        request.fetchLimit = 1
+        return try? context.fetch(request).first?.toUser().age(asOf: now)
+    }
+
     func currentUser() async throws -> User? {
         try await context.perform {
             let request = CDUser.fetchRequest()

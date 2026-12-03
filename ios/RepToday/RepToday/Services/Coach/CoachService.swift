@@ -37,6 +37,8 @@ enum CoachServiceError: Error, Equatable {
     case invalidMessage
     /// The account is being deleted.
     case accountDeleting
+    /// The account is not known to be 18 or over (ADR-0025).
+    case ageRestricted
     /// The server refused a proposal outcome for good: no such proposal, or a change its status forbids.
     case outcomeRefused
 
@@ -52,6 +54,7 @@ enum CoachServiceError: Error, Equatable {
         case .rejected(let code, _):
             switch code {
             case "not_premium": self = .notPremium
+            case "age_restricted": self = .ageRestricted
             case "limit_reached": self = .limitReached
             case "invalid_message": self = .invalidMessage
             case "invalid_change": self = .outcomeRefused

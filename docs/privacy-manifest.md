@@ -41,6 +41,8 @@ A later change that calls one of these must add its category and reason here and
 
 "Collected" means it leaves the phone to Rep Today's servers (the Convex deployment and the Clerk account service) or to a provider acting for Rep Today (OpenAI, for the Coach).
 Data that stays on the phone, or only in Apple Health, is not collected.
+Accounts are for people 16 and over and the Coach for people 18 and over ([ADR-0025](adr/0025-age-rules-for-accounts-coach-and-premium.md)), so the types marked Linked are collected only from people 16 and over, and nothing goes to OpenAI for anyone under 18.
+The age someone gives before signing in stays on the phone until they have an account.
 Nothing is used for tracking.
 
 | App Privacy category | Data type | Manifest key | Linked to the user | Purposes | What it is |
@@ -53,7 +55,7 @@ Nothing is used for tracking.
 | User Content | Photos or Videos | `PhotosorVideos` | Yes | App Functionality | The account's Clerk profile image: the profile photo the user sets, or the Google picture Clerk copies from a Google sign-in. |
 | User Content | Other User Content | `OtherUserContent` | Yes | App Functionality | The Coach conversation, stored with the account and sent to OpenAI to write a reply. |
 | Purchases | Purchase History | `PurchaseHistory` | Yes | App Functionality, Analytics | The Premium subscription's product, period end and original transaction id, kept with the account so the Coach can check Premium; the anonymous trial-started and subscribe usage events record a purchase, and the subscribe event names its product. |
-| Other Data | Other Data Types | `OtherDataTypes` | Yes | App Functionality | Age, sex, fitness level, Focus Areas and the stated reason for training, stored with the profile. The age group (18 or over, or not; never the age), fitness level and Focus Areas are also sent to OpenAI for Coach replies. |
+| Other Data | Other Data Types | `OtherDataTypes` | Yes | App Functionality | Age (and, when it was given after setup, the date), sex, fitness level, Focus Areas and the stated reason for training, stored with the profile. The age group (18 or over, or not; never the age), fitness level and Focus Areas are also sent to OpenAI for Coach replies. |
 | Usage Data | Product Interaction | `ProductInteraction` | No | Analytics | The 13 anonymous usage events (onboarding, sessions, return days, paywall), sent unless the user turns them off in Settings. |
 | Diagnostics | Performance Data | `PerformanceData` | No | Analytics | `generation_ms`, how long building today's session took, on the Ready Screen event. |
 | Identifiers | Device ID | `DeviceID` | No | Analytics | The random per-install id the usage events carry. It is not the advertising identifier or `identifierForVendor`, never sent with the account, and replaced when the account is deleted. |

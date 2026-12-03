@@ -127,7 +127,11 @@ extension User {
 /// The onboarding answers that personalize session generation. Captured once in the
 /// minimal onboarding flow (US-E01) and editable later.
 struct UserProfile: Codable, Equatable {
+    /// The age as it was given. Read it through `User.age(asOf:)`, which adds the years since.
     var age: Int
+    /// When `age` was given, when that was after the profile was made; `nil` means `User.createdAt`.
+    /// Optional, so a profile stored before it existed decodes unchanged.
+    var ageRecordedAt: Date? = nil
     var sex: Sex
     var heightCm: Double
     var weightKg: Double
@@ -181,7 +185,7 @@ struct UserProfile: Codable, Equatable {
 
 extension UserProfile {
     private enum CodingKeys: String, CodingKey {
-        case age, sex, heightCm, weightKg, fitnessLevel, focusAreas, sitsLong, injuries, typicalAvailableMinutes, trainer
+        case age, ageRecordedAt, sex, heightCm, weightKg, fitnessLevel, focusAreas, sitsLong, injuries, typicalAvailableMinutes, trainer
         /// The retired goal field (`PrimaryGoal`, replaced by Focus Areas in M2).
         case legacyPrimaryGoal = "primaryGoal"
     }
@@ -194,6 +198,7 @@ extension UserProfile {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         age = try container.decode(Int.self, forKey: .age)
+        ageRecordedAt = try container.decodeIfPresent(Date.self, forKey: .ageRecordedAt)
         sex = try container.decode(Sex.self, forKey: .sex)
         heightCm = try container.decode(Double.self, forKey: .heightCm)
         weightKg = try container.decode(Double.self, forKey: .weightKg)
@@ -210,6 +215,7 @@ extension UserProfile {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(age, forKey: .age)
+        try container.encodeIfPresent(ageRecordedAt, forKey: .ageRecordedAt)
         try container.encode(sex, forKey: .sex)
         try container.encode(heightCm, forKey: .heightCm)
         try container.encode(weightKg, forKey: .weightKg)

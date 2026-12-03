@@ -91,7 +91,8 @@ struct ProgressTabView: View {
                 analyticsService: analyticsService,
                 entryPoint: .progressUpsell,
                 entitlements: services.premiumEntitlements,
-                isAccountLinked: services.isAccountLinked
+                isAccountLinked: services.isAccountLinked,
+                mayOfferPremium: services.mayOfferPremium
             ) { _ in
                 Task { await viewModel.load() }
             }
@@ -145,7 +146,7 @@ struct ProgressTabView: View {
                                 phaseProgress: viewModel.phaseProgress,
                                 phase: viewModel.phase
                             )
-                        } else {
+                        } else if viewModel.offersPremium {
                             PremiumUpsellCard(action: { showPaywall = true })
                         }
                     }

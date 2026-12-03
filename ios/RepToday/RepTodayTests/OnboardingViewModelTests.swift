@@ -539,6 +539,8 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertFalse(vm.canAdvance, "no name yet")
 
         vm.displayName = "Riley"
+        XCTAssertFalse(vm.canAdvance, "no age yet: nobody is recorded as an age they never gave")
+        vm.age = 34
         XCTAssertTrue(vm.canAdvance)
 
         vm.displayName = "   "
@@ -737,7 +739,7 @@ final class OnboardingViewModelTests: XCTestCase {
         let restorer = StubAccountRestorer(result: .failure(SyncRemoteError.unreachable))
         let vm = viewModelAtSaveYourPlan(users: users, restorer: restorer)
         let auth = HeldSignOutAuthService()
-        let signIn = AccountSignInViewModel(auth: auth, context: .onboarding) { identity in
+        let signIn = AccountSignInViewModel(auth: auth, ageGate: .adult, context: .onboarding) { identity in
             _ = try await vm.completeSignIn(as: identity)
         }
         await signIn.signInWithGoogle()

@@ -66,12 +66,15 @@ struct AccountSignInSheet: View {
                     Spacer(minLength: 0)
                 }
 
-                if signIn?.showsScreenHeading != false {
+                if signIn?.showsScreenHeading == true {
                     AccountScreenHeader(title: reason.title, text: reason.text)
                 }
 
                 if let signIn {
                     AccountSignInPanel(viewModel: signIn)
+                    if signIn.phase == .tooYoung {
+                        ContinueWithoutAccountButton { close() }
+                    }
                 }
 
                 Link(destination: LegalLinks.privacyPolicy) {
@@ -104,6 +107,7 @@ struct AccountSignInSheet: View {
         let linker = AccountLinker(services: services, appState: appState, syncCoordinator: syncCoordinator)
         signIn = AccountSignInViewModel(
             auth: services.accountAuthService,
+            ageGate: .live(userService: services.userService, appState: appState),
             context: .existingUser,
             combine: { identity in
                 try linker.combine(identity)

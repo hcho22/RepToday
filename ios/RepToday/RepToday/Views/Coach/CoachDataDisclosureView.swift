@@ -22,16 +22,16 @@ enum CoachDataDisclosureCopy {
     static let whatIsSent = "When you message the coach, Rep Today's server sends OpenAI, the AI service that "
         + "writes the replies, your message and your training records from your account: your recent sessions, "
         + "Outside Activities and Custom Workouts, your workout history and progress, the injury areas you've "
-        + "flagged, your fitness level and Focus Areas, whether you're 18 or over, today's plan, and your "
-        + "conversation with the coach. Your name, email, height and weight are never sent."
+        + "flagged, your fitness level and Focus Areas, your weekly goal and usual session length, whether you're 18 "
+        + "or over, today's plan, and your conversation with the coach. Your name, email, height and weight are never sent."
 
     static let leavesDeviceTitle = "What's saved"
     static let leavesDevice = "Your conversation with the coach and the Custom Workouts you accept are saved to "
         + "your Rep Today account, so the coach remembers you on any device. Deleting your account deletes them."
 
     static let notStoredTitle = "How it's handled"
-    static let notStored = "Under its standard retention, OpenAI may keep messages and replies in abuse-monitoring "
-        + "logs for up to 30 days. To help prevent abuse, a code derived from your account - never your name or "
+    static let notStored = "OpenAI may keep messages and replies in abuse-monitoring logs for up to 30 days, or longer "
+        + "when the law requires it or it is needed to protect people or OpenAI's services from harm. To help prevent abuse, a code derived from your account - never your name or "
         + "email - is sent with each message. Nothing the coach suggests changes your plan until you confirm it, "
         + "and it never gives medical advice."
 
@@ -51,9 +51,10 @@ enum CoachDataDisclosureCopy {
     static let settingsRowTitle = "How the coach uses your data"
     static let settingsFooter = "When you message the AI coach, Rep Today's server sends your message and your "
         + "training records - recent sessions, workout history, Outside Activities, Custom Workouts, flagged injury "
-        + "areas, fitness level, Focus Areas, whether you're 18 or over and today's plan - to OpenAI to write the "
+        + "areas, fitness level, Focus Areas, weekly goal, usual session length, whether you're 18 or over and today's plan - to OpenAI to write the "
         + "reply. Your name, email, height and weight are never sent. OpenAI may keep messages and replies in "
-        + "abuse-monitoring logs for up to 30 days. Your conversation and accepted Custom Workouts are saved to "
+        + "abuse-monitoring logs for up to 30 days, or longer when the law requires it or to protect people "
+        + "or OpenAI's services from harm. The coach is for people 18 and over. Your conversation and accepted Custom Workouts are saved to "
         + "your account and deleted with it. This is separate from the anonymous usage data above."
 }
 

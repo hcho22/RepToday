@@ -17,6 +17,10 @@ enum LegalLinks {
     /// pre-publication checklist item ("Author the privacy policy").
     static let privacyPolicy = URL(string: "https://reptoday.app/privacy")!
 
+    /// The support page, with the contact address. Someone under 16 who cannot sign in asks here to have
+    /// an account deleted (ADR-0025).
+    static let support = URL(string: "https://reptoday.app/support")!
+
     /// Apple's standard auto-renewable-subscription EULA, the default Terms of Use when the app
     /// ships no custom one.
     static let termsOfUse = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!

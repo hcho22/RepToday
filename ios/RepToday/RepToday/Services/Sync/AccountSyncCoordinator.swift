@@ -37,6 +37,9 @@ final class AccountSyncCoordinator {
         /// The account is being deleted (from another device); nothing more syncs to it, and signing
         /// in to it again could only be refused. It stays so until this phone is erased or unlinked.
         case accountBeingDeleted
+        /// A recorded age is under 16, so nothing syncs (ADR-0025). Signing out or deleting the account is
+        /// offered; nothing is deleted by itself.
+        case ageRestricted
         /// The last attempt failed for another reason; it will try again.
         case retrying
     }
@@ -53,6 +56,10 @@ final class AccountSyncCoordinator {
     private let now: () -> Date
     private let beginBackgroundWork: @MainActor (String) -> (@MainActor () -> Void)
     private let onRemoteChangesApplied: @MainActor () -> Void
+    /// Whether the age on this phone's profile rules an account out, read on every cycle.
+    private let isAgeRestricted: @MainActor () async -> Bool
+    /// The account itself answered that its recorded age is under 16.
+    @ObservationIgnored private var accountRefusedAge = false
 
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private var cycle: Task<Void, Never>?
@@ -65,6 +72,7 @@ final class AccountSyncCoordinator {
 
     /// - Parameters:
     ///   - engine: the sync engine, or `nil` when this build has no account backend.
+    ///   - isAgeRestricted: whether the profile's age rules an account out (ADR-0025).
     ///   - onRemoteChangesApplied: called when a pull changed the store, so the screens showing today's
     ///     plan reload.
     init(
@@ -73,6 +81,7 @@ final class AccountSyncCoordinator {
         appState: AppState,
         migrator: LegacyAccountMigrator,
         now: @escaping () -> Date = Date.init,
+        isAgeRestricted: @escaping @MainActor () async -> Bool = { false },
         beginBackgroundWork: @escaping @MainActor (String) -> (@MainActor () -> Void) = AccountSyncCoordinator.liveBackgroundWork,
         onRemoteChangesApplied: @escaping @MainActor () -> Void
     ) {
@@ -81,11 +90,13 @@ final class AccountSyncCoordinator {
         self.appState = appState
         self.migrator = migrator
         self.now = now
+        self.isAgeRestricted = isAgeRestricted
         self.beginBackgroundWork = beginBackgroundWork
         self.onRemoteChangesApplied = onRemoteChangesApplied
         // Nothing is claimed as saved before the first cycle has run; `start` runs one at once.
         status = appState.account == nil ? .signedOut
             : appState.isLinkedAccountBeingDeleted ? .accountBeingDeleted
+            : appState.isAccountAgeRestricted ? .ageRestricted
             : (engine == nil ? .localOnly : .syncing)
     }
 
@@ -155,6 +166,7 @@ final class AccountSyncCoordinator {
     func linkAccount(_ identity: AccountIdentity) throws {
         try appState.linkAccount(identity)
         failureCount = 0
+        accountRefusedAge = false
         status = engine == nil ? .localOnly : .syncing
         requestSync(after: .zero)
     }
@@ -171,6 +183,15 @@ final class AccountSyncCoordinator {
         }
         guard !appState.isLinkedAccountBeingDeleted else {
             status = .accountBeingDeleted
+            return
+        }
+        // Decided before anything else: for someone under 16 nothing more reaches the account.
+        let restrictedHere = await isAgeRestricted()
+        guard appState.account != nil, !appState.isAccountDeletionInProgress else { return }
+        appState.isAccountAgeRestricted = restrictedHere || accountRefusedAge
+        guard !appState.isAccountAgeRestricted else {
+            pendingCount = (try? await store.pendingCount()) ?? pendingCount
+            status = .ageRestricted
             return
         }
         guard let engine else {
@@ -212,6 +233,11 @@ final class AccountSyncCoordinator {
                 appState.markLinkedAccountBeingDeleted()
                 return
             }
+            if status == .ageRestricted {
+                accountRefusedAge = true
+                appState.isAccountAgeRestricted = true
+                return
+            }
             scheduleRetry()
         }
     }
@@ -231,6 +257,8 @@ final class AccountSyncCoordinator {
             return .needsSignIn
         case .accountDeleting:
             return .accountBeingDeleted
+        case .rejected(code: "age_restricted"?, message: _):
+            return .ageRestricted
         default:
             return .retrying
         }

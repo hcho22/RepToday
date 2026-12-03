@@ -276,10 +276,11 @@ final class AppState {
         lastCelebratedPhase = .discipline
     }
 
-    /// The Coach data-disclosure contract in force. Version 4 (M4, US-CA07) covers the Coach agent on
+    /// The Coach data-disclosure contract in force. Version 4 (M4, US-CA07) covered the Coach agent on
     /// Rep Today's servers: workout and injury history reaching the model provider, and the conversation
-    /// kept with the account. An acknowledgement of an earlier version does not cover it.
-    static let coachDataSharingDisclosureVersion = 4
+    /// kept with the account. Version 5 (ADR-0025) adds the weekly goal, the usual session length, that the
+    /// Coach is for adults, and the exceptions to OpenAI's 30 days. An acknowledgement of an earlier version does not cover it.
+    static let coachDataSharingDisclosureVersion = 5
 
     private(set) var acknowledgedCoachDataSharingDisclosureVersion: Int? {
         didSet {
@@ -374,6 +375,31 @@ final class AppState {
     /// not skipped it, which only ever means someone who onboarded before accounts existed.
     var needsAccountSignIn: Bool { isOnboarded && account == nil && !hasSkippedAccountSignIn }
 
+    /// An answer to the age question that was under 16, kept so the same person cannot go back and give a
+    /// different one (ADR-0025). Cleared with the rest of the device.
+    var refusedAccountAge: AgeAnswer? {
+        guard let age = userDefaults.object(forKey: Keys.refusedAccountAge) as? Int,
+              let givenAt = userDefaults.object(forKey: Keys.refusedAccountAgeGivenAt) as? Date else { return nil }
+        return AgeAnswer(age: age, givenAt: givenAt)
+    }
+
+    func keepRefusedAccountAge(_ age: Int, at date: Date) {
+        guard refusedAccountAge == nil else { return }
+        userDefaults.set(age, forKey: Keys.refusedAccountAge)
+        userDefaults.set(date, forKey: Keys.refusedAccountAgeGivenAt)
+    }
+
+    /// Whether the linked account is held back because a recorded age is under 16 (ADR-0025): nothing
+    /// syncs, no photo is uploaded, and the app offers signing out or deleting. Decided again at launch and
+    /// on every sync (`AccountSyncCoordinator`), so it is not persisted.
+    var isAccountAgeRestricted = false
+
+    /// Whether the note about a held-back account has been shown on this phone.
+    var hasSeenAccountAgeNote: Bool {
+        get { userDefaults.bool(forKey: Keys.hasSeenAccountAgeNote) }
+        set { userDefaults.set(newValue, forKey: Keys.hasSeenAccountAgeNote) }
+    }
+
     /// Links the device to the account the user just signed in to. For an onboarded user with no
     /// account yet - they skipped signing in, or onboarded before accounts - the first link starts the
     /// move of their history (`queuingUpload`). Signing in again is never a migration. `AccountLinker`
@@ -409,7 +435,10 @@ final class AppState {
         account = nil
         hasSkippedAccountSignIn = false
         legacyMigrationStage = nil
-        userDefaults.removeObject(forKey: Keys.linkedAccountBeingDeleted)
+        isAccountAgeRestricted = false
+        for key in [Keys.linkedAccountBeingDeleted, Keys.refusedAccountAge, Keys.refusedAccountAgeGivenAt, Keys.hasSeenAccountAgeNote] {
+            userDefaults.removeObject(forKey: key)
+        }
     }
 
     /// Whether the linked account has answered that it is being deleted (from another device). Kept
@@ -782,6 +811,9 @@ final class AppState {
         static let accountMethod = "AppState.accountMethod"
         static let hasSkippedAccountSignIn = "AppState.hasSkippedAccountSignIn"
         static let linkedAccountBeingDeleted = "AppState.linkedAccountBeingDeleted"
+        static let refusedAccountAge = "AppState.refusedAccountAge"
+        static let refusedAccountAgeGivenAt = "AppState.refusedAccountAgeGivenAt"
+        static let hasSeenAccountAgeNote = "AppState.hasSeenAccountAgeNote"
     }
 }
 

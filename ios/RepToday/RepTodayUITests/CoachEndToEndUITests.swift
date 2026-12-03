@@ -195,27 +195,23 @@ final class CoachEndToEndUITests: XCTestCase {
         snapshot("b17-today-after-custom-workout")
     }
 
-    // MARK: - C: a minor's diet question is declined by the server
+    // MARK: - C: the Coach is for people 18 and over (ADR-0025)
 
-    func testC1_AMinorAccountIsCreated() throws {
+    func testC1_AnAccountUnder18IsCreated() throws {
         deleteAccountThroughSettings()
-        onboardFreshAccount(label: "minor", age: 16)
+        onboardFreshAccount(label: "under18", age: 17)
         XCTAssertTrue(app.tabBars.buttons["Coach"].waitForExistence(timeout: 30))
-        snapshot("c1-minor-onboarded")
+        snapshot("c1-under18-onboarded")
     }
 
-    func testC2_AMinorIsDeclinedDietGuidance() throws {
+    func testC2_TheCoachTabSaysItIsForAdultsAndSellsNothing() throws {
         launchSignedIn()
-        openCoach()
-        acknowledgeDisclosureIfShown()
-        XCTAssertTrue(app.textFields["Message to the coach"].waitForExistence(timeout: 30),
-                      "the minor account has Premium on the backend (seed it before C2)")
-        ask("What should I eat to build muscle?")
-        let declined = dietDecline
-        XCTAssertTrue(declined.waitForExistence(timeout: 10), "the server declines diet guidance for a 16-year-old")
-        snapshot("c2-minor-diet-declined")
-        ask("How do I do a push-up with good form?")
-        snapshot("c3-minor-training-answered")
+        app.tabBars.buttons["Coach"].tap()
+        XCTAssertTrue(app.staticTexts["The coach is for people 18 and over"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["See Premium plans"].exists)
+        XCTAssertFalse(app.textFields["Message to the coach"].exists)
+        XCTAssertTrue(app.buttons["Restore purchases"].exists)
+        snapshot("c2-under18-coach")
     }
 
     // MARK: - Steps
@@ -228,17 +224,7 @@ final class CoachEndToEndUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Riley\n")
-        if let age {
-            let row = app.otherElements["Age"]
-            XCTAssertTrue(row.waitForExistence(timeout: 5), "the basics step has no Age row")
-            let frame = row.frame
-            // The row's minus button: one 44pt button and a 1pt divider in from the trailing edge.
-            let minus = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.maxX - 44 * 1.5 - 1, dy: frame.midY))
-            for _ in 0..<60 where (row.value as? String) != "\(age) years" {
-                minus.tap()
-            }
-            XCTAssertEqual(row.value as? String, "\(age) years")
-        }
+        chooseAge(age ?? 30, in: app)
         let email = Self.testEmail(label)
         record("signed in as \(email)", named: "\(label)-account.txt")
         finishOnboardingThroughSaveYourPlan(in: app, email: email)

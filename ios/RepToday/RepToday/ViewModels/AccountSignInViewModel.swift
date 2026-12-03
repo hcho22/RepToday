@@ -18,6 +18,12 @@ import Observation
 @Observable
 final class AccountSignInViewModel {
     enum Phase: Equatable {
+        /// Finding out whether an age is known. Nothing is shown yet.
+        case checkingAge
+        /// No age is known, so it is asked before any sign-in option appears.
+        case askingAge
+        /// Under 16: no account, and everything else as before (ADR-0025).
+        case tooYoung
         /// Choosing Apple, Google or email.
         case choosing
         /// Typing an email address.
@@ -39,7 +45,7 @@ final class AccountSignInViewModel {
         case apple, google, sendingCode, verifyingCode, finishing, erasing, signingOut, leaving
     }
 
-    private(set) var phase: Phase = .choosing
+    private(set) var phase: Phase = .checkingAge
     private(set) var activity: Activity?
     /// A calm, user-facing note about the last attempt, or `nil`.
     private(set) var message: String?
@@ -53,6 +59,7 @@ final class AccountSignInViewModel {
     let isConfigured: Bool
 
     private let auth: any AccountAuthServiceProtocol
+    private let ageGate: AccountAgeGate
     private let context: Context
     private let eraseThisDevice: (@MainActor () async throws -> Void)?
     private let combine: (@MainActor (AccountIdentity) async throws -> Void)?
@@ -65,6 +72,8 @@ final class AccountSignInViewModel {
         case existingUser
     }
 
+    /// - Parameter ageGate: decides whether this person may sign in at all; asked before every step that
+    ///   would reach the sign-in provider.
     /// - Parameter eraseThisDevice: erases this phone's Rep Today data, offered when the data belongs
     ///   to another account; `nil` where that cannot happen.
     /// - Parameter combine: links the account after the user agreed to combine this phone with the plan
@@ -72,6 +81,7 @@ final class AccountSignInViewModel {
     /// - Parameter onNotNow: leaves the screen after "Not now" on that question.
     init(
         auth: any AccountAuthServiceProtocol,
+        ageGate: AccountAgeGate,
         context: Context,
         eraseThisDevice: (@MainActor () async throws -> Void)? = nil,
         combine: (@MainActor (AccountIdentity) async throws -> Void)? = nil,
@@ -80,6 +90,7 @@ final class AccountSignInViewModel {
     ) {
         self.auth = auth
         self.isConfigured = auth.isConfigured
+        self.ageGate = ageGate
         self.context = context
         self.eraseThisDevice = eraseThisDevice
         self.combine = combine
@@ -96,7 +107,16 @@ final class AccountSignInViewModel {
     var holdsUnlinkedSession: Bool {
         switch phase {
         case .signedIn, .accountHasPlan: return true
-        case .choosing, .email, .code, .belongsToAnotherAccount: return false
+        case .checkingAge, .askingAge, .tooYoung, .choosing, .email, .code, .belongsToAnotherAccount: return false
+        }
+    }
+
+    /// Whether the panel is about the person's age rather than signing in, so the screen around it leaves
+    /// out everything it says about an account.
+    var isAboutAge: Bool {
+        switch phase {
+        case .checkingAge, .askingAge, .tooYoung: return true
+        case .choosing, .email, .code, .signedIn, .belongsToAnotherAccount, .accountHasPlan: return false
         }
     }
 
@@ -106,7 +126,7 @@ final class AccountSignInViewModel {
     var showsScreenHeading: Bool {
         switch phase {
         case .choosing, .signedIn, .belongsToAnotherAccount: return true
-        case .email, .code, .accountHasPlan: return false
+        case .email, .code, .accountHasPlan, .checkingAge, .askingAge, .tooYoung: return false
         }
     }
 
@@ -119,9 +139,37 @@ final class AccountSignInViewModel {
         !isWorking && code.trimmingCharacters(in: .whitespacesAndNewlines).count >= 4
     }
 
-    /// Offers back a session already on the device.
+    // MARK: - Age
+
+    /// Brings the panel to what the person's age allows, and says whether signing in may go on. Every
+    /// step that reaches the sign-in provider asks this first.
+    private func ageAllows() async -> Bool {
+        switch await ageGate.standing() {
+        case .allowed:
+            if isAboutAge { phase = .choosing }
+            return true
+        case .needsAge:
+            phase = .askingAge
+        case .tooYoung:
+            phase = .tooYoung
+        }
+        message = nil
+        return false
+    }
+
+    /// The person answered the age question.
+    func answerAge(_ age: Int) async {
+        guard phase == .askingAge, !isWorking else { return }
+        switch await ageGate.answer(age) {
+        case .allowed: await load()
+        case .needsAge: phase = .askingAge
+        case .tooYoung: phase = .tooYoung
+        }
+    }
+
+    /// Decides what the panel opens on: the age first, then a session already on the device.
     func load() async {
-        guard phase == .choosing, let identity = await auth.currentIdentity(),
+        guard !isWorking, await ageAllows(), phase == .choosing, let identity = await auth.currentIdentity(),
               phase == .choosing, !isWorking else { return }
         phase = .signedIn(identity)
     }
@@ -129,7 +177,7 @@ final class AccountSignInViewModel {
     // MARK: - Apple
 
     func signInWithApple() async {
-        guard !isWorking else { return }
+        guard !isWorking, await ageAllows(), !isWorking else { return }
         message = nil
         await signIn(.apple) { try await self.auth.signInWithApple() }
     }
@@ -137,7 +185,7 @@ final class AccountSignInViewModel {
     // MARK: - Google
 
     func signInWithGoogle() async {
-        guard !isWorking else { return }
+        guard !isWorking, await ageAllows(), !isWorking else { return }
         message = nil
         await signIn(.google) { try await self.auth.signInWithGoogle() }
     }
@@ -151,7 +199,7 @@ final class AccountSignInViewModel {
     }
 
     func sendCode() async {
-        guard canSendCode else { return }
+        guard canSendCode, await ageAllows(), canSendCode else { return }
         message = nil
         activity = .sendingCode
         defer { activity = nil }
@@ -174,7 +222,8 @@ final class AccountSignInViewModel {
     }
 
     func verifyCode() async {
-        guard case .code(let challenge) = phase, canVerifyCode else { return }
+        guard case .code = phase, canVerifyCode, await ageAllows(),
+              case .code(let challenge) = phase, canVerifyCode else { return }
         message = nil
         await signIn(.verifyingCode) { try await self.auth.verifyEmailCode(self.code, for: challenge) }
     }
@@ -191,7 +240,8 @@ final class AccountSignInViewModel {
 
     /// Retries the finishing step for the account already signed in.
     func retryFinishing() async {
-        guard case .signedIn(let identity) = phase, !isWorking else { return }
+        guard case .signedIn = phase, !isWorking, await ageAllows(),
+              case .signedIn(let identity) = phase, !isWorking else { return }
         await runFinish(identity)
     }
 
@@ -214,7 +264,7 @@ final class AccountSignInViewModel {
         defer { activity = nil }
         await auth.endUnlinkedSession()
         message = nil
-        phase = .choosing
+        if !isAboutAge { phase = .choosing }
         await leave()
     }
 
@@ -222,7 +272,8 @@ final class AccountSignInViewModel {
 
     /// "Combine": the user agreed to combine this phone with the account's plan.
     func confirmCombine() async {
-        guard case .accountHasPlan(let identity) = phase, let combine, !isWorking else { return }
+        guard case .accountHasPlan = phase, let combine, !isWorking, await ageAllows(),
+              case .accountHasPlan(let identity) = phase, !isWorking else { return }
         message = nil
         activity = .finishing
         defer { activity = nil }

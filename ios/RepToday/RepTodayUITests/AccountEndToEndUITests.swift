@@ -48,6 +48,7 @@ final class AccountEndToEndUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Riley\n")
+        chooseAge(in: app)
         let email = Self.testEmail("fresh")
         record("signed in as \(email)", named: "a-account.txt")
         let saveYourPlan = app.staticTexts["Save your plan"]
@@ -107,6 +108,7 @@ final class AccountEndToEndUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Riley\n")
+        chooseAge(in: app)
         let saveYourPlan = app.staticTexts["Save your plan"]
         for _ in 0..<10 where !saveYourPlan.exists {
             app.buttons["Continue"].tap()
@@ -170,6 +172,7 @@ final class AccountEndToEndUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Riley\n")
+        chooseAge(in: app)
         let email = Self.testEmail("signout")
         try saveWalkEmail(email)
         finishOnboardingThroughSaveYourPlan(in: app, email: email)
@@ -258,6 +261,7 @@ final class AccountEndToEndUITests: XCTestCase {
         snapshot("d4-new-account-questions")
         name.tap()
         name.typeText("Sam\n")
+        chooseAge(in: app)
         let finish = app.buttons["Finish"]
         for _ in 0..<8 where !finish.exists {
             app.buttons["Continue"].tap()

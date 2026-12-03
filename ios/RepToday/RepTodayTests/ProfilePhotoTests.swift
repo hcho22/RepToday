@@ -745,7 +745,8 @@ final class ProfilePhotoTeardownTests: XCTestCase {
         let fixture = try await makeFixture()
         let signOut = AccountSignOutService(
             engine: fixture.engine, syncStore: fixture.stack.store, eraser: fixture.service,
-            profilePhotoSync: ProfilePhotoSync(store: fixture.photoStore, remote: fixture.profileImage)
+            profilePhotoSync: ProfilePhotoSync(store: fixture.photoStore, remote: fixture.profileImage),
+            auth: StubAccountAuthService(), cursorStore: InMemorySyncCursorStore()
         )
 
         try await signOut.signOut(appState: fixture.appState)
@@ -763,7 +764,8 @@ final class ProfilePhotoTeardownTests: XCTestCase {
         try fixture.photoStore.setPhoto(newer)
         let signOut = AccountSignOutService(
             engine: fixture.engine, syncStore: fixture.stack.store, eraser: fixture.service,
-            profilePhotoSync: ProfilePhotoSync(store: fixture.photoStore, remote: fixture.profileImage)
+            profilePhotoSync: ProfilePhotoSync(store: fixture.photoStore, remote: fixture.profileImage),
+            auth: StubAccountAuthService(), cursorStore: InMemorySyncCursorStore()
         )
 
         let result = await signOut.uploadPendingChanges(appState: fixture.appState)
@@ -779,7 +781,8 @@ final class ProfilePhotoTeardownTests: XCTestCase {
         await fixture.profileImage.setOffline(true)
         let signOut = AccountSignOutService(
             engine: fixture.engine, syncStore: fixture.stack.store, eraser: fixture.service,
-            profilePhotoSync: ProfilePhotoSync(store: fixture.photoStore, remote: fixture.profileImage)
+            profilePhotoSync: ProfilePhotoSync(store: fixture.photoStore, remote: fixture.profileImage),
+            auth: StubAccountAuthService(), cursorStore: InMemorySyncCursorStore()
         )
 
         let result = await signOut.uploadPendingChanges(appState: fixture.appState)

@@ -73,6 +73,10 @@ final class PaywallViewModel {
     /// owned never does.
     private let isAccountLinked: () -> Bool
 
+    /// Whether this person may be offered Premium at all (ADR-0025). The places that open the paywall check
+    /// it first; this is the second check, before anything is bought.
+    private let mayOfferPremium: () async -> Bool
+
     /// The plan waiting for the user to sign in, or `nil`. Bound by the paywall's sign-in sheet.
     private(set) var planAwaitingSignIn: SubscriptionPlan?
 
@@ -95,6 +99,7 @@ final class PaywallViewModel {
         entryPoint: EntryPoint = .progressUpsell,
         entitlements: (any PremiumEntitlementServiceProtocol)? = nil,
         isAccountLinked: @escaping () -> Bool = { true },
+        mayOfferPremium: @escaping () async -> Bool = { true },
         now: @escaping () -> Date = { Date() }
     ) {
         self.subscriptionService = subscriptionService
@@ -102,6 +107,7 @@ final class PaywallViewModel {
         self.entryPoint = entryPoint
         self.entitlements = entitlements
         self.isAccountLinked = isAccountLinked
+        self.mayOfferPremium = mayOfferPremium
         self.now = now
     }
 
@@ -146,6 +152,11 @@ final class PaywallViewModel {
     /// With no account linked nothing is bought: the plan waits in `planAwaitingSignIn` for the sign-in
     /// sheet, and `signInEnded()` carries on or puts it down.
     func purchase(_ plan: SubscriptionPlan) async {
+        guard !isBusy else { return }
+        guard await mayOfferPremium() else {
+            message = AgeRulesCopy.premiumAdultsOnly
+            return
+        }
         guard !isBusy else { return }
         guard isAccountLinked() else {
             message = nil

@@ -178,7 +178,7 @@ final class CoachViewEvidenceTests: XCTestCase {
             ),
             today: CoachTodayReader(services: ServiceContainer.mock()),
             customWorkouts: InMemoryCustomWorkoutService(),
-            userService: MockUserService(),
+            userService: MockUserService(user: MockPersistence.sampleUser),
             exerciseService: try MockExerciseService()
         )
         await unavailable.load()

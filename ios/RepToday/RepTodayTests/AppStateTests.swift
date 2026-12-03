@@ -287,12 +287,12 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(appState.legacyMigrationStage, .queuingUpload)
     }
 
-    /// The Coach agent's disclosure (US-CA07) is a new contract: an acknowledgement of the old one does
-    /// not cover workout and injury history reaching the model provider.
+    /// Each change to what the disclosure describes is a new contract (US-CA07, ADR-0025): an
+    /// acknowledgement of an earlier one does not cover it.
     func testAnAcknowledgementOfTheOldCoachDisclosureDoesNotCoverTheAgent() {
-        defaults.set(3, forKey: "AppState.hasAcknowledgedCoachDataSharing")
+        defaults.set(4, forKey: "AppState.hasAcknowledgedCoachDataSharing")
         let appState = AppState(userDefaults: defaults)
-        XCTAssertEqual(AppState.coachDataSharingDisclosureVersion, 4)
+        XCTAssertEqual(AppState.coachDataSharingDisclosureVersion, 5)
         XCTAssertFalse(appState.hasAcknowledgedCoachDataSharing)
         appState.markCoachDataSharingAcknowledged()
         XCTAssertTrue(AppState(userDefaults: defaults).hasAcknowledgedCoachDataSharing)

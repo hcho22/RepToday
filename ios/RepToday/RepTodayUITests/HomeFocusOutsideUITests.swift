@@ -25,6 +25,7 @@ final class HomeFocusOutsideUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         focus(name, in: app)
         name.typeText("Riley\n")
+        chooseAge(in: app)
         let chest = app.buttons["Chest"]
         for _ in 0..<4 where !chest.exists {
             app.buttons["Continue"].tap()

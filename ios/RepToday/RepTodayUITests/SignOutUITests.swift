@@ -31,6 +31,7 @@ final class SignOutUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         focus(name, in: app)
         name.typeText("Riley\n")
+        chooseAge(in: app)
         finishOnboardingThroughSaveYourPlan(in: app)
         app.answerHealthPromptIfPresented()
         openSettings()
@@ -98,6 +99,7 @@ final class SignOutUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 15), "an account with no plan did not continue into the questions")
         focus(name, in: app)
         name.typeText("Riley\n")
+        chooseAge(in: app)
         let finish = app.buttons["Finish"]
         for _ in 0..<8 where !finish.exists {
             app.buttons["Continue"].tap()
