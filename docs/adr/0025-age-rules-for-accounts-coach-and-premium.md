@@ -36,7 +36,9 @@ The numbers live in one place on each side: `Utilities/AgePolicy.swift` and `con
    Sync and photo uploads stop, Clerk is not started at launch, and a note says once that signing out or deleting is in Settings.
    Signing out of a held account keeps the plan and history on the phone.
    The usual sign-out erases them, and here nobody could sign back in to get them.
-6. **The Coach tab says it is for people 18 and over and sells nothing.**
+6. **Under 18, the Coach tab says it is for people 18 and over and sells nothing.**
+   It says so only for a recorded age under 18.
+   When the server does not know an adult's age yet, or the profile cannot be read, the tab offers another try and keeps the message.
    Premium already owned keeps its other features, and it can be restored and managed from that tab.
 7. **Premium is offered only from 18.**
    Both places that open the paywall check it, and the paywall checks again before it buys.

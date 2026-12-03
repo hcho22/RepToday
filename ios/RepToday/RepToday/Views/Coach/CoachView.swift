@@ -133,6 +133,12 @@ struct CoachTabView: View {
                     .padding(.vertical, Theme.Spacing.lg)
                     .frame(maxHeight: .infinity)
             }
+        case .profileUnreadable:
+            titledNotice {
+                CoachNotice(text: CoachCopy.profileUnreadable, actionTitle: CoachCopy.retry) {
+                    Task { await viewModel.load() }
+                }
+            }
         case .unavailable:
             titledNotice { CoachNotice(text: CoachCopy.unavailable) }
         case .offline:

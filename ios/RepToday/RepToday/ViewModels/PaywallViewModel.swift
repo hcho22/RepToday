@@ -75,7 +75,7 @@ final class PaywallViewModel {
 
     /// Whether this person may be offered Premium at all (ADR-0025). The places that open the paywall check
     /// it first; this is the second check, before anything is bought.
-    private let mayOfferPremium: () async -> Bool
+    private let mayOfferPremium: () async throws -> Bool
 
     /// The plan waiting for the user to sign in, or `nil`. Bound by the paywall's sign-in sheet.
     private(set) var planAwaitingSignIn: SubscriptionPlan?
@@ -99,7 +99,7 @@ final class PaywallViewModel {
         entryPoint: EntryPoint = .progressUpsell,
         entitlements: (any PremiumEntitlementServiceProtocol)? = nil,
         isAccountLinked: @escaping () -> Bool = { true },
-        mayOfferPremium: @escaping () async -> Bool = { true },
+        mayOfferPremium: @escaping () async throws -> Bool = { true },
         now: @escaping () -> Date = { Date() }
     ) {
         self.subscriptionService = subscriptionService
@@ -153,8 +153,13 @@ final class PaywallViewModel {
     /// sheet, and `signInEnded()` carries on or puts it down.
     func purchase(_ plan: SubscriptionPlan) async {
         guard !isBusy else { return }
-        guard await mayOfferPremium() else {
-            message = AgeRulesCopy.premiumAdultsOnly
+        do {
+            guard try await mayOfferPremium() else {
+                message = AgeRulesCopy.premiumAdultsOnly
+                return
+            }
+        } catch {
+            message = Self.purchaseFailedMessage
             return
         }
         guard !isBusy else { return }
@@ -187,7 +192,7 @@ final class PaywallViewModel {
                 message = "This purchase needs approval before it unlocks. We'll switch on Premium as soon as it's approved - your workouts stay free in the meantime."
             }
         } catch {
-            message = "The purchase didn't go through. No charge was made - your workouts stay free."
+            message = Self.purchaseFailedMessage
         }
     }
 
@@ -208,6 +213,7 @@ final class PaywallViewModel {
         await purchase(plan)
     }
 
+    static let purchaseFailedMessage = "The purchase didn't go through. No charge was made - your workouts stay free."
     static let accountAlreadyPremiumMessage = "This account already has Premium, so the coach is available. To use the Premium progress features on this \(DeviceWording.current.phone), use Restore Purchases with the Apple ID that bought it."
 
     /// Restore an existing purchase (App Store sync). Grants premium if the account owns it, else a

@@ -30,6 +30,8 @@ final class CoachViewModel {
         case adultsOnly(ownsPremium: Bool)
         /// The profile holds no age, so it is asked first.
         case needsAge
+        /// The profile could not be read, so the age is not known right now: try again.
+        case profileUnreadable
         /// This build has no account backend, so there is no Coach.
         case unavailable
         /// No account is linked: the Coach needs one (ADR-0024). `ownsPremium` is whether StoreKit on this
@@ -197,16 +199,11 @@ final class CoachViewModel {
         defer { restoreNote = note }
         // The age comes before everything: for anyone not known to be 18 or over nothing is asked of the
         // server and nothing is offered for sale.
-        let user = try? await userService.currentUser()
-        let age = user?.age(asOf: now())
-        guard AgePolicy.mayUseCoach(age) else {
-            if user != nil, age == nil {
-                access = .needsAge
-                return
+        if let closed = await accessClosedByAge() {
+            access = closed
+            if case let .adultsOnly(ownsPremium) = closed {
+                note = freeNote.map { ownsPremium ? AgeRulesCopy.restoredPremium : $0 }
             }
-            let ownsPremium = await hasLocalPremium()
-            access = .adultsOnly(ownsPremium: ownsPremium)
-            note = freeNote.map { ownsPremium ? AgeRulesCopy.restoredPremium : $0 }
             return
         }
         guard let coach, let entitlements else {
@@ -285,6 +282,14 @@ final class CoachViewModel {
         await load()
     }
 
+    /// What the tab shows instead of the Coach because of this phone's profile, or `nil` when it records an
+    /// age of 18 or over.
+    private func accessClosedByAge() async -> Access? {
+        guard let user = try? await userService.currentUser() else { return .profileUnreadable }
+        guard let age = user.age(asOf: now()) else { return .needsAge }
+        return AgePolicy.mayUseCoach(age) ? nil : .adultsOnly(ownsPremium: await hasLocalPremium())
+    }
+
     private func hasLocalPremium() async -> Bool {
         let token = premiumAuthority.beginRead()
         if let grant = try? await subscriptionService.currentSubscriptionGrant() {
@@ -343,7 +348,7 @@ final class CoachViewModel {
     private func deliver(id: UUID, text: String) async {
         guard let coach, access == .premium, isDataSharingAcknowledged else { return }
         let pendingId = "pending-\(id.uuidString.lowercased())"
-        if pendingRetry?.id != id {
+        if !messages.contains(where: { $0.id == pendingId }) {
             messages.append(CoachMessage(id: pendingId, role: .user, text: text, createdAt: now(), proposals: []))
         }
         errorMessage = nil
@@ -358,22 +363,30 @@ final class CoachViewModel {
             pendingRetry = nil
             await offerInjuryRoutingIfSignalled(text)
         } catch let error as CoachServiceError {
-            handle(error, id: id, text: text, pendingId: pendingId)
+            await handle(error, id: id, text: text, pendingId: pendingId)
         } catch {
-            handle(.unavailable, id: id, text: text, pendingId: pendingId)
+            await handle(.unavailable, id: id, text: text, pendingId: pendingId)
         }
     }
 
-    private func handle(_ error: CoachServiceError, id: UUID, text: String, pendingId: String) {
+    private func handle(_ error: CoachServiceError, id: UUID, text: String, pendingId: String) async {
         switch error {
         case .notPremium:
             messages.removeAll { $0.id == pendingId }
             pendingRetry = nil
             access = .free
         case .ageRestricted:
-            messages.removeAll { $0.id == pendingId }
-            pendingRetry = nil
-            access = .adultsOnly(ownsPremium: premiumAuthority.subscription.tier == .premium)
+            // The server refuses until an adult's profile reaches it, so only a recorded age under 18 here
+            // ends the Coach. Otherwise the message is kept to send again.
+            let closed = await accessClosedByAge()
+            if let closed { access = closed }
+            if case .adultsOnly = closed {
+                messages.removeAll { $0.id == pendingId }
+                pendingRetry = nil
+            } else {
+                errorMessage = CoachCopy.couldNotAnswer
+                pendingRetry = (id, text)
+            }
         case .invalidMessage:
             messages.removeAll { $0.id == pendingId }
             if trimmedDraft.isEmpty { draft = text }
@@ -558,6 +571,7 @@ enum CoachCopy {
     static let couldNotRestore = "We couldn't restore right now. Please try again."
     static let linkedToOtherAccount = "This Apple ID's Premium subscription belongs to another Rep Today account, so the coach stays with that account."
     static let offline = "The coach needs a connection. Your sessions work offline as always."
+    static let profileUnreadable = "We couldn't read your profile just now. Please try again."
     static let unavailable = "The coach isn't available in this build. Your workouts are unaffected."
     static let previewTitle = "A coach that knows your training"
     static let previewBody = "Premium's coach remembers your sessions, logs a run for you, adjusts today, writes workouts for a hotel room, "

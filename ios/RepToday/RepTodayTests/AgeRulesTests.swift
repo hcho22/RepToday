@@ -516,18 +516,91 @@ final class AgeRulesTests: XCTestCase {
         }
     }
 
-    func testTheServersAgeRefusalClosesTheCoach() async {
+    private static func refusingCoach() -> MockCoachService {
+        MockCoachService(now: { CoachFixture.now }, reply: { _ in throw CoachServiceError.ageRestricted })
+    }
+
+    private func saveAge(_ age: Int, in fixture: CoachFixture) async throws {
+        let current = try await fixture.userService.currentUser()
+        var user = try XCTUnwrap(current)
+        user.profile.age = age
+        try await fixture.userService.save(user)
+    }
+
+    func testTheServersAgeRefusalClosesTheCoachWhenThePhoneRecordsUnder18() async throws {
         XCTAssertEqual(CoachServiceError(.rejected(code: "age_restricted", message: "")), .ageRestricted)
-        let fixture = CoachFixture(
-            coach: MockCoachService(reply: { _ in throw CoachServiceError.ageRestricted }),
-            premium: true, user: Self.user(age: 34)
-        )
+        let fixture = CoachFixture(coach: Self.refusingCoach(), premium: true, user: Self.user(age: 34))
         await fixture.viewModel.load()
+        try await saveAge(17, in: fixture)
         fixture.viewModel.draft = "hi"
         await fixture.viewModel.send()
         XCTAssertEqual(fixture.viewModel.access, .adultsOnly(ownsPremium: false))
         XCTAssertTrue(fixture.viewModel.messages.isEmpty)
         XCTAssertFalse(fixture.viewModel.canRetry)
+    }
+
+    func testAnAdultTheServerDoesNotKnowYetKeepsTheMessageAndCanRetry() async throws {
+        for (recorded, answered) in [(18, nil), (34, nil), (0, 18)] as [(Int, Int?)] {
+            let fixture = CoachFixture(coach: Self.refusingCoach(), premium: true, user: Self.user(age: recorded))
+            await fixture.viewModel.load()
+            if let answered { await fixture.viewModel.answerAge(answered) }
+            fixture.viewModel.draft = "hi"
+            await fixture.viewModel.send()
+            XCTAssertEqual(fixture.viewModel.access, .premium, "\(recorded)")
+            XCTAssertEqual(fixture.viewModel.messages.map(\.text), ["hi"])
+            XCTAssertNotNil(fixture.viewModel.errorMessage)
+            XCTAssertTrue(fixture.viewModel.canRetry)
+
+            await fixture.coach.setReply { _ in ("Hello.", []) }
+            await fixture.viewModel.retry()
+            XCTAssertEqual(fixture.viewModel.messages.map(\.text), ["hi", "Hello."])
+            XCTAssertNil(fixture.viewModel.errorMessage)
+            XCTAssertFalse(fixture.viewModel.canRetry)
+        }
+    }
+
+    func testAnUnreadableProfileOffersAnotherTryAndSendsNothing() async {
+        let fixture = CoachFixture(premium: true, user: Self.user(age: 34))
+        await fixture.userService.setReadFailure(URLError(.unknown))
+        await fixture.viewModel.load()
+        XCTAssertEqual(fixture.viewModel.access, .profileUnreadable)
+        fixture.viewModel.draft = "hi"
+        await fixture.viewModel.send()
+        let sent = await fixture.coach.sent
+        XCTAssertTrue(sent.isEmpty)
+        XCTAssertEqual(fixture.viewModel.draft, "hi")
+
+        await fixture.userService.setReadFailure(nil)
+        await fixture.viewModel.load()
+        XCTAssertEqual(fixture.viewModel.access, .premium)
+    }
+
+    func testARefusalWhileTheProfileIsUnreadableKeepsTheMessage() async {
+        let fixture = CoachFixture(coach: Self.refusingCoach(), premium: true, user: Self.user(age: 34))
+        await fixture.viewModel.load()
+        await fixture.userService.setReadFailure(URLError(.unknown))
+        fixture.viewModel.draft = "hi"
+        await fixture.viewModel.send()
+        XCTAssertEqual(fixture.viewModel.access, .profileUnreadable)
+
+        await fixture.userService.setReadFailure(nil)
+        await fixture.viewModel.load()
+        XCTAssertTrue(fixture.viewModel.canRetry)
+        await fixture.viewModel.retry()
+        XCTAssertEqual(fixture.viewModel.messages.map(\.text), ["hi"])
+        XCTAssertTrue(fixture.viewModel.canRetry)
+    }
+
+    func testAPurchaseWhoseProfileCannotBeReadDoesNotNameAnAge() async throws {
+        let users = MockUserService(user: Self.user(age: 34))
+        await users.setReadFailure(URLError(.unknown))
+        let paywall = PaywallViewModel(
+            subscriptionService: MockSubscriptionService(),
+            mayOfferPremium: { AgePolicy.mayBeOfferedPremium(try await users.currentUser()?.age(asOf: Self.now)) }
+        )
+        await paywall.purchase(try XCTUnwrap(SubscriptionPlan.samples.first))
+        XCTAssertNil(paywall.unlockedGrant)
+        XCTAssertEqual(paywall.message, PaywallViewModel.purchaseFailedMessage)
     }
 
     func testPremiumIsOfferedOnlyFrom18() async {

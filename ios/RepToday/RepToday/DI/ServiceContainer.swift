@@ -77,8 +77,9 @@ struct ServiceContainer {
     /// photo then stays on the phone.
     let accountProfileImageService: (any AccountProfileImageServiceProtocol)?
     /// Whether Premium may be offered for sale: only to someone known to be 18 or over (ADR-0025).
-    var mayOfferPremium: () async -> Bool {
-        { [userService] in AgePolicy.mayBeOfferedPremium(try? await userService.currentUser()?.age(asOf: Date())) }
+    /// Throws when the profile cannot be read.
+    var mayOfferPremium: () async throws -> Bool {
+        { [userService] in AgePolicy.mayBeOfferedPremium(try await userService.currentUser()?.age(asOf: Date())) }
     }
     /// Copies the phone's profile photo to the account's profile image; `nil` exactly when
     /// `accountProfileImageService` is.

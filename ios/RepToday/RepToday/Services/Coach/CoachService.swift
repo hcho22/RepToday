@@ -37,7 +37,7 @@ enum CoachServiceError: Error, Equatable {
     case invalidMessage
     /// The account is being deleted.
     case accountDeleting
-    /// The account is not known to be 18 or over (ADR-0025).
+    /// The server does not know the account to be 18 or over (ADR-0025): under 18, or its profile has not arrived.
     case ageRestricted
     /// The server refused a proposal outcome for good: no such proposal, or a change its status forbids.
     case outcomeRefused

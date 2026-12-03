@@ -1,12 +1,10 @@
 /**
- * The one age policy (ADR-0025): the app from 13, an account from 16, the Coach from 18. The app's
+ * The one age policy (ADR-0025): an account from 16, the Coach from 18. The app's
  * copy of the same numbers and the same ageing rule is `Utilities/AgePolicy.swift`.
  *
  * The age is always the one in the caller's own synced profile, never anything sent with a request.
  */
 
-/** The youngest age the app's setup offers. Nothing on the server depends on it. */
-export const APP_MINIMUM_AGE = 13;
 /** The youngest age that may have an account. Clerk's terms bar younger people's data. */
 export const ACCOUNT_MINIMUM_AGE = 16;
 /** The youngest age that may use the Coach. OpenAI's agreement bars minors. */
