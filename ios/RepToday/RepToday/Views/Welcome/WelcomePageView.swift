@@ -31,7 +31,7 @@ struct WelcomePageView: View {
                 GeometryReader { viewport in
                     ScrollView {
                         content(markSize: viewport.size.height < 620 ? 96 : 140)
-                            .padding(.horizontal, Theme.Spacing.screenMargin)
+                            .screenColumn()
                             .padding(.vertical, Theme.Spacing.mlg)
                             .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: .center)
                     }
@@ -39,13 +39,14 @@ struct WelcomePageView: View {
                 }
 
                 letsGo
-                    .padding(.horizontal, Theme.Spacing.screenMargin)
+                    .screenColumn()
                     .padding(.bottom, Theme.Spacing.sm)
                     .padding(.top, 10)
             }
             .opacity(hasAppeared ? 1 : 0)
             .offset(y: hasAppeared || reduceMotion ? 0 : Theme.Spacing.md)
         }
+        .clearsWindowControls()
         .task { await viewModel.load() }
         .onAppear {
             if reduceMotion {

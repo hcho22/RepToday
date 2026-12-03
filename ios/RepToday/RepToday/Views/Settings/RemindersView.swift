@@ -53,6 +53,8 @@ final class RemindersViewModel {
 struct RemindersView: View {
     @State private var viewModel: RemindersViewModel
     @State private var editing: CoachReminder?
+    /// The list's width, which sets the side margin of its column (`ReadableColumn`).
+    @State private var width: CGFloat = 0
 
     init(service: CoachReminderService) {
         _viewModel = State(initialValue: RemindersViewModel(service: service))
@@ -134,7 +136,8 @@ struct RemindersView: View {
         .environment(\.defaultMinListRowHeight, Theme.Spacing.rowHeight)
         .environment(\.defaultMinListHeaderHeight, 0)
         .contentMargins(.top, Theme.Spacing.xs, for: .scrollContent)
-        .contentMargins(.horizontal, Theme.Spacing.screenMargin, for: .scrollContent)
+        .contentMargins(.horizontal, ReadableColumn.sideMargin(in: width), for: .scrollContent)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .scrollContentBackground(.hidden)
         .background(Theme.Colors.background)
         .screenTitle(CoachReminderCopy.settingsTitle)

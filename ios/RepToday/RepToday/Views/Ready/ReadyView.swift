@@ -204,7 +204,7 @@ struct ReadyView: View {
 
                     outsideActivityCard
                 }
-                .padding(.horizontal, Theme.Spacing.screenMargin)
+                .screenColumn()
                 .padding(.top, Theme.Spacing.sm)
                 .padding(.bottom, Theme.Spacing.mlg)
             }
@@ -319,7 +319,7 @@ struct ReadyView: View {
 
                 outsideActivityCard
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.top, Theme.Spacing.sm)
             .padding(.bottom, Theme.Spacing.mlg)
         }
@@ -457,7 +457,7 @@ struct ReadyView: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
         .primaryButtonStyle(tone.color)
-        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .screenColumn()
         .padding(.top, 10)
         .padding(.bottom, Theme.Spacing.sm)
         .background(Theme.Colors.background)

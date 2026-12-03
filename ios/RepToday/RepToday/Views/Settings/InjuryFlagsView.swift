@@ -119,7 +119,7 @@ struct InjuryFlagsView: View {
                     changeSummary
                 }
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.bottom, Theme.Spacing.mlg)
         }
         // The confirmation, pinned: the change is named immediately above the control that makes it, so the
@@ -145,7 +145,7 @@ struct InjuryFlagsView: View {
                 .accessibilityLabel(InjuryFlagsCopy.confirm)
                 .accessibilityHint("Applies the areas you switched on to your future sessions")
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.vertical, Theme.Spacing.smd)
             .background(Theme.Colors.background)
         }

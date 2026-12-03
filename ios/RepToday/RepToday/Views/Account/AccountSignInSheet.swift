@@ -22,11 +22,11 @@ struct AccountSignInSheet: View {
         var text: String {
             switch self {
             case .save:
-                return "Sign in to keep your plan and every session you finish, on this phone and the next. What's on this phone comes with you."
+                return "Sign in to keep your plan and every session you finish, on this \(DeviceWording.current.phone) and the next. What's on this \(DeviceWording.current.phone) comes with you."
             case .premium:
-                return "Premium includes the coach, which works with your account. Sign in and you'll go straight on to your purchase. What's on this phone comes with you."
+                return "Premium includes the coach, which works with your account. Sign in and you'll go straight on to your purchase. What's on this \(DeviceWording.current.phone) comes with you."
             case .coach:
-                return "The coach remembers your training, so it works with your account. What's on this phone comes with you."
+                return "The coach remembers your training, so it works with your account. What's on this \(DeviceWording.current.phone) comes with you."
             }
         }
     }
@@ -79,13 +79,13 @@ struct AccountSignInSheet: View {
                 }
                 .accessibilityLabel("Privacy Policy")
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.top, Theme.Spacing.md)
             .padding(.bottom, Theme.Spacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Theme.Colors.background.ignoresSafeArea())
+        .floatingSheetSurface()
         .presentationDragIndicator(.hidden)
         .interactiveDismissDisabled(signIn?.isWorking == true || signIn?.holdsUnlinkedSession == true)
         .onAppear(perform: prepare)

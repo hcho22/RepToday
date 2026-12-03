@@ -153,7 +153,7 @@ struct RootView: View {
     /// finishes on its own; and the Apple ID step when it applies.
     static func deletionNoticeMessage(appleGuidance: Bool, deletionUnderWay: Bool) -> String {
         var message = deletionUnderWay
-            ? "Your Rep Today data is deleted from this phone. Your account is being deleted, and that finishes on its own - there's nothing more you need to do."
+            ? "Your Rep Today data is deleted from this \(DeviceWording.current.phone). Your account is being deleted, and that finishes on its own - there's nothing more you need to do."
             : "Your Rep Today data is deleted."
         if appleGuidance {
             message += " To also stop using your Apple ID with Rep Today, "
@@ -348,7 +348,7 @@ struct ProfileTabView: View {
                         .padding(.vertical, Theme.Spacing.xs)
                     }
                 }
-                .padding(.horizontal, Theme.Spacing.screenMargin)
+                .screenColumn()
                 .padding(.top, Theme.Spacing.lg)
                 .padding(.bottom, Theme.Spacing.xl)
             }

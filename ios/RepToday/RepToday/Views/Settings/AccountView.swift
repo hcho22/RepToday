@@ -78,7 +78,7 @@ struct AccountView: View {
                     .padding(.top, Theme.Spacing.xs)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.bottom, Theme.Spacing.mlg)
         }
         .foregroundStyle(Theme.Colors.textPrimary)
@@ -123,7 +123,7 @@ struct AccountView: View {
                     } else {
                         ScaledIcon(icon: .trash, size: 22, relativeTo: .headline)
                     }
-                    Text("Erase this phone's Rep Today data")
+                    Text("Erase this \(DeviceWording.current.phone)'s Rep Today data")
                         .font(Theme.Typography.headline)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -138,7 +138,7 @@ struct AccountView: View {
             .disabled(isErasing)
             .accessibilityHint("Asks you to confirm first")
             if eraseFailed {
-                Text("We couldn't erase this phone's data. Please try again.")
+                Text("We couldn't erase this \(DeviceWording.current.phone)'s data. Please try again.")
                     .font(Theme.Typography.callout)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .padding(.horizontal, Theme.Spacing.xs)

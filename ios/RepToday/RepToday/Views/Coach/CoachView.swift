@@ -169,7 +169,7 @@ struct CoachTabView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     CoachHeader()
-                        .padding(.horizontal, Theme.Spacing.screenMargin)
+                        .screenColumn()
                         .padding(.top, Theme.Spacing.xs)
                     notice
                 }
@@ -255,7 +255,7 @@ struct CoachTabView: View {
                             .accessibilityHidden(true)
                             .id(Self.bottomID)
                     }
-                    .padding(.horizontal, Theme.Spacing.screenMargin)
+                    .screenColumn()
                     .padding(.top, Theme.Spacing.xs)
                     .padding(.bottom, Theme.Spacing.mlg)
                 }
@@ -364,7 +364,7 @@ struct CoachTabView: View {
         .padding(.vertical, Theme.Spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.Colors.surface1, in: RoundedRectangle(cornerRadius: Theme.Spacing.inputCornerRadius))
-        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .screenColumn()
         .padding(.top, Theme.Spacing.sm)
         .accessibilityElement(children: .combine)
     }
@@ -379,6 +379,8 @@ struct CoachTabView: View {
             .padding(.horizontal, Theme.Spacing.screenMargin)
             .padding(.top, 10)
         }
+        // The row scrolls edge to edge on a phone, and across the column's width on a wider screen.
+        .frame(maxWidth: Theme.Spacing.readableWidth + 2 * Theme.Spacing.screenMargin)
     }
 
     /// The chips themselves: one line each in the sideways row, or wrapped (each chip's own title too,
@@ -440,7 +442,7 @@ struct CoachTabView: View {
             .accessibilityLabel("Send")
             .accessibilityHint("Sends your message to the coach")
         }
-        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .screenColumn()
         .padding(.top, Theme.Spacing.sm)
         .padding(.bottom, Theme.Spacing.sm)
         .background(Theme.Colors.background)
@@ -573,7 +575,7 @@ struct CoachNotice: View {
                 .padding(.top, Theme.Spacing.sm)
             }
         }
-        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .screenColumn(alignment: .center)
         .padding(.vertical, Theme.Spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -591,6 +593,7 @@ struct CoachPreviewView: View {
     var onSignIn: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @ViewBuilder
     private var signInButton: some View {
@@ -610,9 +613,13 @@ struct CoachPreviewView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView {
+            CenteringScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                     CoachHeader()
+                    if horizontalSizeClass == .regular {
+                        // The header keeps the top of an iPad's screen; the preview centers below it.
+                        Spacer(minLength: 0)
+                    }
                     // Under the header, so the answer to a Restore is on screen whatever the phone's size.
                     if let note {
                         Text(note)
@@ -677,8 +684,11 @@ struct CoachPreviewView: View {
                     if dynamicTypeSize.isAccessibilitySize {
                         signInButton
                     }
+                    if horizontalSizeClass == .regular {
+                        Spacer(minLength: 0)
+                    }
                 }
-                .padding(.horizontal, Theme.Spacing.screenMargin)
+                .screenColumn()
                 .padding(.top, Theme.Spacing.xs)
                 .padding(.bottom, Theme.Spacing.mlg)
             }
@@ -707,7 +717,7 @@ struct CoachPreviewView: View {
                     signInButton
                 }
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn(alignment: .center)
             .padding(.top, 10)
             .padding(.bottom, Theme.Spacing.sm)
         }

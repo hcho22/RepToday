@@ -153,7 +153,7 @@ struct ProgressTabView: View {
                     emptyState
                 }
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.top, Theme.Spacing.sm)
             .padding(.bottom, Theme.Spacing.mlg)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -400,8 +400,10 @@ private struct ScoreTrendCard: View {
         }
         // Room at both ends so the first and last week's labels, centered under their points, stay whole.
         .chartXScale(range: .plotDimension(startPadding: 20, endPadding: 20))
-        .chartPlotStyle { $0.padding(.top, Theme.Spacing.lg) }
-        .frame(height: 190)
+        // Room above the plot for the last point's score. Outside the chart, so the line, the grid and the
+        // axis labels keep one scale: padding the plot itself moved only the line.
+        .frame(height: 190 - Theme.Spacing.lg)
+        .padding(.top, Theme.Spacing.lg)
         .accessibilityLabel("Consistency score over time")
         .accessibilityValue(trendAccessibilityValue)
     }

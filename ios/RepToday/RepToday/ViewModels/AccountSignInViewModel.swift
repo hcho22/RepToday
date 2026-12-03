@@ -261,7 +261,7 @@ final class AccountSignInViewModel {
         do {
             try await eraseThisDevice()
         } catch {
-            message = "We couldn't erase this phone's data. Please try again."
+            message = "We couldn't erase this \(DeviceWording.current.phone)'s data. Please try again."
         }
     }
 
@@ -315,7 +315,7 @@ final class AccountSignInViewModel {
         case .unreachable:
             return context == .onboarding
                 ? "Signing in needs a connection. Your answers are kept here - try again when you're online."
-                : "Signing in needs a connection. Everything on this phone stays as it is - try again when you're online."
+                : "Signing in needs a connection. Everything on this \(DeviceWording.current.phone) stays as it is - try again when you're online."
         case .invalidEmail:
             return "That email address doesn't look right. Check it and try again."
         case .invalidCode:

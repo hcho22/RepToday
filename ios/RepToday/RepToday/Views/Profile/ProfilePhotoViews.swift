@@ -139,7 +139,7 @@ struct ProfilePhotoButton: View {
         .alert("Your photo wasn't saved", isPresented: Binding(get: { model.saveFailed }, set: { if !$0 { model.acknowledgeSaveFailure() } })) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("There wasn't room to save it on this phone. Try again after freeing some space.")
+            Text("There wasn't room to save it on this \(DeviceWording.current.phone). Try again after freeing some space.")
         }
     }
 

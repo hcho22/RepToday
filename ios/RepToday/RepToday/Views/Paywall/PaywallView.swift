@@ -13,6 +13,7 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var viewModel: PaywallViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isSignInPresented = false
     /// The laid-out height of the purchase/restore answer's text, which sizes its pinned area.
     @State private var messageHeight: CGFloat = 0
@@ -54,14 +55,14 @@ struct PaywallView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                Theme.Colors.background.ignoresSafeArea()
-                content
-            }
-            .navigationTitle("Premium")
-            // The sheet draws its own top row (Close and the "Premium" title), so the bar stays hidden.
-            .toolbar(.hidden, for: .navigationBar)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .floatingSheetSurface()
+                .navigationTitle("Premium")
+                // The sheet draws its own top row (Close and the "Premium" title), so the bar stays hidden.
+                .toolbar(.hidden, for: .navigationBar)
         }
+        .tallSheetOnPad()
         .task { await viewModel.load() }
         // Buying Premium asks for sign-in (ADR-0024). Closing the sheet returns here with nothing bought;
         // signing in carries straight on with the plan that was tapped.
@@ -86,7 +87,11 @@ struct PaywallView: View {
 
     private var content: some View {
         GeometryReader { sheet in
-            content(messageMaxHeight: sheet.size.height * Self.messageMaxHeightFraction)
+            content(
+                messageMaxHeight: sheet.size.height * Self.messageMaxHeightFraction,
+                // A short iPad sheet gives the decorative mark's room to the plans.
+                showsMark: !(DeviceWording.current.isPad && sheet.size.height < Self.shortPadSheetHeight)
+            )
         }
     }
 
@@ -94,30 +99,31 @@ struct PaywallView: View {
     /// text sizes it never crowds out the plans; a longer answer scrolls within that space.
     private static let messageMaxHeightFraction: CGFloat = 0.3
 
-    private func content(messageMaxHeight: CGFloat) -> some View {
+    /// Below this height an iPad's sheet cannot show every plan under the mark.
+    private static let shortPadSheetHeight: CGFloat = 740
+
+    private func content(messageMaxHeight: CGFloat, showsMark: Bool) -> some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                     topRow
-                    headline
-                    benefits
-                    plansSection
-                    if let message = viewModel.catalogMessage {
-                        Text(message)
-                            .font(Theme.Typography.footnote)
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Button("Retry plans") { Task { await viewModel.load() } }
-                            .font(Theme.Typography.callout.weight(.bold))
-                            .foregroundStyle(Theme.Colors.accent)
-                            .frame(minHeight: Theme.Spacing.minTouchTarget)
-                            .disabled(viewModel.isBusy)
-                            .accessibilityHint("Loads available Premium plans from the App Store")
+                    if dynamicTypeSize.isAccessibilitySize {
+                        // The largest text would push every price below the fold, so the plans come first.
+                        title
+                        plansSection
+                        catalogMessage
+                        pitch
+                        benefits
+                    } else {
+                        headline(showsMark: showsMark)
+                        benefits
+                        plansSection
+                        catalogMessage
                     }
                     disclosure
                     legalLinks
                 }
-                .padding(.horizontal, Theme.Spacing.screenMargin)
+                .screenColumn()
                 .padding(.top, Theme.Spacing.xs)
                 .padding(.bottom, Theme.Spacing.sm)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -132,7 +138,7 @@ struct PaywallView: View {
                 }
                 restoreButton
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn(alignment: .center)
             .padding(.top, Theme.Spacing.sm)
             .padding(.bottom, Theme.Spacing.sm)
         }
@@ -176,21 +182,48 @@ struct PaywallView: View {
         }
     }
 
-    private var headline: some View {
+    private func headline(showsMark: Bool) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            DayMarkView(mark: .bubble, color: Theme.Colors.sun, size: 84)
-                .padding(.bottom, Theme.Spacing.sm)
-            Text("Go deeper with Premium")
-                .cappedDisplayFont(size: 44)
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .keepsWordsWhole("Go deeper with Premium")
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Your workouts are always free. Premium adds the coach and the deeper view for when you want them.")
-                .font(Theme.Typography.body)
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if showsMark {
+                DayMarkView(mark: .bubble, color: Theme.Colors.sun, size: 84)
+                    .padding(.bottom, Theme.Spacing.sm)
+            }
+            title
+            pitch
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var title: some View {
+        Text("Go deeper with Premium")
+            .cappedDisplayFont(size: 44)
+            .foregroundStyle(Theme.Colors.textPrimary)
+            .keepsWordsWhole("Go deeper with Premium")
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var pitch: some View {
+        Text("Your workouts are always free. Premium adds the coach and the deeper view for when you want them.")
+            .font(Theme.Typography.body)
+            .foregroundStyle(Theme.Colors.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Why no plans are listed, and the way to try again.
+    @ViewBuilder
+    private var catalogMessage: some View {
+        if let message = viewModel.catalogMessage {
+            Text(message)
+                .font(Theme.Typography.footnote)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Retry plans") { Task { await viewModel.load() } }
+                .font(Theme.Typography.callout.weight(.bold))
+                .foregroundStyle(Theme.Colors.accent)
+                .frame(minHeight: Theme.Spacing.minTouchTarget)
+                .disabled(viewModel.isBusy)
+                .accessibilityHint("Loads available Premium plans from the App Store")
+        }
     }
 
     private var benefits: some View {

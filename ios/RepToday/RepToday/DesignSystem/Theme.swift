@@ -260,6 +260,9 @@ enum Theme {
         /// The side margin of every screen.
         static let screenMargin: CGFloat = 20
 
+        /// The widest a screen's content column grows (`screenColumn()`): an iPad centers it.
+        static let readableWidth: CGFloat = 672
+
         /// Standard button height.
         static let buttonHeight: CGFloat = 56
         /// The Start button.

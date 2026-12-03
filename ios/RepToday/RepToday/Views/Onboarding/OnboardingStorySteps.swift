@@ -266,6 +266,19 @@ private struct StoryTrainerPose: View {
     }
 }
 
+private struct StoryStageScaleKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    /// How much bigger the story's Trainer stage draws than on a phone: `OnboardingView` raises it on an
+    /// iPad with the height to spare.
+    var storyStageScale: CGFloat {
+        get { self[StoryStageScaleKey.self] }
+        set { self[StoryStageScaleKey.self] = newValue }
+    }
+}
+
 /// Two poses side by side on a lit stage in `tone`, each at most `maxPose` and fitted down to a
 /// narrower column, optionally labelled in the frame's top-left (START / END).
 private struct StoryTrainerStage: View {
@@ -275,9 +288,14 @@ private struct StoryTrainerStage: View {
     var labels: [String]? = nil
     var tone: DayTone = .sun
 
+    @Environment(\.storyStageScale) private var scale
+
+    /// The stage's height and its tallest pose.
+    private var stageHeight: CGFloat { maxPose * scale }
+
     var body: some View {
         GeometryReader { proxy in
-            let side = min(maxPose, (proxy.size.width - spacing) / 2)
+            let side = min(stageHeight, (proxy.size.width - spacing) / 2)
             HStack(spacing: spacing) {
                 ForEach(Array(poses.enumerated()), id: \.offset) { index, name in
                     StoryTrainerPose(assetName: name, side: side, tone: tone)
@@ -296,7 +314,7 @@ private struct StoryTrainerStage: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
-        .frame(height: maxPose)
+        .frame(height: stageHeight)
         .frame(maxWidth: .infinity)
         .background(ExerciseDemoView.stageBackground(tone), in: RoundedRectangle(cornerRadius: Theme.Spacing.stageCornerRadius))
         .clipShape(RoundedRectangle(cornerRadius: Theme.Spacing.stageCornerRadius))

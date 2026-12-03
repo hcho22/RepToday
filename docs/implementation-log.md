@@ -2164,3 +2164,14 @@ ADR-0024 owns the decision, and `CONTEXT.md` ("Account") the vocabulary.
   `signInEnded()` checks the linked account first, as ADR-0024 (point 4) describes.
 - **Coach.** `CoachViewModel.Access.signedOut` shows the preview, or a sign-in prompt when this phone already owns Premium.
 - **Landing places.** Sign Out, Delete Account and Delete My Data all end on the first onboarding screen.
+
+## iPad layout (2026-12-03)
+
+- Every main screen takes its side margin from `screenColumn()` (`DesignSystem/AdaptiveLayout.swift`): the 20 pt margin on a phone, a centered column at most `Theme.Spacing.readableWidth` wide on an iPad.
+  Full-screen moments (onboarding, the sign-in offer, the Coach preview, the finish screen) also center vertically at a regular width.
+- `SessionLayout` sizes the session: the phone's layout below 600 pt of width, one large centered column when taller than wide, and the Trainer beside the timer when wider than tall.
+- `clearsWindowControls()` (inside `statusBarBacking()`, and on the session, onboarding and Welcome) keeps screens with no navigation bar clear of iPadOS 26's window buttons.
+- The consistency chart's headroom sits outside the chart; padding the plot had moved the line but not its grid.
+- On an iPad the paywall and sign-in sheets are `surface1` with an outline, and the paywall is taller.
+  At the accessibility text sizes the paywall lists its plans first, on iPhone too.
+- `DeviceWording` supplies "phone", "iPhone" or "iPad" to every sentence that names the device.

@@ -48,7 +48,7 @@ struct AccountSignInPanel: View {
 
             #if DEBUG
             if !viewModel.isConfigured {
-                Text("Development build: sign-in is simulated and nothing leaves this phone. On the email code screen, use \(StubAccountAuthService.acceptedCode).")
+                Text("Development build: sign-in is simulated and nothing leaves this \(DeviceWording.current.phone). On the email code screen, use \(StubAccountAuthService.acceptedCode).")
                     .font(Theme.Typography.footnote)
                     .foregroundStyle(Theme.Colors.text2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -204,7 +204,7 @@ struct AccountSignInPanel: View {
             primaryButton("Combine", working: viewModel.activity == .finishing, enabled: true) {
                 Task { await viewModel.confirmCombine() }
             }
-            .accessibilityHint("Saves this phone's sessions to the account and uses the account's plan")
+            .accessibilityHint("Saves this \(DeviceWording.current.phone)'s sessions to the account and uses the account's plan")
             textButton("Use a different account") { Task { await viewModel.useDifferentAccount() } }
             textButton("Not now") { Task { await viewModel.declineCombine() } }
         }
@@ -216,8 +216,8 @@ struct AccountSignInPanel: View {
     static func accountHasPlanText(_ identity: AccountIdentity) -> [String] {
         [
             "\(signedInText(identity)).",
-            "If you combine, every session, activity and workout is kept, from this phone and from your account. Injury areas from both are kept too.",
-            "The plan and settings on this phone are replaced by your account's: your name, body details, fitness level, goal, focus areas, session length, Trainer and photo.",
+            "If you combine, every session, activity and workout is kept, from this \(DeviceWording.current.phone) and from your account. Injury areas from both are kept too.",
+            "The plan and settings on this \(DeviceWording.current.phone) are replaced by your account's: your name, body details, fitness level, goal, focus areas, session length, Trainer and photo.",
         ]
     }
 
@@ -248,7 +248,7 @@ struct AccountSignInPanel: View {
                         } else {
                             ScaledIcon(icon: .trash, size: 20, relativeTo: .body)
                         }
-                        Text("Erase this phone's Rep Today data")
+                        Text("Erase this \(DeviceWording.current.phone)'s Rep Today data")
                             .font(Theme.Typography.body.weight(.semibold))
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
@@ -264,18 +264,18 @@ struct AccountSignInPanel: View {
         }
     }
 
-    static let anotherAccountTitle = "This phone saves to another account"
+    static let anotherAccountTitle = "This \(DeviceWording.current.phone) saves to another account"
 
     static func anotherAccountText(_ attempted: AccountIdentity, canErase: Bool) -> String {
         let who = attempted.email.map { "You signed in as \($0)." } ?? "You signed in to a different account."
-        let keep = "Rep Today keeps each account's plan and sessions to that account, so this phone stays with the one it already saves to."
+        let keep = "Rep Today keeps each account's plan and sessions to that account, so this \(DeviceWording.current.phone) stays with the one it already saves to."
         return canErase
-            ? "\(who) \(keep) Sign in to that account, or erase this phone's Rep Today data to start again with another one."
+            ? "\(who) \(keep) Sign in to that account, or erase this \(DeviceWording.current.phone)'s Rep Today data to start again with another one."
             : "\(who) \(keep) Sign in to that account to carry on."
     }
 
-    static let eraseConfirmationTitle = "Erase this phone's Rep Today data?"
-    static let eraseConfirmationMessage = "Your plan, sessions and activities are erased from this phone, including changes not yet saved to your account. Your account is not deleted. You'll set Rep Today up again and choose an account at the end."
+    static let eraseConfirmationTitle = "Erase this \(DeviceWording.current.phone)'s Rep Today data?"
+    static let eraseConfirmationMessage = "Your plan, sessions and activities are erased from this \(DeviceWording.current.phone), including changes not yet saved to your account. Your account is not deleted. You'll set Rep Today up again and choose an account at the end."
 
     static func signedInText(_ identity: AccountIdentity) -> String {
         if let email = identity.email, !email.isEmpty {

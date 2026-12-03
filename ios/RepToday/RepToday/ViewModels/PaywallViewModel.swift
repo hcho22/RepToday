@@ -197,7 +197,7 @@ final class PaywallViewModel {
         await purchase(plan)
     }
 
-    static let accountAlreadyPremiumMessage = "This account already has Premium, so the coach is available. To use the Premium progress features on this phone, use Restore Purchases with the Apple ID that bought it."
+    static let accountAlreadyPremiumMessage = "This account already has Premium, so the coach is available. To use the Premium progress features on this \(DeviceWording.current.phone), use Restore Purchases with the Apple ID that bought it."
 
     /// Restore an existing purchase (App Store sync). Grants premium if the account owns it, else a
     /// gentle "nothing to restore" message.

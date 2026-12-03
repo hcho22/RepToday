@@ -87,7 +87,7 @@ struct FocusAreasView: View {
                 }
                 GroupFooter(FocusAreasCopy.intro)
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.bottom, Theme.Spacing.mlg)
         }
         // Pinned like Today's Start bar, with what the last save did right above it, so the confirmation
@@ -112,7 +112,7 @@ struct FocusAreasView: View {
                 .accentFilledButtonStyle()
                 .disabled(!viewModel.hasChanges || viewModel.isSaving)
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.vertical, Theme.Spacing.smd)
             .background(Theme.Colors.background)
         }

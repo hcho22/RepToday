@@ -25,6 +25,14 @@ struct OverlayCard<Content: View>: View {
     }
 }
 
+/// A sheet taller than the system's form sheet, which the system still fits to a smaller screen.
+@available(iOS 18, *)
+private struct TallSheetSizing: PresentationSizing {
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        ProposedViewSize(width: 620, height: 820)
+    }
+}
+
 /// The 40 x 5 grabber at the top of a sheet.
 struct SheetGrabber: View {
     var body: some View {
@@ -40,6 +48,36 @@ extension View {
     func sheetSurface() -> some View {
         presentationBackground(Theme.Colors.surface1)
             .presentationCornerRadius(Theme.Spacing.sheetCornerRadius)
+    }
+
+    /// Gives an iPad sheet a taller shape, so more of it shows before scrolling. Nothing changes on an
+    /// iPhone, or before iPadOS 18.
+    @ViewBuilder
+    func tallSheetOnPad() -> some View {
+        if #available(iOS 18, *), DeviceWording.current.isPad {
+            presentationSizing(TallSheetSizing())
+        } else {
+            self
+        }
+    }
+
+    /// The surface of a sheet that fills an iPhone's screen: black there. On an iPad the sheet floats over
+    /// a dark screen, so it takes `surface1`, the sheet radius and a `surface3` outline that shows its edge.
+    @ViewBuilder
+    func floatingSheetSurface() -> some View {
+        if DeviceWording.current.isPad {
+            background(Theme.Colors.surface1.ignoresSafeArea())
+                .sheetSurface()
+                .overlay {
+                    RoundedRectangle(cornerRadius: Theme.Spacing.sheetCornerRadius)
+                        .strokeBorder(Theme.Colors.surface3, lineWidth: 1)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+        } else {
+            background(Theme.Colors.background.ignoresSafeArea())
+        }
     }
 
     /// A dialog's surface: `surface2`, radius 28.
