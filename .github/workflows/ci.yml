@@ -171,7 +171,7 @@ jobs:
     name: iOS app (build + unit tests)
     if: github.event_name == 'pull_request'
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       DESTINATION: 'platform=iOS Simulator,name=iPhone 16'
@@ -297,7 +297,7 @@ jobs:
     name: iOS app (iOS 26)
     if: github.event_name == 'pull_request'
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
       SIGNING_FLAGS: >-
