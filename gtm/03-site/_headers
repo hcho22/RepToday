@@ -29,7 +29,7 @@
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
-# The one stylesheet all three pages read: revalidate, so a page and its styles never disagree after a redeploy.
+# The one stylesheet all four pages read: revalidate, so a page and its styles never disagree after a redeploy.
 /*.css
   Cache-Control: public, max-age=0, must-revalidate
 
