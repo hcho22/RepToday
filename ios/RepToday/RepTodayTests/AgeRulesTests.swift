@@ -303,6 +303,26 @@ final class AgeRulesTests: XCTestCase {
         XCTAssertTrue(vm.isAgeFixed)
     }
 
+    func testAnAgeEnteredBeforeSigningInFromTheWelcomeStepCannotBeChangedAfterwards() async throws {
+        let vm = onboarding()
+        while vm.step != .basics { vm.advance() }
+        vm.displayName = "Riley"
+        vm.age = 20
+        XCTAssertFalse(vm.isAgeFixed)
+        while vm.step != .welcome { vm.goBack() }
+        vm.goToSignIn()
+        var completion: OnboardingViewModel.Completion?
+        let signIn = AccountSignInViewModel(auth: SpyAuth(), ageGate: vm.ageGate, context: .onboarding) {
+            completion = try await vm.completeSignIn(as: $0)
+        }
+        await signIn.load()
+        await signIn.signInWithApple()
+        XCTAssertEqual(completion, .needsAnswers)
+        XCTAssertEqual(vm.step, .basics)
+        XCTAssertEqual(vm.age, 20)
+        XCTAssertTrue(vm.isAgeFixed)
+    }
+
     func testClosingTheAppDoesNotForgetAnAnswerUnder16() {
         let vm = onboarding(refused: 14)
         XCTAssertEqual(vm.age, 14)

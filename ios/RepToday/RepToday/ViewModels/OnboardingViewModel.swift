@@ -407,6 +407,7 @@ final class OnboardingViewModel {
         if isSigningInFromWelcome {
             isSigningInFromWelcome = false
             signedInIdentity = identity
+            fixAge()
             step = .basics
             return .needsAnswers
         }
