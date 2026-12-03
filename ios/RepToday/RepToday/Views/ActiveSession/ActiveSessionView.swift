@@ -398,7 +398,7 @@ struct ActiveSessionView: View {
     /// one column gap below, the workout timer - with Done and the quiet actions pinned below. A roomy
     /// phone leaves its spare height under the timer, above the pinned actions. On a short screen or at
     /// large text the column scrolls beneath the pinned actions, the stage first shrinking to fit; the
-    /// timer is never drawn under the art or the controls.
+    /// timer is never drawn under the art or the controls. A bigger screen arranges the same parts per `SessionLayout`.
     private var player: some View {
         VStack(spacing: 0) {
             SessionTopBar(

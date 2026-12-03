@@ -39,10 +39,10 @@ struct ExerciseDemoView: View {
 
     @Environment(\.dayTone) private var tone
 
-    /// The tallest the exercise card grows in the player on a phone (`SessionLayout.maxStageHeight`): two square poses side by side across the
-    /// widest phone's column, under their label band. One value for every state, so moving between them
-    /// shifts nothing below the card wherever the column fits; a narrower column or a short screen fits
-    /// it down.
+    /// The tallest the exercise card grows in the player on a phone (`SessionLayout.maxStageHeight`):
+    /// two square poses side by side across the widest phone's column, under their label band. One value
+    /// for every state, so moving between them shifts nothing below the card wherever the column fits; a
+    /// narrower column or a short screen fits it down.
     static let height: CGFloat = 220
 
     /// The smallest a card shrinks to on a short screen, in the player and the rest preview alike.
