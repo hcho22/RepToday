@@ -2173,5 +2173,5 @@ ADR-0024 owns the decision, and `CONTEXT.md` ("Account") the vocabulary.
 - `clearsWindowControls()` (inside `statusBarBacking()`, and on the session, onboarding and Welcome) keeps screens with no navigation bar clear of iPadOS 26's window buttons.
 - The consistency chart's headroom sits outside the chart; padding the plot had moved the line but not its grid.
 - On an iPad the paywall and sign-in sheets are `surface1` with an outline, and the paywall is taller.
-  At the accessibility text sizes the paywall lists its plans first, on iPhone too.
+  At the accessibility text sizes the iPad paywall lists its plans first; the iPhone keeps its order.
 - `DeviceWording` supplies "phone", "iPhone" or "iPad" to every sentence that names the device.

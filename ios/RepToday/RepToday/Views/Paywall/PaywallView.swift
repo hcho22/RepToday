@@ -107,7 +107,7 @@ struct PaywallView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                     topRow
-                    if dynamicTypeSize.isAccessibilitySize {
+                    if DeviceWording.current.isPad && dynamicTypeSize.isAccessibilitySize {
                         // The largest text would push every price below the fold, so the plans come first.
                         title
                         plansSection
