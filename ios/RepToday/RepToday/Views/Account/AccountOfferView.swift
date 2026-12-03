@@ -8,7 +8,6 @@ import SwiftUI
 /// Signing in links the device (`AccountLinker`); the upload then runs whenever the phone is online.
 struct AccountOfferView: View {
     @State private var signIn: AccountSignInViewModel
-    @State private var isSkipping = false
     private let onSkip: @MainActor () -> Void
 
     init(
@@ -65,8 +64,8 @@ struct AccountOfferView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
 
-                AccountSkipButton(isWorking: isSkipping) { skip() }
-                    .disabled(signIn.isWorking || isSkipping)
+                AccountSkipButton(isWorking: signIn.activity == .leaving) { skip() }
+                    .disabled(signIn.isWorking)
                     .padding(.horizontal, Theme.Spacing.screenMargin)
                     .padding(.top, 10)
                     .padding(.bottom, Theme.Spacing.sm)
@@ -76,11 +75,8 @@ struct AccountOfferView: View {
     }
 
     private func skip() {
-        isSkipping = true
         Task {
-            await signIn.abandon()
-            isSkipping = false
-            onSkip()
+            await signIn.abandon { onSkip() }
         }
     }
 }

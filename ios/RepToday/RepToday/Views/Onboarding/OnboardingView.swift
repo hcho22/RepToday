@@ -198,16 +198,17 @@ struct OnboardingView: View {
     }
 
     private var skipButton: some View {
-        AccountSkipButton(isWorking: viewModel.isFinishing && !signIn.isWorking, action: skip)
+        AccountSkipButton(isWorking: signIn.activity == .leaving, action: skip)
             .disabled(isBusy)
     }
 
     private func skip() {
         Task {
             // A session the user signed in to without going on does not stay behind.
-            await signIn.abandon()
-            guard await viewModel.skipSignIn() else { return }
-            onSkip()
+            await signIn.abandon {
+                guard await viewModel.skipSignIn() else { return }
+                onSkip()
+            }
         }
     }
 

@@ -103,6 +103,7 @@ actor MockPremiumEntitlementService: PremiumEntitlementServiceProtocol {
     private let token = UUID()
     private var linkResult: ServerPremiumStatus?
     private var linkError: PremiumEntitlementError?
+    private var statusError: PremiumEntitlementError?
     private var holdsStatus = false
     private var heldStatus: [CheckedContinuation<Void, Never>] = []
 
@@ -118,6 +119,11 @@ actor MockPremiumEntitlementService: PremiumEntitlementServiceProtocol {
     func setLinkOutcome(_ result: ServerPremiumStatus?, error: PremiumEntitlementError? = nil) {
         linkResult = result
         linkError = error
+    }
+
+    /// Makes every `status()` fail with `error`.
+    func failStatus(with error: PremiumEntitlementError) {
+        statusError = error
     }
 
     /// Makes every `status()` wait until `releaseStatus()`, so a test can look at a re-check in flight.
@@ -138,6 +144,7 @@ actor MockPremiumEntitlementService: PremiumEntitlementServiceProtocol {
         if holdsStatus {
             await withCheckedContinuation { heldStatus.append($0) }
         }
+        if let statusError { throw statusError }
         return current
     }
 

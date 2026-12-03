@@ -181,13 +181,23 @@ final class PaywallViewModel {
     }
 
     /// The sign-in sheet closed: buy the waiting plan when the user signed in, or leave the paywall just
-    /// as it was when they did not.
+    /// as it was when they did not. An account that already has Premium is told so first, and tapping a
+    /// plan again buys; if that cannot be checked the purchase goes on to Apple's confirmation.
     func signInEnded() async {
         guard let plan = planAwaitingSignIn else { return }
         planAwaitingSignIn = nil
-        guard isAccountLinked() else { return }
+        guard isAccountLinked(), !isBusy else { return }
+        purchasingPlanID = plan.id
+        let status = try? await entitlements?.status()
+        purchasingPlanID = nil
+        if status?.premium == true {
+            message = Self.accountAlreadyPremiumMessage
+            return
+        }
         await purchase(plan)
     }
+
+    static let accountAlreadyPremiumMessage = "This account already has Premium, so the coach is available. To use the Premium progress features on this phone, use Restore Purchases with the Apple ID that bought it."
 
     /// Restore an existing purchase (App Store sync). Grants premium if the account owns it, else a
     /// gentle "nothing to restore" message.

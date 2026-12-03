@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Signing in later, from the places that need an account (ADR-0024): saving to one (Profile and
 /// Settings), buying Premium, and the Coach. A dismissible sheet - Close, or a swipe, returns to exactly
-/// where the person was, with nothing linked and nothing sent.
+/// where the person was, with nothing linked and nothing sent. Once signed in but not linked, only Close
+/// leaves: it ends that session first, so nothing is still signing out after the sheet is gone.
 struct AccountSignInSheet: View {
     /// Why sign-in is asked for, which is all that changes between the places that show it.
     enum Reason: String, Identifiable {
@@ -51,8 +52,12 @@ struct AccountSignInSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.mlg) {
                 HStack {
-                    Button { dismiss() } label: {
-                        IconView(icon: .close, size: 22)
+                    Button { close() } label: {
+                        if signIn?.activity == .leaving {
+                            ProgressView().tint(Theme.Colors.text1)
+                        } else {
+                            IconView(icon: .close, size: 22)
+                        }
                     }
                     .circleIconButtonStyle()
                     .disabled(signIn?.isWorking == true)
@@ -82,12 +87,15 @@ struct AccountSignInSheet: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.Colors.background.ignoresSafeArea())
         .presentationDragIndicator(.hidden)
-        .interactiveDismissDisabled(signIn?.isWorking == true)
+        .interactiveDismissDisabled(signIn?.isWorking == true || signIn?.holdsUnlinkedSession == true)
         .onAppear(perform: prepare)
-        .onDisappear {
-            // Closed without linking: a session signed in to along the way does not stay behind.
-            guard let signIn, appState?.account == nil else { return }
-            Task { await signIn.abandon() }
+    }
+
+    private func close() {
+        // Closed without linking: a session signed in to along the way does not stay behind.
+        guard let signIn, appState?.account == nil else { return dismiss() }
+        Task {
+            await signIn.abandon { dismiss() }
         }
     }
 

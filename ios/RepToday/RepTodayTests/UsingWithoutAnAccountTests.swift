@@ -377,6 +377,35 @@ final class UsingWithoutAnAccountTests: XCTestCase {
         XCTAssertEqual(again, signOuts, "with no session there is nothing to end")
     }
 
+    func testNothingElseRunsWhileNotNowSignsOut() async {
+        let auth = HeldSignOutAuthService()
+        var combined = 0
+        let vm = AccountSignInViewModel(auth: auth, context: .existingUser, combine: { _ in combined += 1 }) { _ in
+            throw AccountLinkError.accountHasPlan
+        }
+        await vm.signInWithGoogle()
+        let notNow = Task { await vm.declineCombine() }
+        await auth.waitForSignOut()
+        XCTAssertTrue(vm.isWorking)
+        await vm.confirmCombine()
+        await vm.useDifferentAccount()
+        XCTAssertEqual(combined, 0)
+        await auth.releaseSignOut()
+        await notNow.value
+        XCTAssertFalse(vm.isWorking)
+        XCTAssertEqual(vm.phase, .choosing)
+
+        await vm.signInWithGoogle()
+        let different = Task { await vm.useDifferentAccount() }
+        await auth.waitForSignOut()
+        XCTAssertTrue(vm.isWorking)
+        await vm.confirmCombine()
+        XCTAssertEqual(combined, 0)
+        await auth.releaseSignOut()
+        await different.value
+        XCTAssertFalse(vm.isWorking)
+    }
+
     // MARK: - Buying Premium and restoring it
 
     func testBuyingAsksForSignInAndClosingItBuysNothing() async throws {
@@ -403,6 +432,49 @@ final class UsingWithoutAnAccountTests: XCTestCase {
         linked = true
         await paywall.signInEnded()
         XCTAssertTrue(paywall.didUnlockPremium)
+    }
+
+    private func paywallAfterSigningIn(
+        _ entitlements: MockPremiumEntitlementService
+    ) async throws -> (PaywallViewModel, SubscriptionPlan, MockAnalyticsService) {
+        var linked = false
+        let analytics = MockAnalyticsService()
+        let paywall = PaywallViewModel(
+            subscriptionService: MockSubscriptionService(),
+            analytics: analytics,
+            entitlements: entitlements,
+            isAccountLinked: { linked }
+        )
+        let plan = try XCTUnwrap(SubscriptionPlan.samples.first)
+        await paywall.purchase(plan)
+        linked = true
+        await paywall.signInEnded()
+        return (paywall, plan, analytics)
+    }
+
+    func testSigningInToAnAccountThatAlreadyHasPremiumSaysSoBeforeBuying() async throws {
+        let (paywall, plan, analytics) = try await paywallAfterSigningIn(MockPremiumEntitlementService(premium: true))
+        XCTAssertFalse(paywall.didUnlockPremium)
+        XCTAssertFalse(paywall.isBusy)
+        XCTAssertEqual(paywall.message, PaywallViewModel.accountAlreadyPremiumMessage)
+        let events = await analytics.recordedEvents
+        XCTAssertTrue(events.isEmpty)
+
+        await paywall.purchase(plan)
+        XCTAssertTrue(paywall.didUnlockPremium, "tapping a plan again goes ahead")
+    }
+
+    func testSigningInToAFreeAccountGoesOnToThePurchase() async throws {
+        let (paywall, _, _) = try await paywallAfterSigningIn(MockPremiumEntitlementService(premium: false))
+        XCTAssertTrue(paywall.didUnlockPremium)
+    }
+
+    func testAFailedPremiumCheckGoesOnToThePurchase() async throws {
+        let entitlements = MockPremiumEntitlementService(premium: true)
+        await entitlements.failStatus(with: .offline)
+        let (paywall, _, _) = try await paywallAfterSigningIn(entitlements)
+        XCTAssertTrue(paywall.didUnlockPremium)
+        XCTAssertNil(paywall.message)
     }
 
     func testRestoringAPurchaseAlreadyOwnedNeedsNoSignIn() async {
@@ -629,5 +701,34 @@ final class UsingWithoutAnAccountTests: XCTestCase {
             beginBackgroundWork: { _ in {} },
             onRemoteChangesApplied: {}
         )
+    }
+}
+
+/// A sign-in service whose sign-out waits until the test releases it, like one on a slow network.
+actor HeldSignOutAuthService: AccountAuthServiceProtocol {
+    nonisolated let isConfigured = true
+    private let stub = StubAccountAuthService(isConfigured: true)
+    private var held: CheckedContinuation<Void, Never>?
+
+    func waitForSignOut() async {
+        while held == nil { await Task.yield() }
+    }
+
+    func releaseSignOut() {
+        held?.resume()
+        held = nil
+    }
+
+    func currentIdentity() async -> AccountIdentity? { await stub.currentIdentity() }
+    func signInWithApple() async throws -> AccountIdentity { try await stub.signInWithApple() }
+    func signInWithGoogle() async throws -> AccountIdentity { try await stub.signInWithGoogle() }
+    func sendEmailCode(to email: String) async throws -> EmailCodeChallenge { try await stub.sendEmailCode(to: email) }
+    func verifyEmailCode(_ code: String, for challenge: EmailCodeChallenge) async throws -> AccountIdentity {
+        try await stub.verifyEmailCode(code, for: challenge)
+    }
+    func sessionToken() async throws -> String? { try await stub.sessionToken() }
+    func signOut() async {
+        await withCheckedContinuation { held = $0 }
+        await stub.signOut()
     }
 }

@@ -22,6 +22,7 @@ Apple often rejects apps that require an account for features that work on the d
 3. Signing in later is offered on Profile > Account, in Settings, on the paywall when a plan is tapped, and on the Coach tab.
    Closing it returns to the same screen with nothing changed.
 4. Buying Premium asks for sign-in first.
+   If the account just signed in to already has Premium, the paywall says so instead of buying; tapping a plan again goes ahead.
    Restoring a purchase, or already owning one, never does: StoreKit still unlocks Premium on the phone by itself, and the purchase reaches the account when its owner signs in and opens the Coach.
 5. The first link of a phone that already has a plan goes through `AccountLinker`:
    - An account that holds nothing gets the phone's history, uploaded once through the outbox.

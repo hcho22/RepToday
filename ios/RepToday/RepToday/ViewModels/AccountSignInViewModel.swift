@@ -36,7 +36,7 @@ final class AccountSignInViewModel {
 
     /// What the panel says while it works.
     enum Activity: Equatable {
-        case apple, google, sendingCode, verifyingCode, finishing, erasing
+        case apple, google, sendingCode, verifyingCode, finishing, erasing, signingOut, leaving
     }
 
     private(set) var phase: Phase = .choosing
@@ -92,6 +92,14 @@ final class AccountSignInViewModel {
 
     var isWorking: Bool { activity != nil }
 
+    /// Whether the user is signed in to an account this screen has not linked.
+    var holdsUnlinkedSession: Bool {
+        switch phase {
+        case .signedIn, .accountHasPlan: return true
+        case .choosing, .email, .code, .belongsToAnotherAccount: return false
+        }
+    }
+
     /// Whether the screen around the panel shows its own heading. Not while typing the email or the code,
     /// where on a small phone it would push the button under the keyboard, and not over the question
     /// about combining, which stands alone.
@@ -113,7 +121,8 @@ final class AccountSignInViewModel {
 
     /// Offers back a session already on the device.
     func load() async {
-        guard phase == .choosing, let identity = await auth.currentIdentity() else { return }
+        guard phase == .choosing, let identity = await auth.currentIdentity(),
+              phase == .choosing, !isWorking else { return }
         phase = .signedIn(identity)
     }
 
@@ -189,18 +198,24 @@ final class AccountSignInViewModel {
     /// Signs out of the session on the device and starts over.
     func useDifferentAccount() async {
         guard !isWorking else { return }
+        activity = .signingOut
+        defer { activity = nil }
         await auth.signOut()
         message = nil
         phase = .choosing
     }
 
     /// Ends a session the user signed in to but did not go on with, when they skip or close the screen.
-    /// Nothing of it was linked, so nothing has reached the account.
-    func abandon() async {
+    /// Nothing of it was linked, so nothing has reached the account. `leave` runs once the session has
+    /// ended, and the panel stays busy until it returns, so no sign-in can overlap it.
+    func abandon(then leave: @MainActor () async -> Void = {}) async {
         guard !isWorking else { return }
+        activity = .leaving
+        defer { activity = nil }
         await auth.endUnlinkedSession()
         message = nil
         phase = .choosing
+        await leave()
     }
 
     // MARK: - An account that already has a plan
@@ -221,6 +236,8 @@ final class AccountSignInViewModel {
     /// "Not now": the session ends and nothing changes on the phone or the account.
     func declineCombine() async {
         guard case .accountHasPlan = phase, !isWorking else { return }
+        activity = .signingOut
+        defer { activity = nil }
         await auth.signOut()
         message = nil
         phase = .choosing

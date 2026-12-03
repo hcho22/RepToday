@@ -731,6 +731,47 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(completed.count, 1)
     }
 
+    @MainActor
+    func testNoSignInCanFinishWhileASkipIsSigningOut() async throws {
+        let users = MockUserService(user: nil)
+        let restorer = StubAccountRestorer(result: .failure(SyncRemoteError.unreachable))
+        let vm = viewModelAtSaveYourPlan(users: users, restorer: restorer)
+        let auth = HeldSignOutAuthService()
+        let signIn = AccountSignInViewModel(auth: auth, context: .onboarding) { identity in
+            _ = try await vm.completeSignIn(as: identity)
+        }
+        await signIn.signInWithGoogle()
+        XCTAssertTrue(signIn.holdsUnlinkedSession)
+        var restores = await restorer.calls
+        XCTAssertEqual(restores, 1)
+
+        var skipped = false
+        let skip = Task {
+            await signIn.abandon {
+                XCTAssertTrue(signIn.isWorking, "busy until the plan is saved")
+                skipped = await vm.skipSignIn()
+            }
+        }
+        await auth.waitForSignOut()
+        XCTAssertTrue(signIn.isWorking)
+        await signIn.retryFinishing()
+        restores = await restorer.calls
+        XCTAssertEqual(restores, 1, "Continue does nothing while the skip signs out")
+        var ranAgain = false
+        await signIn.abandon { ranAgain = true }
+        XCTAssertFalse(ranAgain, "a second skip does nothing")
+
+        await auth.releaseSignOut()
+        await skip.value
+        XCTAssertTrue(skipped)
+        XCTAssertFalse(signIn.isWorking)
+        let user = try await users.currentUser()
+        XCTAssertEqual(user?.id, "skipping-user")
+        await signIn.retryFinishing()
+        restores = await restorer.calls
+        XCTAssertEqual(restores, 1)
+    }
+
     func testSkipIsNotOfferedBeforeTheQuestionsAreAnswered() async {
         let vm = OnboardingViewModel(userService: MockUserService(user: nil), sessionPolicyService: MockSessionPolicyService())
         XCTAssertFalse(vm.offersSkip)
