@@ -110,8 +110,9 @@ export const send = action({
     }
     const group = ageGroup(turn.age);
     if (group !== "adult") {
-      // Only an app from before ADR-0025 can send this. A crisis message still gets its caring redirect
-      // at every age (ADR-0019); nothing about a minor is stored and the model is never called.
+      // An app from before ADR-0025 sends this, and so does an adult whose profile has not arrived yet. A
+      // crisis message still gets its caring redirect at every age (ADR-0019); nothing is stored and the
+      // model is never called.
       const support = turn.premium ? supportTopic(message, group) : null;
       if (support === null) {
         throw accountError("age_restricted", "The Coach is for people 18 and over.");
