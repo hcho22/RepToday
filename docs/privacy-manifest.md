@@ -66,6 +66,9 @@ Two readings above are deliberately on the cautious side, and the captain decide
 - The per-install id is declared as a Device ID.
   It is app-scoped and random rather than a device identifier, but it does let the server group one install's events, so declaring it is the safer answer.
 
+Deleting an account with Apple linked adds no collected type (ADR-0025).
+Apple's one-time code goes from the phone to Rep Today's server and back to Apple, together with a check against the Apple user id Clerk already holds; it serves that one request and none of it is kept.
+
 The usage endpoint and the account backend see the caller's IP address, as any server does; Rep Today's rate limiter keeps it for a few minutes to throttle abuse and derives no location from it.
 Clerk does derive one for its own sign-in records, which is why Coarse Location appears below.
 

@@ -62,14 +62,16 @@ final class AppState {
         }
     }
 
-    /// One-shot, **never-persisted** UI flag set by the account-deletion flow (US-AD05) when the
-    /// deleted account used Sign in with Apple, so `RootView` can surface the "also stop using your
-    /// Apple ID in Settings" guidance *after* the teardown has routed back to onboarding - a point
-    /// where the Settings screen that triggered it has already been torn down, so the alert has to be
-    /// hosted somewhere that survives the transition. Deliberately not written to `UserDefaults` (no
-    /// `didSet`): it is transient guidance, reset to `false` the moment it is dismissed, and it starts
-    /// `false` on every launch. It gates emission of nothing and cohorts nothing.
-    var showAppleSignOutGuidance: Bool = false
+    /// Set by account deletion (US-AD05, ADR-0025) when Apple was used and the server did not confirm that
+    /// Rep Today's Apple access is ended, so `RootView` shows Apple's manual steps over the onboarding
+    /// screen the deletion routed to. Persisted until answered: closing the app while they show must not
+    /// lose them, because nothing else says how to finish. It holds no identity, gates emission of nothing
+    /// and cohorts nothing.
+    var showAppleSignOutGuidance: Bool {
+        didSet {
+            userDefaults.set(showAppleSignOutGuidance, forKey: Keys.showAppleSignOutGuidance)
+        }
+    }
 
     /// One-shot, never-persisted UI flag set by account deletion (US-AU05) when the account's data is
     /// deleted but Clerk has not yet confirmed its sign-in is removed: the server finishes that on its
@@ -669,6 +671,7 @@ final class AppState {
             )
         }
         hasSkippedAccountSignIn = userDefaults.bool(forKey: Keys.hasSkippedAccountSignIn)
+        showAppleSignOutGuidance = userDefaults.bool(forKey: Keys.showAppleSignOutGuidance)
         // An install onboarded with no account starts its one-time move here; `didSet` does not fire
         // during `init`, so a newly resolved stage is written through.
         let stage = LegacyAccountMigrationStage.resolved(in: userDefaults)
@@ -781,6 +784,7 @@ final class AppState {
         static let accountEmail = "AppState.accountEmail"
         static let accountMethod = "AppState.accountMethod"
         static let hasSkippedAccountSignIn = "AppState.hasSkippedAccountSignIn"
+        static let showAppleSignOutGuidance = "AppState.showAppleSignOutGuidance"
         static let linkedAccountBeingDeleted = "AppState.linkedAccountBeingDeleted"
     }
 }

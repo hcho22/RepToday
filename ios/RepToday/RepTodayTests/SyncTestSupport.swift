@@ -28,6 +28,8 @@ actor FakeAccountServer: SyncRemote {
     private var failPushes: [Int: SyncRemoteError] = [:]
     private var failPulls: [Int: SyncRemoteError] = [:]
     private var deleteError: SyncRemoteError?
+    /// The Apple code each deletion request carried.
+    private(set) var deletionCodes: [String?] = []
     private var deletionOutcome: RemoteAccountDeletion = .complete
     private var losesDeletionResponse = false
     /// When set, every call fails with this, as if the device were offline.
@@ -142,8 +144,9 @@ actor FakeAccountServer: SyncRemote {
         return SyncPullPage(records: records, cursor: page.last?.1.serverSeq ?? since, hasMore: after.count > limit)
     }
 
-    func deleteAccount() async throws -> RemoteAccountDeletion {
+    func deleteAccount(appleAuthorizationCode: String?) async throws -> RemoteAccountDeletion {
         deleteCalls += 1
+        deletionCodes.append(appleAuthorizationCode)
         if let offlineError { throw offlineError }
         if let deleteError { throw deleteError }
         rows = [:]
@@ -160,6 +163,19 @@ actor FakeAccountServer: SyncRemote {
         case .workoutLog, .outsideActivity, .customWorkout:
             return "\(type.rawValue):\(recordId)"
         }
+    }
+}
+
+/// The deletions most tests are not about Apple for.
+extension AccountDeletionServiceProtocol {
+    func deleteAccount(appState: AppState) async throws {
+        try await deleteAccount(appState: appState, appleAccess: .none)
+    }
+}
+
+extension SyncRemote {
+    func deleteAccount() async throws -> RemoteAccountDeletion {
+        try await deleteAccount(appleAuthorizationCode: nil)
     }
 }
 

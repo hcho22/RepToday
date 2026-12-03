@@ -3,10 +3,10 @@ import UIKit
 import XCTest
 @testable import RepToday
 
-/// Tests for `AccountDeletionViewModel` (US-AD04 confirmation + re-entrancy, US-AD05 Apple-credential
-/// guidance decision). The teardown is stubbed so these assert only the presentation logic: what the
-/// confirmation names, that a confirm runs the teardown at most once, and that the post-deletion
-/// Apple-ID guidance is armed only in the genuine Sign in with Apple case.
+/// Tests for `AccountDeletionViewModel` (US-AD04 confirmation + re-entrancy; US-AD05 and ADR-0025, what
+/// Apple has to do with the account). The teardown is stubbed so these assert only the presentation logic:
+/// what the confirmation names, what the teardown is told about Apple, and that a confirm runs it at most
+/// once. Asking Apple and the manual steps are `AccountDeletionAccountTests`'.
 @MainActor
 final class AccountDeletionViewModelTests: XCTestCase {
 
@@ -38,6 +38,7 @@ final class AccountDeletionViewModelTests: XCTestCase {
     /// inspect SettingsView source or invoke the teardown.
     func testLocalConfirmationWarnsBeforeDestructiveAction() async throws {
         try await assertConfirmationSurface(
+            method: .email,
             auth: MockAuthService(userIdentifier: nil),
             credentialStatus: .authorized,
             expectedMessage: SettingsView.confirmMessageLocal,
@@ -46,68 +47,87 @@ final class AccountDeletionViewModelTests: XCTestCase {
         )
     }
 
-    /// The Apple-linked confirmation preserves its narrower Sign in with Apple disclosure and adds
-    /// the same billing warning before the destructive action.
+    /// The Apple-linked confirmation says Apple asks next and that cancelling there does not stop the
+    /// deletion, and adds the same billing warning before the destructive action.
     func testAppleLinkedConfirmationWarnsBeforeDestructiveAction() async throws {
         try await assertConfirmationSurface(
-            auth: MockAuthService(userIdentifier: "apple-user-123"),
-            credentialStatus: .authorized,
+            method: .apple,
+            auth: MockAuthService(userIdentifier: nil),
+            credentialStatus: .notFound,
             expectedMessage: SettingsView.confirmMessageApple,
             excludesAppleLink: false,
             evidenceName: "02-apple-linked-confirmation.png"
         )
     }
 
-    // MARK: - US-AD05: guidance shows only in the Apple-credential case
+    // MARK: - What Apple has to do with the account (US-AD05, ADR-0025)
 
-    func testTappingResolvesAppleCaseAndPresentsConfirmation() async {
-        let model = makeModel(
-            auth: MockAuthService(userIdentifier: "apple-user-123"),
-            credentialStatus: .authorized
-        )
+    /// Apple linked to the account, whichever method was used last: it is asked.
+    func testAppleLinkedToTheAccountIsAsked() async throws {
+        for (method, linked) in [(AccountSignInMethod.apple, false), (.google, true), (.email, true)] {
+            let spy = SpyAccountDeletionService()
+            let model = try await tappedModel(service: spy, method: method, appleLinked: linked)
+            XCTAssertEqual(model.appleAccess, .linkedToAccount, "\(method)")
+            XCTAssertTrue(model.isConfirmationPresented)
+            await model.confirmDeletion()
+            XCTAssertEqual(spy.appleAccess, [.linkedToAccount])
+        }
+    }
+
+    func testGoogleAndEmailAccountsWithoutAppleAreNotAsked() async throws {
+        for method in [AccountSignInMethod.google, .email] {
+            let spy = SpyAccountDeletionService()
+            let model = try await tappedModel(service: spy, method: method)
+            XCTAssertEqual(model.appleAccess, .none)
+            await model.confirmDeletion()
+            XCTAssertEqual(spy.appleAccess, [.none])
+        }
+    }
+
+    /// A build that cannot ask, or an account another device is already deleting, goes to the manual steps
+    /// and never promises that Apple will ask.
+    func testAppleThatCannotBeAskedFallsToTheManualSteps() async throws {
+        let cannot = SpyAccountDeletionService()
+        cannot.canEndAppleAccess = false
+        let noBackend = try await tappedModel(service: cannot, method: .apple)
+        XCTAssertEqual(noBackend.appleAccess, .manualSteps)
+
+        let beingDeleted = makeAppState()
+        beingDeleted.markLinkedAccountBeingDeleted()
+        let model = try await tappedModel(service: SpyAccountDeletionService(), appState: beingDeleted, method: .apple)
+        XCTAssertEqual(model.appleAccess, .manualSteps)
+    }
+
+    /// An Apple identifier kept from before accounts belongs to no account the server can check.
+    func testAnIdentifierFromBeforeAccountsGetsTheManualSteps() async throws {
+        let model = makeModel(auth: MockAuthService(userIdentifier: "apple-user-123"), credentialStatus: .authorized)
         await model.deleteAccountTapped()
-        XCTAssertTrue(model.usedAppleCredential, "a stored, authorized Apple credential must read as used")
+        XCTAssertEqual(model.appleAccess, .manualSteps)
         XCTAssertTrue(model.isConfirmationPresented, "the confirmation was not presented")
     }
 
-    func testConfirmingAnAppleAccountArmsTheGuidance() async {
-        let appState = makeAppState()
+    func testLocalUUIDAccountHasNothingToDoWithApple() async {
         let model = makeModel(
-            appState: appState,
-            auth: MockAuthService(userIdentifier: "apple-user-123"),
-            credentialStatus: .authorized
-        )
-        await model.deleteAccountTapped()
-        await model.confirmDeletion()
-        XCTAssertTrue(appState.showAppleSignOutGuidance, "the Apple-ID guidance was not armed for an Apple account")
-    }
-
-    func testLocalUUIDAccountNeitherReadsAsAppleNorArmsGuidance() async {
-        let appState = makeAppState()
-        let model = makeModel(
-            appState: appState,
             auth: MockAuthService(userIdentifier: nil), // never signed in with Apple
             credentialStatus: .authorized // irrelevant: no stored identifier to query
         )
         await model.deleteAccountTapped()
-        XCTAssertFalse(model.usedAppleCredential, "a local-UUID account must not read as an Apple account")
-        await model.confirmDeletion()
-        XCTAssertFalse(appState.showAppleSignOutGuidance, "the local-UUID case must not surface Apple guidance")
+        XCTAssertEqual(model.appleAccess, .none)
     }
 
     /// A stored identifier Apple no longer recognizes (`.notFound`) is treated as "no Apple credential
-    /// in play", so no guidance - the guidance is for genuinely still-linked accounts.
-    func testStoredIdentifierAppleReportsNotFoundShowsNoGuidance() async {
-        let appState = makeAppState()
-        let model = makeModel(
-            appState: appState,
-            auth: MockAuthService(userIdentifier: "stale-apple-id"),
-            credentialStatus: .notFound
-        )
+    /// in play", so no steps - they are for genuinely still-linked accounts.
+    func testStoredIdentifierAppleReportsNotFoundHasNothingToDoWithApple() async {
+        let model = makeModel(auth: MockAuthService(userIdentifier: "stale-apple-id"), credentialStatus: .notFound)
         await model.deleteAccountTapped()
-        XCTAssertFalse(model.usedAppleCredential)
-        await model.confirmDeletion()
-        XCTAssertFalse(appState.showAppleSignOutGuidance)
+        XCTAssertEqual(model.appleAccess, .none)
+    }
+
+    /// Nothing is asked of Apple, or deleted, before the person confirms.
+    func testTappingTheRowDeletesNothing() async throws {
+        let spy = SpyAccountDeletionService()
+        _ = try await tappedModel(service: spy, method: .apple)
+        XCTAssertEqual(spy.callCount, 0)
     }
 
     // MARK: - Failure surfacing: a thrown teardown must not route to onboarding and must be visible
@@ -127,26 +147,6 @@ final class AccountDeletionViewModelTests: XCTestCase {
         XCTAssertTrue(model.isFailureAlertPresented, "a thrown teardown must surface the failure alert")
         XCTAssertTrue(appState.isOnboarded, "a failed teardown must not route the user to onboarding")
         XCTAssertFalse(model.isDeleting, "the re-entrancy guard must be released so the user can retry")
-    }
-
-    /// The Apple-ID guidance must not be armed when the teardown fails - it belongs only to a completed
-    /// deletion that actually routed to onboarding.
-    func testTeardownFailureDoesNotArmAppleGuidance() async {
-        let appState = makeAppState()
-        let spy = SpyAccountDeletionService()
-        spy.errorToThrow = SpyTeardownError.boom
-        let model = makeModel(
-            service: spy,
-            appState: appState,
-            auth: MockAuthService(userIdentifier: "apple-user-123"),
-            credentialStatus: .authorized
-        )
-
-        await model.deleteAccountTapped()
-        await model.confirmDeletion()
-
-        XCTAssertTrue(model.isFailureAlertPresented)
-        XCTAssertFalse(appState.showAppleSignOutGuidance, "a failed teardown must not arm the Apple guidance")
     }
 
     // MARK: - US-AD04: re-entrancy
@@ -178,6 +178,7 @@ final class AccountDeletionViewModelTests: XCTestCase {
     }
 
     private func assertConfirmationSurface(
+        method: AccountSignInMethod,
         auth: MockAuthService,
         credentialStatus: AppleCredentialStatus,
         expectedMessage: String,
@@ -187,7 +188,7 @@ final class AccountDeletionViewModelTests: XCTestCase {
         let deletionService = SpyAccountDeletionService()
         let appState = makeAppState()
         // Deleting an account is what these words are about; with none, Settings deletes the phone's data.
-        try appState.linkAccount(AccountIdentity(userId: "user_confirm", email: nil, method: .email))
+        try appState.linkAccount(AccountIdentity(userId: "user_confirm", email: nil, method: method))
         let model = makeModel(
             service: deletionService,
             appState: appState,
@@ -214,7 +215,7 @@ final class AccountDeletionViewModelTests: XCTestCase {
             "the shipped confirmation did not plainly warn that App Store billing continues: \(spoken)"
         )
         XCTAssertEqual(
-            spoken.contains { $0.contains("which you sign in to with Apple") },
+            spoken.contains { $0.contains("Next, Apple asks you to confirm") && $0.contains("If you cancel there, your account is still deleted.") },
             !excludesAppleLink,
             "the confirmation drifted between the Apple-linked and local-only variants: \(spoken)"
         )
@@ -275,15 +276,31 @@ final class AccountDeletionViewModelTests: XCTestCase {
         return (host, window)
     }
 
+    /// A model over a linked account, with the Delete Account row tapped.
+    private func tappedModel(
+        service: SpyAccountDeletionService,
+        appState: AppState? = nil,
+        method: AccountSignInMethod,
+        appleLinked: Bool = false
+    ) async throws -> AccountDeletionViewModel {
+        let appState = appState ?? makeAppState()
+        try appState.linkAccount(AccountIdentity(userId: "user_tapped", email: nil, method: method))
+        let model = makeModel(service: service, appState: appState, accountAuth: LinkedAppleAuthService(appleLinked: appleLinked))
+        await model.deleteAccountTapped()
+        return model
+    }
+
     private func makeModel(
         service: any AccountDeletionServiceProtocol = SpyAccountDeletionService(),
         appState: AppState? = nil,
         auth: MockAuthService = MockAuthService(userIdentifier: nil),
+        accountAuth: any AccountAuthServiceProtocol = StubAccountAuthService(),
         credentialStatus: AppleCredentialStatus = .authorized
     ) -> AccountDeletionViewModel {
         AccountDeletionViewModel(
             accountDeletionService: service,
             authService: auth,
+            accountAuthService: accountAuth,
             appState: appState ?? AppState(userDefaults: defaults),
             credentialStateProvider: StubCredentialStateProvider(status: credentialStatus)
         )
@@ -297,16 +314,35 @@ private struct StubCredentialStateProvider: AppleCredentialStateProviding {
     func credentialStatus(forUserID userID: String) async -> AppleCredentialStatus { status }
 }
 
+/// A signed-in account with Apple linked beside its last-used method, or not.
+private struct LinkedAppleAuthService: AccountAuthServiceProtocol {
+    let appleLinked: Bool
+    let isConfigured = true
+    func hasAppleSignIn(forLinkedAccount account: AccountIdentity) async -> Bool { account.method == .apple || appleLinked }
+    func currentIdentity() async -> AccountIdentity? { nil }
+    func signInWithApple() async throws -> AccountIdentity { throw AccountAuthError.notConfigured }
+    func signInWithGoogle() async throws -> AccountIdentity { throw AccountAuthError.notConfigured }
+    func sendEmailCode(to email: String) async throws -> EmailCodeChallenge { throw AccountAuthError.notConfigured }
+    func verifyEmailCode(_ code: String, for challenge: EmailCodeChallenge) async throws -> AccountIdentity {
+        throw AccountAuthError.notConfigured
+    }
+    func sessionToken() async throws -> String? { nil }
+    func signOut() async {}
+}
+
 /// A teardown spy that counts calls and can block mid-teardown, so the re-entrancy guard (US-AD04)
 /// is provable: a blocked first call keeps `isDeleting` true while a second call is attempted.
 private final class SpyAccountDeletionService: AccountDeletionServiceProtocol, @unchecked Sendable {
     private(set) var callCount = 0
+    private(set) var appleAccess: [AppleAccessAtDeletion] = []
+    var canEndAppleAccess = true
     var block = false
     var errorToThrow: Error?
     private var continuation: CheckedContinuation<Void, Never>?
 
-    func deleteAccount(appState: AppState) async throws {
+    func deleteAccount(appState: AppState, appleAccess: AppleAccessAtDeletion) async throws {
         callCount += 1
+        self.appleAccess.append(appleAccess)
         if block {
             await withCheckedContinuation { continuation = $0 }
         }

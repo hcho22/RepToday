@@ -233,6 +233,21 @@ final class ConvexSyncRemoteTests: XCTestCase {
         let body = try XCTUnwrap(StubConvexProtocol.bodies.first)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         XCTAssertEqual(json["path"] as? String, "accounts:deleteAccount")
+        XCTAssertEqual((json["args"] as? [String: Any])?.count, 0, "with no Apple code the request is the one every version sends")
+    }
+
+    /// ADR-0025: the code from confirming with Apple goes with the request, and the answer says whether
+    /// Apple's access is ended. A backend that predates it says nothing, which is not a yes.
+    func testDeleteAccountSendsTheAppleCodeAndReadsWhetherAccessEnded() async throws {
+        for (answer, ended) in [("true", true), ("false", false)] {
+            StubConvexProtocol.reset()
+            StubConvexProtocol.respond(json: #"{"status":"success","value":{"deleted":true,"clerkUserDeleted":true,"appleAccessEnded":\#(answer)}}"#)
+            let outcome = try await remote().deleteAccount(appleAuthorizationCode: "apple-code")
+            XCTAssertEqual(outcome, RemoteAccountDeletion(isComplete: true, appleAccessEnded: ended))
+            let body = try XCTUnwrap(StubConvexProtocol.bodies.first)
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(json["args"] as? [String: String], ["appleAuthorizationCode": "apple-code"])
+        }
     }
 
     func testADeletionClerkHasNotConfirmedIsPending() async throws {

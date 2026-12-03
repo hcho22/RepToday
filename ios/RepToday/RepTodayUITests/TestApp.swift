@@ -99,6 +99,9 @@ final class TestApp {
     ///     on the device only.
     ///   - linkedAccount: `false` launches an onboarded app with no account, for `SkipSignInUITests`.
     ///   - offersSignIn: forgets an earlier skip for this launch, as on an install from before accounts.
+    ///   - accountMethod: how the linked account signs in (`apple`, `google`); an email account when `nil`.
+    ///   - appleDeletion: stands in for the Apple step of deleting the account (`AppleDeletionStandIn`,
+    ///     Debug builds only), which the Simulator cannot run for real.
     ///   - syncOffline: takes the account backend offline for this launch (Debug builds only), the
     ///     Simulator's stand-in for airplane mode.
     func launch(
@@ -109,6 +112,8 @@ final class TestApp {
         liveAccount: Bool = false,
         linkedAccount: Bool = true,
         offersSignIn: Bool = false,
+        accountMethod: String? = nil,
+        appleDeletion: String? = nil,
         syncOffline: Bool = false
     ) {
         // Sign-in is the on-device stub (`-RepTodayAccountStub YES`): no XCUITest talks to Clerk, and
@@ -118,6 +123,8 @@ final class TestApp {
             + (liveAccount ? [] : ["-RepTodayAccountStub", "YES"])
             + (onboarded && !liveAccount && linkedAccount ? ["-AppState.accountUserId", "uitest-account"] : [])
             + (offersSignIn ? ["-AppState.hasSkippedAccountSignIn", "NO"] : [])
+            + (accountMethod.map { ["-AppState.accountMethod", $0] } ?? [])
+            + (appleDeletion.map { ["-RepTodayAppleDeletion", $0] } ?? [])
             + (syncOffline ? ["-RepTodaySyncOffline", "YES"] : [])
             + posture.arguments
         app.launch()
@@ -193,6 +200,12 @@ final class TestApp {
     // Read-only query surfaces forwarded from the private application. None of these can launch; they
     // are how a test reaches the live element tree without ever holding the app itself.
 
+    /// One of the main tabs' buttons. iPadOS draws the tabs at the top of the screen and reports no tab bar.
+    func tab(_ name: String) -> XCUIElement {
+        app.tabBars.firstMatch.exists ? app.tabBars.buttons[name] : app.buttons[name].firstMatch
+    }
+
+    var isForeground: Bool { app.state == .runningForeground }
     var staticTexts: XCUIElementQuery { app.staticTexts }
     var buttons: XCUIElementQuery { app.buttons }
     var alerts: XCUIElementQuery { app.alerts }

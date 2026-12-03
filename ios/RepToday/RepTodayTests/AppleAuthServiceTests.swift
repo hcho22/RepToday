@@ -14,6 +14,31 @@ final class AppleAuthServiceTests: XCTestCase {
 
     // MARK: - Stubs
 
+    // MARK: - Confirming once more at account deletion (ADR-0025)
+
+    func testDeletionConfirmationReturnsApplesCode() async {
+        let confirmation = AppleIDDeletionConfirmation(
+            authorizer: StubAuthorizer(result: .success(AppleSignInResult(userIdentifier: "apple-1", authorizationCode: "the-code")))
+        )
+        let code = await confirmation.authorizationCode()
+        XCTAssertEqual(code, "the-code")
+    }
+
+    /// Closing Apple's sheet, Apple failing, and Apple returning no code all mean the same thing: no code.
+    func testDeletionConfirmationWithoutACodeIsNil() async {
+        let results: [Result<AppleSignInResult, AuthError>] = [
+            .failure(.canceled),
+            .failure(.failed("offline")),
+            .failure(.invalidCredential),
+            .success(AppleSignInResult(userIdentifier: "apple-1")),
+            .success(AppleSignInResult(userIdentifier: "apple-1", authorizationCode: "")),
+        ]
+        for result in results {
+            let code = await AppleIDDeletionConfirmation(authorizer: StubAuthorizer(result: result)).authorizationCode()
+            XCTAssertNil(code)
+        }
+    }
+
     private struct StubAuthorizer: AppleSignInAuthorizing {
         let result: Result<AppleSignInResult, AuthError>
         func authorize() async throws -> AppleSignInResult {

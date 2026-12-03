@@ -22,6 +22,7 @@ A Coach agent that remembers users and reads their workout and injury history, c
   (Since Sign Out, US-SO02: someone who already has an account can sign in from onboarding's Welcome step instead; an account with no plan then answers the questions after signing in. `CONTEXT.md`, "Account".)
 - Core Data stays the on-device store; sessions generate, play and log offline, and changes sync to Convex when online. CloudKit is removed.
 - Every Convex function checks that the caller owns the data. Account deletion removes Convex data, the Clerk user and local data.
+  (Since [ADR-0025](0025-end-apple-access-at-account-deletion.md) it also ends Rep Today's access to a linked Apple account.)
 
 ## Considered Options
 

@@ -408,6 +408,15 @@ struct ServiceContainer {
         // profile image it is copied to.
         let profilePhotoStore = FileProfilePhotoStore.live()
         let accountProfileImageService = accountAuthService as? any AccountProfileImageServiceProtocol
+        // Deleting an account with Apple linked asks Apple once more (ADR-0025).
+        #if DEBUG
+        let appleStandIn = accountAuthService is StubAccountAuthService ? AppleDeletionStandIn.active : nil
+        let deletionRemote = appleStandIn?.remote ?? syncRemote
+        let appleConfirmation = appleStandIn?.confirmation ?? AppleIDDeletionConfirmation()
+        #else
+        let deletionRemote = syncRemote
+        let appleConfirmation = AppleIDDeletionConfirmation()
+        #endif
         // The telemetry transport keeps its own session and durable outbox in every ordinary build.
         // Debug probe launches use the counting in-process interceptor; an in-process XCTest host uses
         // a silent interceptor. Both pair interception with volatile storage and no UIKit background
@@ -516,12 +525,13 @@ struct ServiceContainer {
                 ),
                 outsideActivityService: outsideActivityService,
                 account: AccountDeletionService.AccountTeardown(
-                    remote: syncRemote,
+                    remote: deletionRemote,
                     auth: accountAuthService,
                     syncStore: syncStore,
                     cursorStore: syncCursorStore,
                     engine: syncEngine,
-                    profileImage: accountProfileImageService
+                    profileImage: accountProfileImageService,
+                    appleConfirmation: appleConfirmation
                 ),
                 profilePhotoStore: profilePhotoStore
             ),

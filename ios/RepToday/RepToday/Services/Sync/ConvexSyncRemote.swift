@@ -159,13 +159,27 @@ struct ConvexSyncRemote: SyncRemote {
 
     // MARK: - deleteAccount
 
-    func deleteAccount() async throws -> RemoteAccountDeletion {
-        let result: DeleteResult = try await client.call(.action, "accounts:deleteAccount", args: ConvexNoArguments())
-        return result.clerkUserDeleted ? .complete : .underWay
+    func deleteAccount(appleAuthorizationCode: String?) async throws -> RemoteAccountDeletion {
+        let result: DeleteResult = try await client.call(
+            .action,
+            "accounts:deleteAccount",
+            args: DeleteArgs(appleAuthorizationCode: appleAuthorizationCode)
+        )
+        return RemoteAccountDeletion(
+            isComplete: result.clerkUserDeleted,
+            appleAccessEnded: result.appleAccessEnded ?? false
+        )
+    }
+
+    /// With no code the field is left out, so the request is the one every app version sends.
+    private struct DeleteArgs: Encodable, Sendable {
+        let appleAuthorizationCode: String?
     }
 
     private struct DeleteResult: Decodable {
         let deleted: Bool
         let clerkUserDeleted: Bool
+        /// Absent from a backend that predates ending Apple access.
+        let appleAccessEnded: Bool?
     }
 }

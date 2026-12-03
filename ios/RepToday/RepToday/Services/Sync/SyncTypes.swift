@@ -125,17 +125,23 @@ protocol SyncRemote: Sendable {
     /// The account's records written after `since`.
     func pull(since: Int, limit: Int) async throws -> SyncPullPage
     /// Deletes the account's server data and its sign-in identity (`accounts:deleteAccount`). Once it
-    /// returns the deletion is committed on the server.
-    func deleteAccount() async throws -> RemoteAccountDeletion
+    /// returns the deletion is committed on the server. With the code from confirming with Apple
+    /// (`AppleDeletionConfirming`), the server also tries to end Rep Today's access to that Apple account;
+    /// the deletion goes on whether or not it can.
+    func deleteAccount(appleAuthorizationCode: String?) async throws -> RemoteAccountDeletion
 }
 
 /// How far a committed account deletion is known to have got.
-enum RemoteAccountDeletion: Equatable, Sendable {
-    /// The data and the sign-in identity are deleted.
-    case complete
-    /// The deletion is under way and the server finishes it on its own: removing the sign-in identity
-    /// is still pending, or the request was sent and no usable answer came back.
-    case underWay
+struct RemoteAccountDeletion: Equatable, Sendable {
+    /// Whether the data and the sign-in identity are deleted. When not, the deletion is under way and the
+    /// server finishes it on its own: removing the sign-in identity is still pending, or the request was
+    /// sent and no usable answer came back.
+    let isComplete: Bool
+    /// Whether Apple confirmed that Rep Today's access to the person's Apple account is ended.
+    var appleAccessEnded = false
+
+    static let complete = RemoteAccountDeletion(isComplete: true)
+    static let underWay = RemoteAccountDeletion(isComplete: false)
 }
 
 /// Encodes and decodes the domain records that travel as sync payloads.

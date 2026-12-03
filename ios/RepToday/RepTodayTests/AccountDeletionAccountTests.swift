@@ -31,7 +31,11 @@ final class AccountDeletionAccountTests: XCTestCase {
         let appState: AppState
     }
 
-    private func makeFixture(remote: (any SyncRemote)? = nil) async throws -> Fixture {
+    private func makeFixture(
+        remote: (any SyncRemote)? = nil,
+        identity: AccountIdentity = AccountDeletionAccountTests.identity,
+        appleConfirmation: (any AppleDeletionConfirming)? = nil
+    ) async throws -> Fixture {
         let stack = SyncTestStack()
         let user = SyncFixtures.user()
         try await stack.users.save(user)
@@ -45,7 +49,7 @@ final class AccountDeletionAccountTests: XCTestCase {
         try await stack.logs.save(SyncFixtures.log(daysAgo: 0))
         cursor.setCursor(42)
 
-        let auth = StubAccountAuthService(isConfigured: true, identity: Self.identity, token: "session-token")
+        let auth = StubAccountAuthService(isConfigured: true, identity: identity, token: "session-token")
         let service = AccountDeletionService(
             userService: stack.users,
             workoutLogService: stack.logs,
@@ -59,12 +63,13 @@ final class AccountDeletionAccountTests: XCTestCase {
                 syncStore: stack.store,
                 cursorStore: cursor,
                 engine: stack.engine(server, cursor: cursor),
-                defaults: defaults
+                defaults: defaults,
+                appleConfirmation: appleConfirmation
             )
         )
         let appState = try await MainActor.run { () throws -> AppState in
             let state = AppState(userDefaults: defaults)
-            try state.linkAccount(Self.identity)
+            try state.linkAccount(identity)
             state.isOnboarded = true
             return state
         }
@@ -408,6 +413,242 @@ final class AccountDeletionAccountTests: XCTestCase {
         await MainActor.run { XCTAssertFalse(fixture.appState.showAccountDeletionUnderWay) }
     }
 
+    // MARK: - Ending Apple access (ADR-0025)
+
+    private static let appleIdentity = AccountIdentity(userId: "user_delete_me", email: nil, method: .apple)
+    private static let ended = RemoteAccountDeletion(isComplete: true, appleAccessEnded: true)
+
+    /// Apple is asked once the person has confirmed and before anything is sent; its code goes with that one
+    /// request, and with access ended there is nothing left for the person to do.
+    func testAsksAppleThenDeletesAndShowsNoStepsWhenAccessEnded() async throws {
+        let server = FakeAccountServer()
+        let confirmation = SpyAppleConfirmation(code: "apple-code")
+        let fixture = try await makeFixture(remote: server, identity: Self.appleIdentity, appleConfirmation: confirmation)
+        await server.answerDeletion(with: Self.ended)
+        await confirmation.whileAsking { [defaults] in
+            let calls = await server.deleteCalls
+            XCTAssertEqual(calls, 0, "Apple is asked before the request")
+            XCTAssertNil(
+                defaults?.string(forKey: AccountDeletionService.AccountTeardown.remoteDeletionRequestedKey),
+                "closing the app on Apple's sheet must not look like a request that went out"
+            )
+            let user = try? await fixture.stack.users.currentUser()
+            XCTAssertNotNil(user, "nothing is deleted while Apple is asking")
+        }
+
+        try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+
+        let asked = await confirmation.askCount
+        XCTAssertEqual(asked, 1)
+        let codes = await server.deletionCodes
+        XCTAssertEqual(codes, ["apple-code"])
+        try await assertDeleted(fixture, showsAppleSteps: false)
+        XCTAssertFalse(everythingKept().contains("apple-code"), "the code is never kept")
+    }
+
+    /// Cancelling Apple's sheet, the server not confirming, and a lost answer all still delete the account,
+    /// and all show the manual steps.
+    func testDeletesAndShowsTheStepsWheneverAccessWasNotConfirmedEnded() async throws {
+        // The person closed Apple's sheet: the request goes out with no code.
+        let canceled = FakeAccountServer()
+        var fixture = try await makeFixture(remote: canceled, identity: Self.appleIdentity, appleConfirmation: SpyAppleConfirmation(code: nil))
+        try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+        let codes = await canceled.deletionCodes
+        XCTAssertEqual(codes, [nil])
+        try await assertDeleted(fixture, showsAppleSteps: true)
+
+        // The server could not end it.
+        let refused = FakeAccountServer()
+        fixture = try await makeFixture(remote: refused, identity: Self.appleIdentity, appleConfirmation: SpyAppleConfirmation(code: "apple-code"))
+        try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+        try await assertDeleted(fixture, showsAppleSteps: true)
+
+        // The answer was lost, so whether it ended is unknown.
+        let lost = FakeAccountServer()
+        fixture = try await makeFixture(remote: lost, identity: Self.appleIdentity, appleConfirmation: SpyAppleConfirmation(code: "apple-code"))
+        await lost.loseDeletionResponse()
+        try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+        try await assertDeleted(fixture, showsAppleSteps: true)
+        await MainActor.run { XCTAssertTrue(fixture.appState.showAccountDeletionUnderWay) }
+        XCTAssertFalse(everythingKept().contains("apple-code"))
+    }
+
+    /// Apple linked beside another method is asked too; without Apple, or with only an identifier from
+    /// before accounts, nobody is asked.
+    func testAsksOnlyWhenAppleIsLinkedToTheAccount() async throws {
+        for (access, asks, steps) in [
+            (AppleAccessAtDeletion.linkedToAccount, 1, true),
+            (.manualSteps, 0, true),
+            (.none, 0, false),
+        ] {
+            let confirmation = SpyAppleConfirmation(code: nil)
+            let fixture = try await makeFixture(identity: Self.identity, appleConfirmation: confirmation)
+            try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: access)
+            let asked = await confirmation.askCount
+            XCTAssertEqual(asked, asks, "\(access)")
+            try await assertDeleted(fixture, showsAppleSteps: steps)
+        }
+    }
+
+    /// Offline still refuses as it always did - nothing deleted, no steps - and the next try asks Apple
+    /// again, because the first code was not kept.
+    func testARefusalBeforeTheMarkShowsNoStepsAndAsksAgainNextTime() async throws {
+        let server = FakeAccountServer()
+        let confirmation = SpyAppleConfirmation(code: "apple-code")
+        let fixture = try await makeFixture(remote: server, identity: Self.appleIdentity, appleConfirmation: confirmation)
+        let refusals: [(SyncRemoteError, AccountDeletionError)] = [
+            (.unreachable, .needsConnection),
+            (.notSignedIn, .needsSignIn),
+            (.unauthenticated, .needsSignIn),
+            (.rejected(code: "deletion_unavailable", message: ""), .unavailable),
+        ]
+        for (refusal, expected) in refusals {
+            await server.failDeletion(with: refusal)
+            do {
+                try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+                XCTFail("\(refusal) must not delete")
+            } catch {
+                XCTAssertEqual(error as? AccountDeletionError, expected)
+            }
+            await MainActor.run {
+                XCTAssertFalse(fixture.appState.showAppleSignOutGuidance)
+                XCTAssertEqual(fixture.appState.account, Self.appleIdentity)
+            }
+            XCTAssertNil(defaults.object(forKey: AccountDeletionService.AccountTeardown.appleStepsOwedKey))
+        }
+        XCTAssertFalse(everythingKept().contains("apple-code"))
+
+        await server.failDeletion(with: nil)
+        await server.answerDeletion(with: Self.ended)
+        try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+        let asked = await confirmation.askCount
+        XCTAssertEqual(asked, refusals.count + 1)
+        try await assertDeleted(fixture, showsAppleSteps: false)
+    }
+
+    /// The server step finished and the device teardown then failed: the retry asks nothing, and goes by
+    /// what the server answered the first time.
+    func testARetryAfterTheServerStepAsksNothingAndKeepsItsAnswer() async throws {
+        for ended in [true, false] {
+            let confirmation = SpyAppleConfirmation(code: "apple-code")
+            let fixture = try await makeFixture(identity: Self.appleIdentity, appleConfirmation: confirmation)
+            defaults.set(Self.appleIdentity.userId, forKey: AccountDeletionService.AccountTeardown.remoteDeletionMarkerKey)
+            defaults.set(!ended, forKey: AccountDeletionService.AccountTeardown.appleStepsOwedKey)
+
+            try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+
+            let asked = await confirmation.askCount
+            XCTAssertEqual(asked, 0)
+            try await assertDeleted(fixture, showsAppleSteps: !ended)
+        }
+    }
+
+    /// A deletion finished at the next launch shows the steps when they were owed, and never opens Apple's
+    /// sheet. A request sent by an older version recorded nothing, so the account's own method answers.
+    func testADeletionFinishedAtTheNextLaunchShowsTheStepsWhenOwed() async throws {
+        for (identity, recorded, steps) in [
+            (Self.appleIdentity, true as Bool?, true),
+            (Self.appleIdentity, false, false),
+            (Self.appleIdentity, nil, true),
+            (Self.identity, true, true),
+            (Self.identity, nil, false),
+        ] {
+            let confirmation = SpyAppleConfirmation(code: "apple-code")
+            let fixture = try await makeFixture(identity: identity, appleConfirmation: confirmation)
+            defaults.set(identity.userId, forKey: AccountDeletionService.AccountTeardown.remoteDeletionRequestedKey)
+            if let recorded {
+                defaults.set(recorded, forKey: AccountDeletionService.AccountTeardown.appleStepsOwedKey)
+            }
+
+            try await fixture.service.resumeRequestedDeletion(appState: fixture.appState)
+
+            let asked = await confirmation.askCount
+            XCTAssertEqual(asked, 0)
+            try await assertDeleted(fixture, showsAppleSteps: steps)
+            await MainActor.run { XCTAssertTrue(fixture.appState.showAccountDeletionUnderWay) }
+        }
+    }
+
+    /// An account another device is already deleting: no request, so no sheet, and the steps show.
+    func testAnAccountAlreadyBeingDeletedAsksNothingAndShowsTheSteps() async throws {
+        let confirmation = SpyAppleConfirmation(code: "apple-code")
+        let fixture = try await makeFixture(identity: Self.appleIdentity, appleConfirmation: confirmation)
+        await MainActor.run { fixture.appState.markLinkedAccountBeingDeleted() }
+        try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+        let asked = await confirmation.askCount
+        XCTAssertEqual(asked, 0)
+        try await assertDeleted(fixture, showsAppleSteps: true)
+    }
+
+    /// The steps survive the app being closed while they show, until they are answered.
+    func testTheStepsComeBackAtTheNextLaunchUntilAnswered() async throws {
+        let fixture = try await makeFixture(identity: Self.appleIdentity, appleConfirmation: SpyAppleConfirmation(code: nil))
+        try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+        await MainActor.run {
+            let relaunched = AppState(userDefaults: defaults)
+            XCTAssertTrue(relaunched.showAppleSignOutGuidance)
+            relaunched.showAppleSignOutGuidance = false
+            XCTAssertFalse(AppState(userDefaults: defaults).showAppleSignOutGuidance)
+        }
+    }
+
+    /// Signing out or erasing the phone deletes no account, so neither asks Apple nor shows its steps.
+    func testErasingThisDeviceShowsNoAppleSteps() async throws {
+        let confirmation = SpyAppleConfirmation(code: "apple-code")
+        let fixture = try await makeFixture(identity: Self.appleIdentity, appleConfirmation: confirmation)
+        try await fixture.service.eraseThisDevice(appState: fixture.appState)
+        let asked = await confirmation.askCount
+        XCTAssertEqual(asked, 0)
+        await MainActor.run { XCTAssertFalse(fixture.appState.showAppleSignOutGuidance) }
+    }
+
+    func testOnlyABuildWithABackendAndAConfirmationCanEndAppleAccess() async throws {
+        let with = try await makeFixture(appleConfirmation: SpyAppleConfirmation(code: nil))
+        XCTAssertTrue(with.service.canEndAppleAccess)
+        let without = try await makeFixture()
+        XCTAssertFalse(without.service.canEndAppleAccess)
+    }
+
+    func testTheNoticeNamesApplesOwnSteps() {
+        XCTAssertEqual(RootView.deletionNoticeTitle(appleGuidance: true), "One more step")
+        XCTAssertEqual(
+            RootView.deletionNoticeMessage(appleGuidance: true, deletionUnderWay: false),
+            "Your Rep Today data is deleted. Your Apple Account may still list Rep Today. To remove it, open Settings, "
+                + "tap your name, then Sign in with Apple. Choose Rep Today, then Delete."
+        )
+        let underWay = RootView.deletionNoticeMessage(appleGuidance: true, deletionUnderWay: true)
+        XCTAssertTrue(underWay.contains("Your account is being deleted, and that finishes on its own."))
+        XCTAssertTrue(underWay.hasSuffix("Choose Rep Today, then Delete."))
+        XCTAssertFalse(underWay.contains("nothing more you need to do"), "there is one more thing to do")
+        XCTAssertEqual(RootView.appleStepsURL.absoluteString, "https://support.apple.com/102571")
+    }
+
+    /// Everything the app kept in its settings, as text.
+    private func everythingKept() -> String {
+        String(describing: defaults.persistentDomain(forName: suiteName) ?? [:])
+    }
+
+    private func assertDeleted(
+        _ fixture: Fixture, showsAppleSteps: Bool, file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
+        let user = try await fixture.stack.users.currentUser()
+        XCTAssertNil(user, file: file, line: line)
+        await MainActor.run {
+            XCTAssertNil(fixture.appState.account, file: file, line: line)
+            XCTAssertFalse(fixture.appState.isOnboarded, file: file, line: line)
+            XCTAssertEqual(fixture.appState.showAppleSignOutGuidance, showsAppleSteps, file: file, line: line)
+            // Each case starts clean: the fixture's `AppState` is built over the same defaults.
+            fixture.appState.showAppleSignOutGuidance = false
+        }
+        for key in [
+            AccountDeletionService.AccountTeardown.appleStepsOwedKey,
+            AccountDeletionService.AccountTeardown.remoteDeletionRequestedKey,
+            AccountDeletionService.AccountTeardown.remoteDeletionMarkerKey,
+        ] {
+            XCTAssertNil(defaults.object(forKey: key), key, file: file, line: line)
+        }
+    }
+
     /// Erasing the phone, when its data belongs to another account, does not delete that account.
     func testErasingThisDeviceDeletesNoAccount() async throws {
         let fixture = try await makeFixture()
@@ -452,5 +693,27 @@ final class AccountDeletionAccountTests: XCTestCase {
         await coordinator.syncNow()
         let pushesAfter = await server.pushCalls
         XCTAssertEqual(pushesAfter, 1)
+    }
+}
+
+/// Stands in for Apple's sheet: counts how often it opens and answers with a code, or `nil` as when the
+/// person closes it.
+private actor SpyAppleConfirmation: AppleDeletionConfirming {
+    private let code: String?
+    private(set) var askCount = 0
+    private var observer: (@Sendable () async -> Void)?
+
+    init(code: String?) {
+        self.code = code
+    }
+
+    func whileAsking(_ observer: @escaping @Sendable () async -> Void) {
+        self.observer = observer
+    }
+
+    func authorizationCode() async -> String? {
+        askCount += 1
+        await observer?()
+        return code
     }
 }
