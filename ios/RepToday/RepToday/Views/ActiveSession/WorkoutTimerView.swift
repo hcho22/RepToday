@@ -114,17 +114,17 @@ struct WorkoutTimerView: View {
     }
 
     private func numerals(color: Color) -> some View {
-        let size = numeralSize
+        let pointSize = numeralSize
         return Text(ActiveSessionView.clockText(max(0, remaining)))
-            .font(Theme.Typography.timer(size: size))
+            .font(Theme.Typography.timer(size: pointSize))
             .monospacedDigit()
-            .tracking(Theme.Typography.timerTracking * size)
+            .tracking(Theme.Typography.timerTracking * pointSize)
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize()
             // The numerals' line box is the type's own (116 pt for 132): the font's generous ascent and
             // descent overhang it evenly, so the label and bar sit close, as in the design.
-            .frame(height: size * Self.lineHeightRatio)
+            .frame(height: pointSize * Self.lineHeightRatio)
             .modifier(LastSecondsBeat(trigger: remaining, isActive: isLastSeconds && !reduceMotion, anchor: size == nil ? .leading : .center))
     }
 

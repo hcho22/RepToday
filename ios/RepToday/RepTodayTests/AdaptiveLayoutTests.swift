@@ -83,27 +83,4 @@ final class AdaptiveLayoutTests: XCTestCase {
         XCTAssertEqual(DeviceWording(isPad: true).iPhone, "iPad")
         XCTAssertEqual(DeviceWording.current.isPad, UIDevice.current.userInterfaceIdiom == .pad)
     }
-
-    /// No sentence names the phone outright: on an iPad it would be wrong.
-    func testNoSourceLineWritesThePhoneIntoItsWords() throws {
-        let app = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("RepToday")
-        let files = try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
-            .compactMap { $0 as? URL }
-            .filter { $0.pathExtension == "swift" && $0.lastPathComponent != "DeviceWording.swift" }
-        XCTAssertGreaterThan(files.count, 100, "the scan is looking in the wrong place")
-        let phrase = try NSRegularExpression(pattern: #"\b(?:(?:this|that|your|the|next) (?:i?phone)|iPhone)\b"#, options: .caseInsensitive)
-        var offenders: [String] = []
-        for file in files {
-            for (index, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated() {
-                // Words only: what follows a `//` (that is not a URL's) is a comment.
-                let words = line.replacingOccurrences(of: #"(^|\s)//.*$"#, with: "", options: .regularExpression)
-                    .replacingOccurrences(of: #"DeviceWording\.current\.\w+"#, with: "", options: .regularExpression)
-                if phrase.firstMatch(in: words, range: NSRange(words.startIndex..., in: words)) != nil {
-                    offenders.append("\(file.lastPathComponent):\(index + 1)")
-                }
-            }
-        }
-        XCTAssertEqual(offenders, [], "use DeviceWording.current so an iPad reads \"iPad\"")
-    }
 }

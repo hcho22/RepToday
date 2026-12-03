@@ -311,7 +311,7 @@ struct ProfilePhotoCropView: View {
                 .accentFilledButtonStyle()
                 .disabled(isSaving)
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.bottom, Theme.Spacing.md)
         }
         .background(Theme.Colors.background.ignoresSafeArea())
