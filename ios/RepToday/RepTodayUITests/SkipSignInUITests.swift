@@ -129,6 +129,8 @@ final class SkipSignInUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 5))
         focus(address, in: app)
         address.typeText("uitest@example.com")
+        XCTAssertTrue(app.buttons["Send code"].isHittable, "the keyboard covers Send code")
+        attachScreenshot(named: "05b-email")
         app.buttons["Send code"].tap()
         let code = app.textFields["Code from your email"]
         XCTAssertTrue(code.waitForExistence(timeout: 10))
@@ -136,6 +138,7 @@ final class SkipSignInUITests: XCTestCase {
         code.typeText("424242")
         // Account's own "Sign in" is still behind the sheet, so press the one a finger can reach.
         let submit = app.buttons.matching(identifier: "Sign in").allElementsBoundByIndex.first { $0.isHittable }
+        attachScreenshot(named: "05c-code")
         XCTAssertNotNil(submit, "the code screen has no reachable Sign in")
         submit?.tap()
     }

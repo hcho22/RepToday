@@ -30,11 +30,11 @@ struct AccountOfferView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Theme.Spacing.mlg) {
-                        IconView(icon: .profile, size: 56)
-                            .foregroundStyle(Theme.Colors.sun)
-                            .padding(.top, Theme.Spacing.xl)
+                        if signIn.showsScreenHeading {
+                            IconView(icon: .profile, size: 56)
+                                .foregroundStyle(Theme.Colors.sun)
+                                .padding(.top, Theme.Spacing.xl)
 
-                        if !signIn.isAskingToCombine {
                             AccountScreenHeader(
                                 title: "Keep your history",
                                 text: "Rep Today can now save to your account. Sign in and everything on this phone - your plan and every session you've finished - comes with you."
@@ -42,6 +42,7 @@ struct AccountOfferView: View {
                         }
 
                         AccountSignInPanel(viewModel: signIn)
+                            .padding(.top, signIn.showsScreenHeading ? 0 : Theme.Spacing.xl)
 
                         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                             Text("Your sessions stay on this phone while they save, and you can keep training offline.")

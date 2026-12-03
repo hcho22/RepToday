@@ -61,7 +61,7 @@ struct AccountSignInSheet: View {
                     Spacer(minLength: 0)
                 }
 
-                if signIn?.isAskingToCombine != true {
+                if signIn?.showsScreenHeading != false {
                     AccountScreenHeader(title: reason.title, text: reason.text)
                 }
 

@@ -92,11 +92,14 @@ final class AccountSignInViewModel {
 
     var isWorking: Bool { activity != nil }
 
-    /// Whether the panel is asking about combining. The screen around it then drops its own heading, so
-    /// the question stands alone.
-    var isAskingToCombine: Bool {
-        if case .accountHasPlan = phase { return true }
-        return false
+    /// Whether the screen around the panel shows its own heading. Not while typing the email or the code,
+    /// where on a small phone it would push the button under the keyboard, and not over the question
+    /// about combining, which stands alone.
+    var showsScreenHeading: Bool {
+        switch phase {
+        case .choosing, .signedIn, .belongsToAnotherAccount: return true
+        case .email, .code, .accountHasPlan: return false
+        }
     }
 
     var canSendCode: Bool {

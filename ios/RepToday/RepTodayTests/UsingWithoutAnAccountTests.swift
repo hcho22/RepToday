@@ -346,6 +346,23 @@ final class UsingWithoutAnAccountTests: XCTestCase {
         XCTAssertEqual(combined.count, 1)
     }
 
+    /// On a small phone the heading would push the button under the keyboard.
+    func testTheHeadingStepsAsideForTypingAndForTheQuestion() async {
+        let vm = AccountSignInViewModel(auth: StubAccountAuthService(isConfigured: true), context: .existingUser) { _ in
+            throw AccountLinkError.accountHasPlan
+        }
+        XCTAssertTrue(vm.showsScreenHeading)
+        vm.chooseEmail()
+        XCTAssertFalse(vm.showsScreenHeading)
+        vm.email = "riley@example.com"
+        await vm.sendCode()
+        XCTAssertFalse(vm.showsScreenHeading)
+        vm.showChoices()
+        XCTAssertTrue(vm.showsScreenHeading)
+        await vm.signInWithGoogle()
+        XCTAssertFalse(vm.showsScreenHeading)
+    }
+
     func testClosingTheScreenEndsASessionNobodyWentOnWith() async {
         let auth = StubAccountAuthService(isConfigured: true, identity: Self.identity, token: "t")
         let vm = AccountSignInViewModel(auth: auth, context: .existingUser) { _ in throw SyncRemoteError.unreachable }
