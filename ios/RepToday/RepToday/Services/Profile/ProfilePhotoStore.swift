@@ -9,6 +9,9 @@ struct ProfilePhotoRecord: Codable, Equatable, Sendable {
         case upload
         /// The photo was removed on the phone; the account's image is still to be removed.
         case remove
+        /// The phone joined an account that already had a plan (ADR-0024): the account's image, if it has
+        /// one, replaces the phone's photo, and otherwise the phone's photo goes to the account.
+        case uploadUnlessAccountHasOne
     }
 
     var pendingChange: AccountChange?
@@ -52,6 +55,16 @@ protocol ProfilePhotoStoring: Sendable {
     /// `revision`.
     func markAdoptionChecked(for account: String, ifRevision revision: UUID) throws
 
+    /// Saves the account's image over the phone's photo, only when the phone is still at `revision`. Owes
+    /// the account nothing. Returns whether it was saved.
+    @discardableResult
+    func replace(with jpeg: Data, from account: String, ifRevision revision: UUID) throws -> Bool
+
+    /// Readies a photo set or removed while no account was linked, just before the first link. A removal
+    /// is forgotten: it was about this phone, and must not remove an image the account already has. With
+    /// `accountPhotoWins` a photo waiting to upload yields to the account's own.
+    func prepareForFirstLink(accountPhotoWins: Bool) throws
+
     /// Marks the change at `revision` as taken by the account. A newer change stays owed.
     func completeChange(revision: UUID) throws
 
@@ -62,6 +75,17 @@ protocol ProfilePhotoStoring: Sendable {
     /// Deletes the photo and its record and moves the revision: signing out, erasing the phone, and
     /// account deletion.
     func erase() throws
+}
+
+extension ProfilePhotoRecord.AccountChange {
+    /// What this change becomes when the phone is first linked to an account
+    /// (`ProfilePhotoStoring.prepareForFirstLink`).
+    func atFirstLink(accountPhotoWins: Bool) -> Self? {
+        switch self {
+        case .remove: return nil
+        case .upload, .uploadUnlessAccountHasOne: return accountPhotoWins ? .uploadUnlessAccountHasOne : .upload
+        }
+    }
 }
 
 /// The production store: `Application Support/ProfilePhoto/` in the app's own container, holding
@@ -136,6 +160,32 @@ final class FileProfilePhotoStore: ProfilePhotoStoring, @unchecked Sendable {
             record.revision = UUID()
             try write(record)
             return true
+        }
+    }
+
+    func replace(with jpeg: Data, from account: String, ifRevision revision: UUID) throws -> Bool {
+        try lock.withLock {
+            var record = readRecord()
+            guard record.revision == revision else { return false }
+            try prepareDirectory()
+            try jpeg.write(to: photoURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            record.pendingChange = nil
+            record.adoptionCheckedFor = account
+            record.revision = UUID()
+            try write(record)
+            return true
+        }
+    }
+
+    func prepareForFirstLink(accountPhotoWins: Bool) throws {
+        try lock.withLock {
+            var record = readRecord()
+            let change = record.pendingChange?.atFirstLink(accountPhotoWins: accountPhotoWins)
+            guard change != record.pendingChange else { return }
+            record.pendingChange = change
+            record.revision = UUID()
+            try prepareDirectory()
+            try write(record)
         }
     }
 
@@ -247,6 +297,26 @@ final class InMemoryProfilePhotoStore: ProfilePhotoStoring, @unchecked Sendable 
             storedRecord.adoptionCheckedFor = account
             storedRecord.revision = UUID()
             return true
+        }
+    }
+
+    func replace(with jpeg: Data, from account: String, ifRevision revision: UUID) throws -> Bool {
+        lock.withLock {
+            guard storedRecord.revision == revision else { return false }
+            storedPhoto = jpeg
+            storedRecord.pendingChange = nil
+            storedRecord.adoptionCheckedFor = account
+            storedRecord.revision = UUID()
+            return true
+        }
+    }
+
+    func prepareForFirstLink(accountPhotoWins: Bool) throws {
+        lock.withLock {
+            let change = storedRecord.pendingChange?.atFirstLink(accountPhotoWins: accountPhotoWins)
+            guard change != storedRecord.pendingChange else { return }
+            storedRecord.pendingChange = change
+            storedRecord.revision = UUID()
         }
     }
 

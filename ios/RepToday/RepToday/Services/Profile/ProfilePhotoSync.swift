@@ -85,6 +85,21 @@ struct ProfilePhotoSync: Sendable {
             }
             try await remote.setAccountImage(photo, forLinkedAccount: userId)
             return try finish(record, as: .uploaded, for: userId)
+        case .uploadUnlessAccountHasOne:
+            if let accountImage = try await remote.accountImage(forLinkedAccount: userId) {
+                guard let photo = ProfilePhotoProcessing.storedPhoto(fromAccountImage: accountImage) else {
+                    // The account has an image that can't be shown here: each side keeps its own.
+                    try store.completeChange(revision: record.revision)
+                    return .nothingToDo
+                }
+                return try store.replace(with: photo, from: userId, ifRevision: record.revision) ? .adopted : .newerChangeOwed
+            }
+            guard let photo = store.photo() else {
+                try store.completeChange(revision: record.revision)
+                return .nothingToDo
+            }
+            try await remote.setAccountImage(photo, forLinkedAccount: userId)
+            return try finish(record, as: .uploaded, for: userId)
         case .remove:
             try await remote.removeAccountImage(forLinkedAccount: userId)
             return try finish(record, as: .removed, for: userId)

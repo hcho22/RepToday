@@ -198,13 +198,13 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
 
     // MARK: - Applying pulled records
 
-    func apply(_ records: [RemoteSyncRecord]) async throws -> Int {
+    func apply(_ records: [RemoteSyncRecord], rule: SyncApplyRule) async throws -> Int {
         guard !records.isEmpty else { return 0 }
         return try await context.perform {
             var changed = 0
             for record in records {
                 do {
-                    if try self.applyOne(record) {
+                    if try self.applyOne(record, rule: rule) {
                         changed += 1
                     }
                 } catch {
@@ -220,7 +220,7 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
     }
 
     /// Applies one pulled record. Returns whether the store changed.
-    private func applyOne(_ record: RemoteSyncRecord) throws -> Bool {
+    private func applyOne(_ record: RemoteSyncRecord, rule: SyncApplyRule) throws -> Bool {
         switch (record.type, record.content) {
         case (.profile, .profile(let payload, let focusAreas)):
             var user = try SyncPayloadCoder.decode(User.self, from: payload)
@@ -229,10 +229,17 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
             // the policy and a paused session.
             let existing = try context.fetch(CDUser.fetchRequest()).first
             let localId = existing?.id ?? user.id
-            guard try takesPrecedence(record, over: .profile, recordId: localId) else { return false }
+            guard try takesPrecedence(record, over: .profile, recordId: localId, rule: rule) else { return false }
             user.id = localId
             let localPhase = existing?.phaseRaw.flatMap(Phase.init(rawValue:))
-            let merged = localPhase.map { user.advancingPhase(to: $0) } ?? user
+            var merged = localPhase.map { user.advancingPhase(to: $0) } ?? user
+            if rule == .accountPlanWins, let phone = try? existing?.toUser() {
+                // A safety setting is never dropped: the phone's injury areas join the account's.
+                merged.profile.injuries = merged.profile.injuries.addingInjuries(phone.profile.injuries)
+                if merged != user {
+                    try CDSyncChange.markChanged(.profile, recordId: localId, in: context)
+                }
+            }
             // This device's own upload coming back changes nothing, so it writes nothing.
             if let current = try? existing?.toUser(), current == merged { return false }
             try (existing ?? CDUser(context: context)).update(from: merged)
@@ -245,7 +252,7 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
         case (.sessionPolicy, .sessionPolicy(let payload)):
             let policy = try SyncPayloadCoder.decode(SessionPolicy.self, from: payload)
             let userId = try context.fetch(CDUser.fetchRequest()).first?.id ?? record.recordId
-            guard try takesPrecedence(record, over: .sessionPolicy, recordId: userId) else { return false }
+            guard try takesPrecedence(record, over: .sessionPolicy, recordId: userId, rule: rule) else { return false }
             let existing = try context.fetch(CDSessionPolicy.fetchRequest(userId: userId)).first
             if let current = try? existing?.toSessionPolicy(), current == policy { return false }
             try (existing ?? CDSessionPolicy(context: context)).update(from: policy, userId: userId)
@@ -305,8 +312,19 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
     /// The same newest-wins rule the account applies: a pulled record replaces the local one unless a
     /// local change is still waiting and is at least as new. When the pulled one wins, the waiting
     /// entry is dropped - the account already holds something newer than it.
-    private func takesPrecedence(_ record: RemoteSyncRecord, over type: SyncRecordType, recordId: String) throws -> Bool {
+    ///
+    /// Under `accountPlanWins` the pulled plan or policy replaces the local one whatever their dates.
+    private func takesPrecedence(
+        _ record: RemoteSyncRecord,
+        over type: SyncRecordType,
+        recordId: String,
+        rule: SyncApplyRule = .newestWins
+    ) throws -> Bool {
         guard let waiting = try entry(type, recordId: recordId) else { return true }
+        if rule == .accountPlanWins {
+            context.delete(waiting)
+            return true
+        }
         let localMilliseconds = (waiting.changedAt ?? .distantPast).syncMilliseconds
         guard record.clientUpdatedAt.syncMilliseconds > localMilliseconds else { return false }
         context.delete(waiting)
@@ -348,5 +366,20 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
         request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
         request.fetchLimit = 1
         return try context.fetch(request).first
+    }
+}
+
+extension Array where Element == String {
+    /// These injury areas with `others` added, each area once. Areas are compared the engine's way
+    /// (`InjuryContraindication.normalizedTag`), so "Knee" and "knees" are one area.
+    func addingInjuries(_ others: [String]) -> [String] {
+        var combined = self
+        for tag in others {
+            let key = InjuryContraindication.normalizedTag(tag)
+            if !combined.contains(where: { InjuryContraindication.normalizedTag($0) == key }) {
+                combined.append(tag)
+            }
+        }
+        return combined
     }
 }

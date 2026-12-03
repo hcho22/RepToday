@@ -90,7 +90,8 @@ struct ProgressTabView: View {
                 premiumSessionAuthority: premiumSessionAuthority,
                 analyticsService: analyticsService,
                 entryPoint: .progressUpsell,
-                entitlements: services.premiumEntitlements
+                entitlements: services.premiumEntitlements,
+                isAccountLinked: services.isAccountLinked
             ) { _ in
                 Task { await viewModel.load() }
             }

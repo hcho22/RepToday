@@ -795,7 +795,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
                 XCTAssertTrue(pump(until: { self.element({ $0 == "Trainer" })?.accessibilityValue == value }, timeout: 5),
                               "the Trainer row reads \(String(describing: element({ $0 == "Trainer" })?.accessibilityValue))")
                 // The section sits above Account, so the destructive action stays last.
-                if let trainer = frame({ $0 == "Trainer" }), let delete = frame({ $0 == SettingsView.deleteAccountTitle }) {
+                if let trainer = frame({ $0 == "Trainer" }), let delete = frame({ $0 == SettingsView.deleteDataTitle }) {
                     XCTAssertLessThan(trainer.maxY, delete.minY)
                 }
                 try capture(name, variant)

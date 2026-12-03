@@ -7,7 +7,7 @@ struct NoOpSyncStore: SyncStore {
     func pendingChanges(limit: Int) async throws -> [PendingSyncChange] { [] }
     func pendingCount() async throws -> Int { 0 }
     func acknowledge(_ acknowledgements: [SyncAcknowledgement]) async throws {}
-    func apply(_ records: [RemoteSyncRecord]) async throws -> Int { 0 }
+    func apply(_ records: [RemoteSyncRecord], rule: SyncApplyRule) async throws -> Int { 0 }
     func enqueueAllRecords(changedAt: Date) async throws -> Int { 0 }
     func clearOutbox() async throws {}
     func eraseSyncedRecords() async throws {}

@@ -256,14 +256,17 @@ The owning code is `Views/Welcome/WelcomePageView.swift` and `AppState.isWelcome
 
 ## Account
 
-The user's required sign-in identity: a Clerk user, signed in with Apple, Google or an email code at "Save your plan", the last onboarding step ([ADR-0016](docs/adr/0016-clerk-accounts-convex-local-first.md)).
+The user's optional sign-in identity: a Clerk user, signed in with Apple, Google or an email code ([ADR-0016](docs/adr/0016-clerk-accounts-convex-local-first.md)).
+"Save your plan", the last onboarding step, offers it and can be skipped; without one everything on the phone works and nothing is sent to an account ([ADR-0024](docs/adr/0024-sign-in-is-optional.md)).
+It is asked for only to save to an account, to buy Premium and to use the Coach; restoring a purchase already owned needs none.
+Signing in later uploads the phone's history once; an account that already has a plan is **combined** only after the user agrees, its plan and settings winning, every session from both kept, injury areas added together and the higher phase kept (`AccountLinker`).
 Someone who already has an account can go there straight from the first onboarding story screen ("Already have an account? Sign in"): an account with a saved plan brings it back and opens on Today, and one without goes on to the onboarding questions.
 Data lives on the device first: Core Data stays the store the app runs on, every change also lands in the sync **outbox** (`CDSyncChange`) in the same save, and the outbox uploads to the account on Rep Today's Convex backend whenever the phone is online, idempotent by record id, with the newer change winning; other devices pull what changed.
-Sessions generate, play and log with no connection; only signing in, account deletion and the Coach need one.
+Sessions generate, play and log with no connection; only signing in, deleting an account and the Coach need one.
 Every account function checks that the caller owns the data (`convex/ownership.ts`).
-A user who onboarded before accounts signs in once on their next launch, and their on-device history moves to the account (`LegacyAccountMigrationStage`).
+A user who onboarded before accounts is offered sign-in once on their next launch and can skip it; whenever they sign in, their on-device history moves to the account (`LegacyAccountMigrationStage`).
 Nothing is stored in iCloud: the iCloud mirror those users once had was removed before App Store submission, and a copy left in their iCloud is theirs to remove ([ADR-0023](docs/adr/0023-remove-cloudkit-before-app-store-submission.md)).
-Deleting the account deletes its server data and the Clerk user first, then everything on the device.
+Deleting the account deletes its server data and the Clerk user first, then everything on the device; with no account, deleting clears the device and sends nothing.
 A user can sign out; signing out erases the phone's copy and keeps the server's.
 It first tries to upload what is waiting and warns before losing anything it could not (`AccountSignOutService`), and it erases through the same device teardown as account deletion.
 The owning code is `Services/Account/`, `Services/Sync/`, `Persistence/CoreDataSyncStore.swift`, `convex/sync.ts` and `convex/accounts.ts`.

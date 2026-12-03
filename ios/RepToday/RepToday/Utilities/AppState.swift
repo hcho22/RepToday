@@ -343,8 +343,9 @@ final class AppState {
         }
     }
 
-    /// The one-time move to an account of a user who onboarded before accounts (US-AU04), or `nil`
-    /// for a user who signed in during onboarding (`LegacyAccountMigrationStage.resolved(in:)`).
+    /// The one-time move to an account of a user who finished onboarding without one - they skipped
+    /// signing in (ADR-0024), or onboarded before accounts (US-AU04) - or `nil` for a user who signed in
+    /// during onboarding (`LegacyAccountMigrationStage.resolved(in:)`).
     private(set) var legacyMigrationStage: LegacyAccountMigrationStage? {
         didSet {
             userDefaults.set(legacyMigrationStage?.rawValue, forKey: LegacyAccountMigrationStage.defaultsKey)
@@ -355,15 +356,28 @@ final class AppState {
     /// away. Transient: a relaunch never resumes a deletion half-way, and sync simply runs again.
     var isAccountDeletionInProgress = false
 
-    /// Whether the app must ask for the one-time sign-in before anything else (decision 23): an
-    /// onboarded user with no account yet, which after M3 only ever means someone who onboarded before
-    /// accounts existed.
-    var needsAccountSignIn: Bool { isOnboarded && account == nil }
+    /// Whether the user chose to use Rep Today without an account (ADR-0024). Persisted, so nobody is
+    /// asked again at launch; signing in later is offered where an account is needed. Cleared when an
+    /// account is linked, and with the rest of the device.
+    private(set) var hasSkippedAccountSignIn: Bool {
+        didSet {
+            userDefaults.set(hasSkippedAccountSignIn, forKey: Keys.hasSkippedAccountSignIn)
+        }
+    }
 
-    /// Links the device to the account the user just signed in to. For a user who onboarded before
-    /// accounts - the only onboarded user who can be unlinked, since onboarding now ends by signing
-    /// in - the first link starts the move of their history (`queuingUpload`). Signing in again
-    /// is never a migration.
+    /// The user chose "Skip for now" at "Save your plan" or on the one-time sign-in offer.
+    func skipAccountSignIn() {
+        hasSkippedAccountSignIn = true
+    }
+
+    /// Whether the app still owes the one-time sign-in offer: an onboarded user with no account who has
+    /// not skipped it, which only ever means someone who onboarded before accounts existed.
+    var needsAccountSignIn: Bool { isOnboarded && account == nil && !hasSkippedAccountSignIn }
+
+    /// Links the device to the account the user just signed in to. For an onboarded user with no
+    /// account yet - they skipped signing in, or onboarded before accounts - the first link starts the
+    /// move of their history (`queuingUpload`). Signing in again is never a migration. `AccountLinker`
+    /// is the caller for that first link: it checks first that the account holds no plan of its own.
     ///
     /// - Throws: `AccountLinkError.belongsToAnotherAccount` when the device is already linked to a
     ///   different account. Two accounts' data never mix: the device's data stays with the account it
@@ -374,6 +388,7 @@ final class AppState {
         }
         let wasUnlinked = account == nil
         account = identity
+        hasSkippedAccountSignIn = false
         if legacyMigrationStage == .awaitingSignIn || (isOnboarded && wasUnlinked && legacyMigrationStage == nil) {
             legacyMigrationStage = .queuingUpload
         }
@@ -392,6 +407,7 @@ final class AppState {
     /// different-account erase and sign-out), with its one-time move's progress.
     func unlinkAccount() {
         account = nil
+        hasSkippedAccountSignIn = false
         legacyMigrationStage = nil
         userDefaults.removeObject(forKey: Keys.linkedAccountBeingDeleted)
     }
@@ -652,7 +668,8 @@ final class AppState {
                 method: userDefaults.string(forKey: Keys.accountMethod).flatMap(AccountSignInMethod.init(rawValue:)) ?? .email
             )
         }
-        // An install onboarded before accounts starts its one-time move here; `didSet` does not fire
+        hasSkippedAccountSignIn = userDefaults.bool(forKey: Keys.hasSkippedAccountSignIn)
+        // An install onboarded with no account starts its one-time move here; `didSet` does not fire
         // during `init`, so a newly resolved stage is written through.
         let stage = LegacyAccountMigrationStage.resolved(in: userDefaults)
         legacyMigrationStage = stage
@@ -763,6 +780,7 @@ final class AppState {
         static let accountUserId = "AppState.accountUserId"
         static let accountEmail = "AppState.accountEmail"
         static let accountMethod = "AppState.accountMethod"
+        static let hasSkippedAccountSignIn = "AppState.hasSkippedAccountSignIn"
         static let linkedAccountBeingDeleted = "AppState.linkedAccountBeingDeleted"
     }
 }

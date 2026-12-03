@@ -11,7 +11,7 @@ final class ServiceContainerTests: XCTestCase {
 
         XCTAssertEqual(
             Mirror(reflecting: services).children.count,
-            28,
+            29,
             "a service was added to ServiceContainer - resolve it below and update this count"
         )
 
@@ -49,6 +49,8 @@ final class ServiceContainerTests: XCTestCase {
         XCTAssertEqual(workouts, [])
         XCTAssertTrue(services.todayChoices.choices(on: "2026-11-11").isEmpty)
         // The account (M3): the mock container signs in on the device only and never syncs.
+        XCTAssertTrue(services.isAccountLinked(), "the mock container stands for a signed-in user")
+
         XCTAssertFalse(services.accountAuthService.isConfigured)
         let token = try await services.accountAuthService.sessionToken()
         XCTAssertNil(token, "no session token, so nothing can be uploaded")

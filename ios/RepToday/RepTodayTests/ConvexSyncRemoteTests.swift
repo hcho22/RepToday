@@ -69,13 +69,15 @@ final class ConvexSyncRemoteTests: XCTestCase {
         XCTAssertTrue(StubConvexProtocol.requests.isEmpty)
     }
 
-    func testTheLinkedAccountsSessionIsSentAndAnUnlinkedDeviceSendsAnySession() async throws {
+    func testOnlyTheLinkedAccountsSessionIsSentAndAnUnlinkedDeviceSendsNone() async throws {
         let token = Self.sessionToken(subject: "user_a")
         let auth = StubAccountAuthService(isConfigured: true, identity: AccountIdentity(userId: "user_a", email: nil, method: .apple), token: token)
         let linked = try await auth.sessionToken(forLinkedAccount: "user_a")
         XCTAssertEqual(linked, token)
         let unlinked = try await auth.sessionToken(forLinkedAccount: nil)
-        XCTAssertEqual(unlinked, token, "onboarding's restore runs before the device links")
+        XCTAssertNil(unlinked, "with no account linked nothing is sent, whatever session is on the device")
+        let empty = try await auth.sessionToken(forLinkedAccount: "")
+        XCTAssertNil(empty)
         let other = try await auth.sessionToken(forLinkedAccount: "user_b")
         XCTAssertNil(other)
         let unreadable = try await StubAccountAuthService(isConfigured: true, identity: AccountIdentity(userId: "user_a", email: nil, method: .apple), token: "not-a-jwt")

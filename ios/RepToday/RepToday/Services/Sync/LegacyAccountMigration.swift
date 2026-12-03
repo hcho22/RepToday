@@ -1,12 +1,14 @@
 import Foundation
 
-/// Where a user who onboarded before accounts (M3, US-AU04) is in their one-time move to an account.
+/// Where a user who finished onboarding without an account - they skipped signing in (ADR-0024), or
+/// onboarded before accounts (M3, US-AU04) - is in their one-time move to one.
 ///
-/// Persisted on `AppState`. A user who onboarded on an account build has no stage at all.
+/// Persisted on `AppState`. A user who signed in during onboarding has no stage at all.
 enum LegacyAccountMigrationStage: String, CaseIterable, Sendable {
-    /// Onboarded before accounts and not signed in yet. The app asks for the one-time sign-in.
+    /// Onboarded with no account and not signed in yet. Everything stays on the phone until they are.
     case awaitingSignIn
-    /// Signed in; every record on the phone is about to be queued for upload. The raw value is the
+    /// Signed in; the account's records are about to be read onto the phone, and then every record on
+    /// the phone queued for upload. The raw value is the
     /// one persisted while this stage also waited for the old iCloud mirror (removed, ADR-0023), so an
     /// install that stopped here resumes here.
     case queuingUpload = "importingFromICloud"
@@ -20,7 +22,7 @@ enum LegacyAccountMigrationStage: String, CaseIterable, Sendable {
     static let defaultsKey = "AppState.legacyMigrationStage"
 
     /// The stage for the install `defaults` describes. An install with no stored stage that is
-    /// onboarded but not linked to an account predates accounts and starts at `awaitingSignIn`.
+    /// onboarded but not linked to an account starts at `awaitingSignIn`.
     static func resolved(in defaults: UserDefaults) -> LegacyAccountMigrationStage? {
         if let stored = defaults.string(forKey: defaultsKey).flatMap(LegacyAccountMigrationStage.init(rawValue:)) {
             return stored

@@ -29,12 +29,20 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
 
     @MainActor private var pendingEmailFlow: PendingEmailFlow?
     @MainActor private var didConfigure = false
+    private let defaults: UserDefaults
+
+    /// Set while a Clerk session may be on this device: from the first sign-in attempt (or a launch with
+    /// a linked account) until a sign-out. Without it nothing here starts Clerk, whose SDK contacts its
+    /// server as soon as it is configured, so someone using Rep Today without an account sends Clerk
+    /// nothing (ADR-0024).
+    static let mayHaveSessionKey = "Account.clerkMayHaveSession"
 
     /// The `Info.plist` key carrying the publishable key.
     static let publishableKeyInfoKey = "RepTodayClerkPublishableKey"
 
-    init(publishableKey: String) {
+    init(publishableKey: String, defaults: UserDefaults = .standard) {
         self.publishableKey = publishableKey
+        self.defaults = defaults
     }
 
     /// The service for this build, or `nil` when the build carries no usable publishable key (empty, or
@@ -54,9 +62,14 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
         return key
     }
 
-    /// Configures the shared Clerk instance once, so it restores the cached session at launch.
+    /// Whether a session may be on this device, answered without starting Clerk.
+    var mayHaveSession: Bool { defaults.bool(forKey: Self.mayHaveSessionKey) }
+
+    /// Configures the shared Clerk instance once, so it restores the cached session. Called at launch
+    /// only with a linked account; otherwise the first sign-in attempt calls it.
     @MainActor
     func start() {
+        defaults.set(true, forKey: Self.mayHaveSessionKey)
         guard !didConfigure else { return }
         didConfigure = true
         Clerk.configure(
@@ -69,6 +82,7 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
 
     @MainActor
     func currentIdentity() async -> AccountIdentity? {
+        guard mayHaveSession else { return nil }
         start()
         guard Clerk.shared.session?.status == .active, let user = Clerk.shared.user else { return nil }
         return Self.identity(of: user, method: nil)
@@ -76,7 +90,7 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
 
     @MainActor
     func signInWithApple() async throws -> AccountIdentity {
-        start()
+        await startFreshSignIn()
         return try await mapped(.apple) {
             // Only the email is asked for; Rep Today never stores a name from Apple.
             try await Clerk.shared.auth.signInWithApple(requestedScopes: [.email])
@@ -85,7 +99,7 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
 
     @MainActor
     func signInWithGoogle() async throws -> AccountIdentity {
-        start()
+        await startFreshSignIn()
         return try await mapped(.google) {
             try await Clerk.shared.auth.signInWithOAuth(provider: .google)
         }
@@ -93,7 +107,7 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
 
     @MainActor
     func sendEmailCode(to email: String) async throws -> EmailCodeChallenge {
-        start()
+        await startFreshSignIn()
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !address.isEmpty else { throw AccountAuthError.invalidEmail }
         do {
@@ -137,17 +151,33 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
 
     @MainActor
     func sessionToken() async throws -> String? {
+        guard mayHaveSession else { return nil }
         start()
         return try await Clerk.shared.auth.getToken()
     }
 
     @MainActor
     func signOut() async {
+        guard mayHaveSession else { return }
         start()
         pendingEmailFlow = nil
         // A deleted account's session is already gone on the server; the local session is cleared
         // either way.
         try? await Clerk.shared.auth.signOut()
+        if Clerk.shared.session == nil {
+            defaults.removeObject(forKey: Self.mayHaveSessionKey)
+        }
+    }
+
+    /// Starts Clerk for a sign-in the user just asked for. A session left on the device (the Keychain
+    /// outlives a reinstall) is ended first: the user is choosing who to sign in as, and carrying on as
+    /// whoever was signed in before could save this phone's history to the wrong account.
+    @MainActor
+    private func startFreshSignIn() async {
+        start()
+        if Clerk.shared.session?.status == .active {
+            try? await Clerk.shared.auth.signOut()
+        }
     }
 
     // MARK: - The account's profile image (AccountProfileImageServiceProtocol)
@@ -238,8 +268,10 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
             do {
                 result = try await flow()
             } catch let error as ClerkAPIError where error.code == "session_exists" {
-                // A session restored after this screen loaded: carry on as that account.
-                return try signedInIdentity(method: method)
+                // A session restored while the sheet was up is not the one the user chose: end it, and
+                // the next try signs in as the account they pick.
+                try? await Clerk.shared.auth.signOut()
+                throw AccountAuthError.failed("Another session was still on this device.")
             }
             switch result {
             case .signIn(let signIn) where signIn.status != .complete:

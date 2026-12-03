@@ -97,6 +97,8 @@ final class TestApp {
     ///   - liveAccount: `true` only for the opt-in `AccountEndToEndUITests`, which sign in to the real
     ///     Clerk development instance and sync to the development backend. Every other launch signs in
     ///     on the device only.
+    ///   - linkedAccount: `false` launches an onboarded app with no account, for `SkipSignInUITests`.
+    ///   - offersSignIn: forgets an earlier skip for this launch, as on an install from before accounts.
     ///   - syncOffline: takes the account backend offline for this launch (Debug builds only), the
     ///     Simulator's stand-in for airplane mode.
     func launch(
@@ -105,14 +107,17 @@ final class TestApp {
         answersHealthPrompt: Bool = true,
         passesWelcomePage: Bool = true,
         liveAccount: Bool = false,
+        linkedAccount: Bool = true,
+        offersSignIn: Bool = false,
         syncOffline: Bool = false
     ) {
         // Sign-in is the on-device stub (`-RepTodayAccountStub YES`): no XCUITest talks to Clerk, and
         // with no session token nothing syncs. An onboarded launch is also linked to an account, so it
-        // opens past the one-time sign-in a pre-account user would meet.
+        // opens past the one-time sign-in offer a pre-account user would meet.
         app.launchArguments = ["-AppState.isOnboarded", onboarded ? "YES" : "NO"]
             + (liveAccount ? [] : ["-RepTodayAccountStub", "YES"])
-            + (onboarded && !liveAccount ? ["-AppState.accountUserId", "uitest-account"] : [])
+            + (onboarded && !liveAccount && linkedAccount ? ["-AppState.accountUserId", "uitest-account"] : [])
+            + (offersSignIn ? ["-AppState.hasSkippedAccountSignIn", "NO"] : [])
             + (syncOffline ? ["-RepTodaySyncOffline", "YES"] : [])
             + posture.arguments
         app.launch()

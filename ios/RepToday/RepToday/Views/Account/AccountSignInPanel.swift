@@ -2,8 +2,8 @@ import AuthenticationServices
 import SwiftUI
 
 /// The account sign-in controls (M3, decision 23): Apple, Google and an email code, then the
-/// signed-in confirmation. Shared by onboarding's "Save your plan" step and the existing-user sign-in
-/// screen, which each supply their own heading.
+/// signed-in confirmation. Shared by onboarding's "Save your plan" step, the existing-user offer
+/// and the sheet for signing in later (ADR-0024), which each supply their own heading.
 ///
 /// Every color, font and dimension comes from `Theme`; controls are full-width, at least 56pt tall, and
 /// grow with Dynamic Type instead of truncating. Continue with Apple is the system
@@ -31,6 +31,8 @@ struct AccountSignInPanel: View {
                 signedIn(identity)
             case .belongsToAnotherAccount(let attempted):
                 anotherAccount(attempted)
+            case .accountHasPlan(let identity):
+                accountHasPlan(identity)
             }
 
             if let message = viewModel.message {
@@ -181,6 +183,42 @@ struct AccountSignInPanel: View {
                 textButton("Use a different account") { Task { await viewModel.useDifferentAccount() } }
             }
         }
+    }
+
+    // MARK: - An account that already has a plan
+
+    private func accountHasPlan(_ identity: AccountIdentity) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.smd) {
+            Text(Self.accountHasPlanTitle)
+                .cappedDisplayFont(size: 34)
+                .foregroundStyle(Theme.Colors.text1)
+                .keepsWordsWhole(Self.accountHasPlanTitle)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Self.accountHasPlanText(identity), id: \.self) { line in
+                Text(line)
+                    .font(Theme.Typography.body)
+                    .foregroundStyle(Theme.Colors.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            primaryButton("Combine", working: viewModel.activity == .finishing, enabled: true) {
+                Task { await viewModel.confirmCombine() }
+            }
+            .accessibilityHint("Saves this phone's sessions to the account and uses the account's plan")
+            textButton("Use a different account") { Task { await viewModel.useDifferentAccount() } }
+            textButton("Not now") { Task { await viewModel.declineCombine() } }
+        }
+    }
+
+    static let accountHasPlanTitle = "This account already has a plan"
+
+    /// Who it is, what is kept, and what the phone gives up, said before anything changes.
+    static func accountHasPlanText(_ identity: AccountIdentity) -> [String] {
+        [
+            "\(signedInText(identity)).",
+            "If you combine, every session, activity and workout is kept, from this phone and from your account. Injury areas from both are kept too.",
+            "The plan and settings on this phone are replaced by your account's: your name, body details, fitness level, goal, focus areas, session length, Trainer and photo.",
+        ]
     }
 
     // MARK: - Another account's phone

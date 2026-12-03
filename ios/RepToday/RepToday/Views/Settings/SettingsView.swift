@@ -26,6 +26,9 @@ struct SettingsView: View {
     /// The Focus Areas row's value (US-HO02), re-read on every appearance so a save shows on return.
     @State private var focusAreas: [FocusArea] = []
 
+    /// Whether the sign-in sheet is showing, for someone using Rep Today without an account.
+    @State private var isSignInPresented = false
+
     /// How many reminders are set (US-CA08), re-read on every appearance.
     @State private var reminderCount = 0
 
@@ -165,20 +168,30 @@ struct SettingsView: View {
                     if appState.account != nil {
                         signOutRow
                         GroupSeparator()
+                    } else {
+                        Button { isSignInPresented = true } label: {
+                            GroupRow(icon: .profile, title: Self.signInTitle, showsChevron: true)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isAccountActionRunning)
+                        .accessibilityLabel(Self.signInTitle)
+                        .accessibilityHint("Saves your plan and sessions to an account")
+                        GroupSeparator()
                     }
 
                     Button(role: .destructive) {
                         let model = deletionModel()
                         Task { await model.deleteAccountTapped() }
                     } label: {
-                        GroupRow(icon: .trash, title: Self.deleteAccountTitle, titleColor: Theme.Colors.danger)
+                        GroupRow(icon: .trash, title: deleteTitle, titleColor: Theme.Colors.danger)
                     }
                     .buttonStyle(.plain)
                     .disabled(isAccountActionRunning)
-                    .accessibilityLabel(Self.deleteAccountTitle)
+                    .accessibilityLabel(deleteTitle)
                     .accessibilityHint("Permanently deletes your profile and workout history")
                 }
-                GroupFooter(appState.account != nil ? Self.signOutFooter + "\n\n" + Self.deleteAccountFooter : Self.deleteAccountFooter)
+                GroupFooter(appState.account != nil ? Self.signOutFooter + "\n\n" + Self.deleteAccountFooter : Self.deleteDataFooter)
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
             .padding(.bottom, Theme.Spacing.mlg)
@@ -198,18 +211,19 @@ struct SettingsView: View {
         // names the Apple sign-in link only when this account used it (US-AD05), resolved before the
         // alert is presented. The warning is disclosure only: this path never mutates StoreKit state.
         .alert(
-            "Delete your account?",
+            appState.account != nil ? "Delete your account?" : "Delete your data?",
             isPresented: Binding(
                 get: { deletion?.isConfirmationPresented ?? false },
                 set: { deletion?.isConfirmationPresented = $0 }
             )
         ) {
-            Button("Delete Account", role: .destructive) {
+            Button(deleteTitle, role: .destructive) {
                 if let deletion { Task { await deletion.confirmDeletion() } }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(deletion?.usedAppleCredential == true ? Self.confirmMessageApple : Self.confirmMessageLocal)
+            Text(appState.account == nil ? Self.confirmMessageNoAccount
+                : deletion?.usedAppleCredential == true ? Self.confirmMessageApple : Self.confirmMessageLocal)
         }
         // US-SO01 (decision 13): sign out only after a plain confirmation. Confirming uploads first.
         .alert(
@@ -260,7 +274,7 @@ struct SettingsView: View {
         // ran, so the user is still here and onboarded. Tell them deletion did not complete rather than
         // letting the confirmation dismiss silently. The teardown is idempotent, so "Try Again" is safe.
         .alert(
-            "Couldn't delete your account",
+            appState.account != nil ? "Couldn't delete your account" : "Couldn't delete your data",
             isPresented: Binding(
                 get: { deletion?.isFailureAlertPresented ?? false },
                 set: { deletion?.isFailureAlertPresented = $0 }
@@ -271,8 +285,14 @@ struct SettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(deletion?.failureMessage ?? Self.deleteFailureMessage)
+            Text(deletion?.failureMessage ?? (appState.account != nil ? Self.deleteFailureMessage : Self.deleteDataFailureMessage))
         }
+        .sheet(isPresented: $isSignInPresented) { AccountSignInSheet(reason: .save) }
+    }
+
+    /// What the delete row and its confirm button say: the account, or - with none - the data on this phone.
+    private var deleteTitle: String {
+        appState.account != nil ? Self.deleteAccountTitle : Self.deleteDataTitle
     }
 
     /// Whether a sign-out or an account deletion is under way, which holds both Account rows still.
@@ -448,6 +468,26 @@ struct SettingsView: View {
     /// The one label the Delete Account control is known by - to a reader, to VoiceOver, and to the
     /// XCUITest that presses it (US-AD01) - so they cannot drift apart.
     static let deleteAccountTitle = "Delete Account"
+
+    /// The first-sign-in row, shown instead of Sign Out while no account is linked (ADR-0024).
+    static let signInTitle = "Sign In"
+
+    /// The delete control with no account linked: there is only the data on this phone.
+    static let deleteDataTitle = "Delete My Data"
+
+    static let deleteDataFooter = """
+        Your plan and workouts are on this iPhone only. Deleting permanently removes your profile and \
+        workout history from it. This can't be undone.
+        """
+
+    static let confirmMessageNoAccount = """
+        This permanently deletes your profile and workout history from this iPhone. This can't be undone. \
+        Deleting your data does not cancel your App Store subscription.
+        """
+
+    static let deleteDataFailureMessage = """
+        Something went wrong and your data may not be fully deleted. Please try again.
+        """
 
     /// The section footer (US-AU05): the account, its server data and this device. It does not assert
     /// a Sign in with Apple link; the confirmation names that only when it applies.

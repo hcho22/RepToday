@@ -7,6 +7,7 @@
 - Reverses: the Coach PRD non-goal "No Rep Today server-side per-user memory, accounts, or persisted coach content" (`.claude/agent/tasks/prd-phase-2-strength-coach-analytics_260825.md`).
 - Replaces: CloudKit private-database sync and the optional Sign in with Apple step.
 - Relates to: `CONTEXT.md` -> "Account"; ADR-0017.
+- Superseded in part: signing in is optional since [ADR-0024](0024-sign-in-is-optional.md) (2026-12-02), which also owns how a phone used without an account joins one later. Read "sign-in is required" below as the original decision.
 
 ## Context
 

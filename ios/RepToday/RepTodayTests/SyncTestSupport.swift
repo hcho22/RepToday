@@ -34,6 +34,23 @@ actor FakeAccountServer: SyncRemote {
     private var offlineError: SyncRemoteError?
     /// How long each push waits before answering, as on a slow connection.
     private var pushDelay: Duration?
+    private var holdsPulls = false
+    private var heldPulls: [CheckedContinuation<Void, Never>] = []
+
+    /// Makes every pull wait until `releasePulls()`.
+    func holdPulls() {
+        holdsPulls = true
+    }
+
+    func releasePulls() {
+        holdsPulls = false
+        heldPulls.forEach { $0.resume() }
+        heldPulls = []
+    }
+
+    func waitForHeldPull() async {
+        while heldPulls.isEmpty { await Task.yield() }
+    }
 
     /// Makes push number `call` (1-based) fail with `error` before anything is stored.
     func failPush(call: Int, with error: SyncRemoteError) {
@@ -106,6 +123,7 @@ actor FakeAccountServer: SyncRemote {
 
     func pull(since: Int, limit: Int) async throws -> SyncPullPage {
         pullCalls += 1
+        if holdsPulls { await withCheckedContinuation { heldPulls.append($0) } }
         if let offlineError { throw offlineError }
         if let error = failPulls[pullCalls] { throw error }
         let after = rows.map { ($0.key, $0.value) }

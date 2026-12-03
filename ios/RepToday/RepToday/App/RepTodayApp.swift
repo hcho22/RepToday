@@ -69,13 +69,25 @@ struct RepTodayApp: App {
         self.services = services
         // A deletion whose request went out before the app was closed finishes here (US-AU05).
         Task { [appState] in try? await services.accountDeletionService.resumeRequestedDeletion(appState: appState) }
-        // Clerk restores the cached session at launch, before anything asks for a token.
-        (services.accountAuthService as? ClerkAccountAuthService)?.start()
+        // With a linked account, Clerk restores the cached session at launch, before anything asks for a
+        // token. Without one it is not started: its SDK contacts Clerk as soon as it is configured.
+        if appState.account != nil {
+            (services.accountAuthService as? ClerkAccountAuthService)?.start()
+        }
         _syncCoordinator = State(initialValue: AccountSyncCoordinator(
             engine: services.syncEngine,
             store: services.syncStore,
             appState: appState,
-            migrator: LegacyAccountMigrator(appState: appState, store: services.syncStore),
+            migrator: LegacyAccountMigrator(
+                appState: appState,
+                store: services.syncStore,
+                engine: services.syncEngine,
+                recountConsistency: LegacyAccountMigrator.recount(
+                    users: services.userService,
+                    logs: services.workoutLogService,
+                    consistency: services.consistencyService
+                )
+            ),
             onRemoteChangesApplied: { [appState] in appState.markPlanInputsChanged() }
         ))
         _profilePhoto = State(initialValue: ProfilePhotoModel(services: services, appState: appState))

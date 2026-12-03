@@ -42,6 +42,9 @@ enum AccountLinkError: Error, Equatable {
     /// The device's data belongs to `linked`, a different account. It is never uploaded to, or merged
     /// with, another account; signing in to `linked`, or erasing the device's data, are the ways on.
     case belongsToAnotherAccount(linked: AccountIdentity)
+    /// The account already holds a plan, and this phone holds another one. Nothing is linked until the
+    /// user chooses to combine them (`AccountLinker`).
+    case accountHasPlan
 }
 
 /// Signs the user in to their Rep Today account and hands the sync layer a session token
@@ -83,11 +86,20 @@ extension AccountAuthServiceProtocol {
     /// user this device is linked to. A session for any other account - one signed in moments before it
     /// is refused and signed out, or one a failed sign-out left behind - yields no token, so nothing is
     /// pulled from or uploaded to an account this device's data does not belong to. With no linked
-    /// account (onboarding's restore, before the device links), any session's token is returned.
+    /// account there is no token, whatever session is on the device: nothing is sent for someone using
+    /// Rep Today without an account (ADR-0024). Reading what an account holds before the device links -
+    /// onboarding's restore and `AccountLinker`'s check - is the one exception, and uses its own client
+    /// (`SyncEngine`'s `unlinkedRemote`).
     func sessionToken(forLinkedAccount linkedUserId: String?) async throws -> String? {
-        guard let token = try await sessionToken() else { return nil }
-        guard let linkedUserId else { return token }
+        guard let linkedUserId, !linkedUserId.isEmpty, let token = try await sessionToken() else { return nil }
         return SessionTokenClaims.subject(of: token) == linkedUserId ? token : nil
+    }
+
+    /// Ends a session on this device that no account is linked to: the user signed in, then chose not
+    /// to go on. Does nothing, and sends nothing, when there is none.
+    func endUnlinkedSession() async {
+        guard await currentIdentity() != nil else { return }
+        await signOut()
     }
 }
 

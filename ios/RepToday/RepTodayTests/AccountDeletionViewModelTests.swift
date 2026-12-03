@@ -186,6 +186,8 @@ final class AccountDeletionViewModelTests: XCTestCase {
     ) async throws {
         let deletionService = SpyAccountDeletionService()
         let appState = makeAppState()
+        // Deleting an account is what these words are about; with none, Settings deletes the phone's data.
+        try appState.linkAccount(AccountIdentity(userId: "user_confirm", email: nil, method: .email))
         let model = makeModel(
             service: deletionService,
             appState: appState,

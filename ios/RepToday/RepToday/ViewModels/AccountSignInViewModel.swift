@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 /// Drives the account sign-in panel (M3, decision 23): Apple, Google, or an email code. Shared by
-/// onboarding's "Save your plan" step (US-AU02) and the one-time sign-in an existing user meets on
-/// their next launch (US-AU04).
+/// onboarding's "Save your plan" step (US-AU02), the one-time offer an existing user meets on
+/// their next launch (US-AU04) and the sheet for signing in later (ADR-0024).
 ///
 /// Signing in and finishing are two steps. Once Clerk has signed the user in, the host's `finish`
 /// runs (restore or create the plan, link the device); if that fails - say the account cannot be
@@ -29,11 +29,14 @@ final class AccountSignInViewModel {
         /// Signed in to `attempted`, but this phone's data belongs to another account. The attempted
         /// session has been signed out.
         case belongsToAnotherAccount(attempted: AccountIdentity)
+        /// Signed in to an account that already has a plan, and this phone has one too. Nothing is linked
+        /// until the user agrees to combine them (`AccountLinker`).
+        case accountHasPlan(AccountIdentity)
     }
 
     /// What the panel says while it works.
     enum Activity: Equatable {
-        case apple, google, sendingCode, verifyingCode, finishing, erasing
+        case apple, google, sendingCode, verifyingCode, finishing, erasing, signingOut, leaving
     }
 
     private(set) var phase: Phase = .choosing
@@ -52,6 +55,8 @@ final class AccountSignInViewModel {
     private let auth: any AccountAuthServiceProtocol
     private let context: Context
     private let eraseThisDevice: (@MainActor () async throws -> Void)?
+    private let combine: (@MainActor (AccountIdentity) async throws -> Void)?
+    private let onNotNow: (@MainActor () -> Void)?
     private let finish: @MainActor (AccountIdentity) async throws -> Void
 
     /// Where the panel is shown, which only changes how a connection problem is explained.
@@ -62,16 +67,23 @@ final class AccountSignInViewModel {
 
     /// - Parameter eraseThisDevice: erases this phone's Rep Today data, offered when the data belongs
     ///   to another account; `nil` where that cannot happen.
+    /// - Parameter combine: links the account after the user agreed to combine this phone with the plan
+    ///   it already has; needed wherever `finish` can throw `AccountLinkError.accountHasPlan`.
+    /// - Parameter onNotNow: leaves the screen after "Not now" on that question.
     init(
         auth: any AccountAuthServiceProtocol,
         context: Context,
         eraseThisDevice: (@MainActor () async throws -> Void)? = nil,
+        combine: (@MainActor (AccountIdentity) async throws -> Void)? = nil,
+        onNotNow: (@MainActor () -> Void)? = nil,
         finish: @escaping @MainActor (AccountIdentity) async throws -> Void
     ) {
         self.auth = auth
         self.isConfigured = auth.isConfigured
         self.context = context
         self.eraseThisDevice = eraseThisDevice
+        self.combine = combine
+        self.onNotNow = onNotNow
         self.finish = finish
     }
 
@@ -79,6 +91,24 @@ final class AccountSignInViewModel {
     var canEraseThisDevice: Bool { eraseThisDevice != nil }
 
     var isWorking: Bool { activity != nil }
+
+    /// Whether the user is signed in to an account this screen has not linked.
+    var holdsUnlinkedSession: Bool {
+        switch phase {
+        case .signedIn, .accountHasPlan: return true
+        case .choosing, .email, .code, .belongsToAnotherAccount: return false
+        }
+    }
+
+    /// Whether the screen around the panel shows its own heading. Not while typing the email or the code,
+    /// where on a small phone it would push the button under the keyboard, and not over the question
+    /// about combining, which stands alone.
+    var showsScreenHeading: Bool {
+        switch phase {
+        case .choosing, .signedIn, .belongsToAnotherAccount: return true
+        case .email, .code, .accountHasPlan: return false
+        }
+    }
 
     var canSendCode: Bool {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -91,7 +121,8 @@ final class AccountSignInViewModel {
 
     /// Offers back a session already on the device.
     func load() async {
-        guard phase == .choosing, let identity = await auth.currentIdentity() else { return }
+        guard phase == .choosing, let identity = await auth.currentIdentity(),
+              phase == .choosing, !isWorking else { return }
         phase = .signedIn(identity)
     }
 
@@ -167,9 +198,50 @@ final class AccountSignInViewModel {
     /// Signs out of the session on the device and starts over.
     func useDifferentAccount() async {
         guard !isWorking else { return }
+        activity = .signingOut
+        defer { activity = nil }
         await auth.signOut()
         message = nil
         phase = .choosing
+    }
+
+    /// Ends a session the user signed in to but did not go on with, when they skip or close the screen.
+    /// Nothing of it was linked, so nothing has reached the account. `leave` runs once the session has
+    /// ended, and the panel stays busy until it returns, so no sign-in can overlap it.
+    func abandon(then leave: @MainActor () async -> Void = {}) async {
+        guard !isWorking else { return }
+        activity = .leaving
+        defer { activity = nil }
+        await auth.endUnlinkedSession()
+        message = nil
+        phase = .choosing
+        await leave()
+    }
+
+    // MARK: - An account that already has a plan
+
+    /// "Combine": the user agreed to combine this phone with the account's plan.
+    func confirmCombine() async {
+        guard case .accountHasPlan(let identity) = phase, let combine, !isWorking else { return }
+        message = nil
+        activity = .finishing
+        defer { activity = nil }
+        do {
+            try await combine(identity)
+        } catch {
+            message = "We couldn't combine them just now. Nothing changed - please try again."
+        }
+    }
+
+    /// "Not now": the session ends and nothing changes on the phone or the account.
+    func declineCombine() async {
+        guard case .accountHasPlan = phase, !isWorking else { return }
+        activity = .signingOut
+        defer { activity = nil }
+        await auth.signOut()
+        message = nil
+        phase = .choosing
+        onNotNow?()
     }
 
     // MARK: - Another account's phone
@@ -221,6 +293,8 @@ final class AccountSignInViewModel {
             // This session must not stay signed in: sync would upload this phone's data with its token.
             await auth.signOut()
             phase = .belongsToAnotherAccount(attempted: identity)
+        } catch AccountLinkError.accountHasPlan {
+            phase = .accountHasPlan(identity)
         } catch {
             message = context == .onboarding
                 ? "You're signed in, but we couldn't reach your account to save your plan. Check your connection and try again."
