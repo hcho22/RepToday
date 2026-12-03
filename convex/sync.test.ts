@@ -1,7 +1,8 @@
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import schema from "./schema";
 import { api } from "./_generated/api";
+import { profileAge } from "./agePolicy";
 import { MAX_CHANGES_PER_PUSH, MAX_PAYLOAD_BYTES, type SyncChange } from "./sync";
 
 /**
@@ -12,6 +13,8 @@ import { MAX_CHANGES_PER_PUSH, MAX_PAYLOAD_BYTES, type SyncChange } from "./sync
  * verified identity) and idempotency (a replayed upload never duplicates a row), so most tests read
  * the tables back directly instead of trusting a function's return value.
  */
+
+declare const process: { env: Record<string, string | undefined> };
 
 const modules: Record<string, () => Promise<any>> = Object.fromEntries(
   Object.entries({
@@ -285,5 +288,101 @@ describe("pull: an ordered cursor over the owner's changes", () => {
     await expectRefusal(t.withIdentity(ALICE).query(api.sync.pull, { since: 0 }), "account_deleting");
     await expectRefusal(t.withIdentity(ALICE).mutation(api.sync.push, { changes: [log("L2", 2)] }), "account_deleting");
     expect(await rows(t, "workoutLogs")).toHaveLength(1);
+  });
+});
+
+describe("accounts are for people 16 and over (ADR-0025)", () => {
+  const aged = (age: unknown, extra: Record<string, unknown> = {}) =>
+    JSON.stringify({ displayName: "Riley", profile: { age, sex: "female" }, ...extra });
+
+  /** The stored profile as an account from before the age rule holds it. */
+  async function storedProfile(t: ReturnType<typeof convexTest>, payload: string) {
+    await t.withIdentity(ALICE).mutation(api.sync.push, { changes: [profile(1, aged(34))] });
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("profiles").collect())[0];
+      await ctx.db.patch(row._id, { payload });
+    });
+  }
+
+  for (const age of [12, 13, 15]) {
+    test(`a new account's profile recording ${age} is refused and nothing is stored, not even the rest of the push`, async () => {
+      const t = convexTest(schema, modules);
+      await expectRefusal(t.withIdentity(ALICE).mutation(api.sync.push, { changes: [log(LOG_ID, 1), profile(1, aged(age))] }), "age_restricted");
+      for (const table of ["users", "profiles", "focusAreas", "workoutLogs"] as const) {
+        expect(await rows(t, table)).toHaveLength(0);
+      }
+    });
+
+    test(`an account already recorded as ${age} may not write anything, may read, and may still be deleted`, async () => {
+      const t = convexTest(schema, modules);
+      await storedProfile(t, aged(age));
+      const alice = t.withIdentity(ALICE);
+      await expectRefusal(alice.mutation(api.sync.push, { changes: [log(LOG_ID, 2)] }), "age_restricted");
+      await expectRefusal(alice.mutation(api.entitlements.appAccountToken, {}), "age_restricted");
+      expect((await alice.query(api.sync.pull, { since: 0 })).changes).toHaveLength(1);
+
+      vi.useFakeTimers();
+      process.env.CLERK_SECRET_KEY = "sk_test_placeholder";
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
+      expect(await alice.action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true });
+      expect(await rows(t, "profiles")).toHaveLength(0);
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+      delete process.env.CLERK_SECRET_KEY;
+    });
+  }
+
+  test("a raised age does not reopen an account recorded as under 16", async () => {
+    const t = convexTest(schema, modules);
+    await storedProfile(t, aged(15));
+    await expectRefusal(t.withIdentity(ALICE).mutation(api.sync.push, { changes: [profile(99, aged(30))] }), "age_restricted");
+  });
+
+  test("a lowered age is refused and the stored profile is kept", async () => {
+    const t = convexTest(schema, modules);
+    await t.withIdentity(ALICE).mutation(api.sync.push, { changes: [profile(1, aged(34))] });
+    await expectRefusal(t.withIdentity(ALICE).mutation(api.sync.push, { changes: [profile(2, aged(15))] }), "age_restricted");
+    expect((await rows(t, "profiles"))[0]).toMatchObject({ payload: aged(34) });
+  });
+
+  test("16, 17, 18 and an unknown age may write", async () => {
+    for (const payload of [aged(16), aged(17), aged(18), aged(undefined), aged("15"), aged(0), "not json", '{"displayName":"Riley"}']) {
+      const t = convexTest(schema, modules);
+      const result = await t.withIdentity(ALICE).mutation(api.sync.push, { changes: [profile(1, payload), log(LOG_ID, 1)] });
+      expect(result.results.map((change: { outcome: string }) => change.outcome)).toEqual(["applied", "applied"]);
+    }
+  });
+});
+
+describe("a recorded age grows with the years since it was given", () => {
+  const given = Date.UTC(2026, 5, 1);
+  const age = (recorded: unknown, now: number, extra: Record<string, unknown> = {}, profileExtra: Record<string, unknown> = {}) =>
+    profileAge({ createdAt: given, profile: { age: recorded, ...profileExtra }, ...extra }, now);
+
+  test("never early, and only by full years", () => {
+    expect(age(15, given)).toBe(15);
+    expect(age(15, given + 365 * 86_400_000)).toBe(15);
+    expect(age(15, given + 366 * 86_400_000)).toBe(16);
+    expect(age(15, given + 3 * 366 * 86_400_000)).toBe(18);
+  });
+
+  test("from when the age was given, when that is later than the profile", () => {
+    const later = given + 2 * 366 * 86_400_000;
+    expect(age(17, later, {}, { ageRecordedAt: later })).toBe(17);
+  });
+
+  test("never from a date before Rep Today, in the future, or missing", () => {
+    const now = given + 10 * 366 * 86_400_000;
+    for (const createdAt of [0, Date.UTC(2025, 11, 31), now + 1, undefined, "2026"]) {
+      expect(age(15, now, { createdAt })).toBe(15);
+    }
+  });
+
+  test("an age that is missing or implausible is unknown", () => {
+    for (const recorded of [undefined, null, "15", 0, -1, 121, Number.NaN]) {
+      expect(age(recorded, given)).toBeNull();
+    }
+    expect(profileAge(null, given)).toBeNull();
+    expect(profileAge({ profile: null }, given)).toBeNull();
   });
 });

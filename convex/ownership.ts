@@ -2,6 +2,7 @@ import { ConvexError } from "convex/values";
 import type { Auth } from "convex/server";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { isBelowAccountAge, payloadAge } from "./agePolicy";
 
 /**
  * The one way an account-data function learns whose data it may touch (M3, ADR-0016).
@@ -47,7 +48,9 @@ export type AccountErrorCode =
   /** The caller, or the deployment, reached the Coach's daily turn limit. */
   | "limit_reached"
   /** The Coach model is not configured or did not answer. */
-  | "coach_unavailable";
+  | "coach_unavailable"
+  /** The recorded age is too low: under 16 for account data, or not known to be 18 for the Coach (ADR-0025). */
+  | "age_restricted";
 
 export function accountError(code: AccountErrorCode, message: string): ConvexError<{ code: AccountErrorCode; message: string }> {
   return new ConvexError({ code, message });
@@ -70,8 +73,16 @@ export async function findAccount(ctx: QueryCtx, ownerId: string): Promise<Doc<"
     .unique();
 }
 
+/** Refuses account data for a recorded age under 16 (ADR-0025). Deletion never calls it, so it always works. */
+export function requireAccountAge(payload: string | undefined, now: number): void {
+  if (isBelowAccountAge(payloadAge(payload, now))) {
+    throw accountError("age_restricted", "Rep Today accounts are for people 16 and over.");
+  }
+}
+
 /**
- * The owner's account row for a write: created on the first write, and refused once deletion has
+ * The owner's account row for a write: created on the first write, and refused while the stored profile
+ * says the owner is under 16, or once deletion has
  * started, so a device that is still syncing cannot put data back while the account is going away.
  * The marked row stays until Clerk has confirmed the user is deleted and every session token issued
  * before then has expired (`convex/accounts.ts`), so no write can recreate it.
@@ -82,6 +93,11 @@ export async function writableAccount(ctx: MutationCtx, owner: Owner): Promise<D
     if (existing.deletionStartedAt !== undefined) {
       throw accountError("account_deleting", "This account is being deleted.");
     }
+    const profile = await ctx.db
+      .query("profiles")
+      .withIndex("by_ownerId", (q) => q.eq("ownerId", owner.ownerId))
+      .unique();
+    requireAccountAge(profile?.payload, Date.now());
     return existing;
   }
   const id = await ctx.db.insert("users", {

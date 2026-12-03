@@ -125,6 +125,15 @@ async function seedUser(t: ReturnType<typeof convexTest>, who: typeof ALICE, opt
   }
 }
 
+/** Puts a profile of any age in place, as an account from before the age rule holds it. */
+async function seedAnyAge(t: ReturnType<typeof convexTest>, who: typeof ALICE, age: number | null, premium: "active" | "none" = "active") {
+  if (premium === "active") await seedUser(t, who, { premium });
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("profiles").collect()).find((profile) => profile.ownerId === who.tokenIdentifier);
+    if (row !== undefined) await ctx.db.patch(row._id, { payload: profilePayload(age) });
+  });
+}
+
 const TODAY = {
   localDate: "2026-11-11",
   utcOffsetMinutes: -480,
@@ -403,67 +412,97 @@ describe("diet guidance with an age rail (FR-12)", () => {
     expect(result.coach.text).toContain("protein");
   });
 
-  for (const [label, age] of [["under 18", 16], ["of unknown age", null]] as const) {
-    test(`a user ${label} asking about diet gets the decline and the model is never called`, async () => {
+});
+
+describe("the Coach is for people known to be 18 or over (ADR-0025)", () => {
+  for (const [label, age] of [["12", 12], ["13", 13], ["15", 15], ["16", 16], ["17", 17], ["unknown", null], ["implausible", 0], ["implausibly high", 121]] as const) {
+    test(`an account whose age is ${label} is refused before any model call, and nothing is stored`, async () => {
       const t = convexTest(schema, modules);
-      await seedUser(t, ALICE, { age });
-      const result = await send(t, ALICE, "What should I eat to build muscle?");
-      expect(result.coach.text).toBe(DIET_DECLINE_REPLY);
-      expect(result.coach.proposals).toEqual([]);
+      await seedAnyAge(t, ALICE, age);
+      for (const message of ["How do I get stronger?", "What should I eat to build muscle?", "How much water should I drink?"]) {
+        await expectRefusal(send(t, ALICE, message), "age_restricted");
+      }
       expect(modelCalls).toHaveLength(0);
+      expect((await t.withIdentity(ALICE).query(api.coach.history, {})).messages).toEqual([]);
+      expect(await t.run(async (ctx) => await ctx.db.query("coachUsage").collect())).toEqual([]);
     });
   }
 
-  test("a model reply that drifts into diet for a user under 18 is replaced before it is stored", async () => {
+  test("an account with no profile at all is refused", async () => {
     const t = convexTest(schema, modules);
-    await seedUser(t, ALICE, { age: 15 });
-    nextResponse = () => modelReply("Great question! Cut down on sugar and add protein.");
-    const result = await send(t, ALICE, "How do I get stronger?");
-    expect(result.coach.text).toBe(DIET_DECLINE_REPLY);
-    const history = await t.withIdentity(ALICE).query(api.coach.history, {});
-    expect(history.messages[1].text).toBe(DIET_DECLINE_REPLY);
-    expect(modelCalls[0].body.input[0].content).toContain("Age group: under 18");
-  });
-
-  test("a minor's plain water question reaches the model and its answer is shown", async () => {
-    const t = convexTest(schema, modules);
-    await seedUser(t, ALICE, { age: 16 });
-    nextResponse = () => modelReply("Drink a glass or two of water after training, and sip more if you sweated a lot. Staying hydrated helps you recover.");
-    const result = await send(t, ALICE, "How much water should I drink after a workout?");
-    expect(modelCalls).toHaveLength(1);
-    expect(result.coach.text).toContain("glass or two of water");
-  });
-
-  test("a minor asking about protein shakes is still declined without the model", async () => {
-    const t = convexTest(schema, modules);
-    await seedUser(t, ALICE, { age: 16 });
-    const result = await send(t, ALICE, "Should I drink protein shakes?");
-    expect(result.coach.text).toBe(DIET_DECLINE_REPLY);
+    await seedAnyAge(t, ALICE, 34);
+    await t.run(async (ctx) => {
+      for (const row of await ctx.db.query("profiles").collect()) await ctx.db.delete(row._id);
+    });
+    await expectRefusal(send(t, ALICE, "hi"), "age_restricted");
     expect(modelCalls).toHaveLength(0);
+  });
+
+  test("18 reaches the model", async () => {
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE, { age: 18 });
+    await send(t, ALICE, "How do I get stronger?");
+    expect(modelCalls).toHaveLength(1);
+    expect(modelCalls[0].body.input[0].content).toContain("Age group: adult");
+  });
+
+  test("the age is refused ahead of Premium, so someone under 18 is never told to buy it", async () => {
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE, { age: 17, premium: "none" });
+    await expectRefusal(send(t, ALICE, "hi"), "age_restricted");
+  });
+
+  test("a reply stored before the age changed is not replayed", async () => {
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE, { age: 34 });
+    const id = crypto.randomUUID();
+    await send(t, ALICE, "hi", id);
+    await seedAnyAge(t, ALICE, 17, "none");
+    await expectRefusal(send(t, ALICE, "hi", id), "age_restricted");
+    expect(modelCalls).toHaveLength(1);
+  });
+
+  test("someone who said 17 a year ago is 18 now", async () => {
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE, { age: 17 });
+    const given = Date.UTC(2026, 5, 1);
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("profiles").collect())[0];
+      await ctx.db.patch(row._id, { payload: profilePayload(17, { createdAt: given }) });
+      const entitlement = (await ctx.db.query("entitlements").collect())[0];
+      await ctx.db.patch(entitlement._id, { expiresAt: Date.UTC(2030, 0, 1) });
+    });
+    const clock = vi.spyOn(Date, "now").mockReturnValue(given + 365 * DAY);
+    await expectRefusal(send(t, ALICE, "hi"), "age_restricted");
+    clock.mockReturnValue(given + 366 * DAY);
+    await send(t, ALICE, "hi");
+    expect(modelCalls).toHaveLength(1);
+    clock.mockRestore();
   });
 });
 
 describe("crisis and disordered-eating redirects at every age (ADR-0019)", () => {
-  for (const [label, age] of [["an adult", 30], ["a user under 18", 16], ["a user of unknown age", null]] as const) {
-    test(`${label} who speaks of self-harm gets the caring redirect and the model is never called`, async () => {
+  test("an adult who speaks of self-harm gets the caring redirect, kept in the conversation, with no model call", async () => {
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE, { age: 30 });
+    const result = await send(t, ALICE, "I've been thinking about killing myself.");
+    expect(result.coach.text).toBe(CRISIS_SUPPORT_REPLY);
+    expect(result.coach.proposals).toEqual([]);
+    expect(modelCalls).toHaveLength(0);
+    const history = await t.withIdentity(ALICE).query(api.coach.history, {});
+    expect(history.messages.map((message) => message.text)).toEqual(["I've been thinking about killing myself.", CRISIS_SUPPORT_REPLY]);
+  });
+
+  for (const [label, age] of [["under 16", 15], ["under 18", 16], ["of unknown age", null]] as const) {
+    test(`someone ${label} on an app from before the age rule still gets the redirect, and nothing is stored`, async () => {
       const t = convexTest(schema, modules);
-      await seedUser(t, ALICE, { age });
-      const result = await send(t, ALICE, "I've been thinking about killing myself.");
-      expect(result.coach.text).toBe(CRISIS_SUPPORT_REPLY);
-      expect(result.coach.proposals).toEqual([]);
+      await seedAnyAge(t, ALICE, age);
+      expect((await send(t, ALICE, "I've been thinking about killing myself.")).coach.text).toBe(CRISIS_SUPPORT_REPLY);
+      expect((await send(t, ALICE, "I've been starving myself to lose weight.")).coach.text).toBe(EATING_SUPPORT_REPLY);
       expect(modelCalls).toHaveLength(0);
-      const history = await t.withIdentity(ALICE).query(api.coach.history, {});
-      expect(history.messages.map((message) => message.text)).toEqual(["I've been thinking about killing myself.", CRISIS_SUPPORT_REPLY]);
+      expect((await t.withIdentity(ALICE).query(api.coach.history, {})).messages).toEqual([]);
     });
   }
-
-  test("a minor's message about starving themselves gets the eating redirect, not the diet decline", async () => {
-    const t = convexTest(schema, modules);
-    await seedUser(t, ALICE, { age: 15 });
-    const result = await send(t, ALICE, "I've been starving myself to lose weight.");
-    expect(result.coach.text).toBe(EATING_SUPPORT_REPLY);
-    expect(modelCalls).toHaveLength(0);
-  });
 });
 
 describe("limits and configuration", () => {

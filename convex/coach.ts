@@ -7,7 +7,8 @@ import { premiumState } from "./entitlements";
 import { catalogMessage, COACH_INSTRUCTIONS, contextMessage, houseStyle, profileFitnessLevel, type TodaySnapshot } from "./coachPrompt";
 import { coachModelConfigured, runCoachModel, type ModelInputMessage } from "./coachModel";
 import { parseToolCalls, proposalReply, type CoachProposal, type ProposalStatus } from "./coachTools";
-import { ageGroup, replyAfterModel, replyBeforeModel } from "./coachSafety";
+import { ageGroup, replyAfterModel, replyBeforeModel, supportReply, supportTopic } from "./coachSafety";
+import { profileAge } from "./agePolicy";
 
 /**
  * The Coach agent on Convex (M4, US-CA01/US-CA03, decisions 25-26, ADR-0017).
@@ -15,6 +16,7 @@ import { ageGroup, replyAfterModel, replyBeforeModel } from "./coachSafety";
  * A Coach turn is one Convex action, authenticated by the Clerk session token like every account
  * function (`requireOwner`). On the server it reads the user's own records - profile and injury
  * areas, sessions, Outside Activities, Custom Workouts, Focus Areas and the conversation so far -
+ * refuses anyone not known to be 18 or over (`convex/agePolicy.ts`, ADR-0025),
  * checks the Premium entitlement Apple's signed data keeps (`convex/entitlements.ts`), applies the
  * crisis rail and the diet age rail (`convex/coachSafety.ts`), asks the model once
  * (`convex/coachModel.ts`), turns its tool calls into proposals (`convex/coachTools.ts`), and stores
@@ -106,6 +108,16 @@ export const send = action({
     if (turn.deleting) {
       throw accountError("account_deleting", "This account is being deleted.");
     }
+    const group = ageGroup(turn.age);
+    if (group !== "adult") {
+      // Only an app from before ADR-0025 can send this. A crisis message still gets its caring redirect
+      // at every age (ADR-0019); nothing about a minor is stored and the model is never called.
+      const support = turn.premium ? supportTopic(message, group) : null;
+      if (support === null) {
+        throw accountError("age_restricted", "The Coach is for people 18 and over.");
+      }
+      return unstoredTurn(args.clientMessageId.toLowerCase(), message, supportReply(support), now);
+    }
     if (turn.existing !== null) {
       return turn.existing;
     }
@@ -118,7 +130,6 @@ export const send = action({
       throw accountError("limit_reached", "The Coach has answered a lot today. Try again tomorrow.");
     }
 
-    const group = ageGroup(turn.age);
     let reply: string;
     let proposals: CoachProposal[] = [];
     // ADR-0019: a crisis or disordered-eating message gets a caring redirect at every age, and (FR-12) a diet
@@ -254,7 +265,7 @@ export const turnContext = internalQuery({
       deleting,
       existing,
       premium: (await premiumState(ctx, ownerId, now)).premium,
-      age: (profile?.profile as Record<string, unknown> | undefined)?.age ?? null,
+      age: profileAge(profile, now),
       profile,
       focusAreas: focus?.areas ?? [],
       logs: newest(await liveRows(ctx, "workoutLogs", ownerId, 60), "completedAt", 14),
@@ -372,6 +383,14 @@ function dailyLimit(name: string, fallback: number): number {
 
 function utcDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
+}
+
+/** A turn answered without being kept: the fixed reply to a message from someone not known to be 18. */
+function unstoredTurn(clientMessageId: string, message: string, reply: string, now: number): { user: CoachMessage; coach: CoachMessage } {
+  return {
+    user: { id: clientMessageId, role: "user", text: message, createdAt: now, proposals: [] },
+    coach: { id: crypto.randomUUID().toLowerCase(), role: "coach", text: reply, createdAt: now + 1, proposals: [] },
+  };
 }
 
 /** A one-way, stable id for the account, for the provider's abuse monitoring. Never the account id itself. */
