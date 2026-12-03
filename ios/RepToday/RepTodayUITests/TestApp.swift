@@ -119,14 +119,27 @@ final class TestApp {
         // Sign-in is the on-device stub (`-RepTodayAccountStub YES`): no XCUITest talks to Clerk, and
         // with no session token nothing syncs. An onboarded launch is also linked to an account, so it
         // opens past the one-time sign-in offer a pre-account user would meet.
-        app.launchArguments = ["-AppState.isOnboarded", onboarded ? "YES" : "NO"]
-            + (liveAccount ? [] : ["-RepTodayAccountStub", "YES"])
-            + (onboarded && !liveAccount && linkedAccount ? ["-AppState.accountUserId", "uitest-account"] : [])
-            + (offersSignIn ? ["-AppState.hasSkippedAccountSignIn", "NO"] : [])
-            + (accountMethod.map { ["-AppState.accountMethod", $0] } ?? [])
-            + (appleDeletion.map { ["-RepTodayAppleDeletion", $0] } ?? [])
-            + (syncOffline ? ["-RepTodaySyncOffline", "YES"] : [])
-            + posture.arguments
+        // Built one statement at a time: as one long expression it is too slow to type-check in CI.
+        var arguments = ["-AppState.isOnboarded", onboarded ? "YES" : "NO"]
+        if !liveAccount {
+            arguments += ["-RepTodayAccountStub", "YES"]
+        }
+        if onboarded && !liveAccount && linkedAccount {
+            arguments += ["-AppState.accountUserId", "uitest-account"]
+        }
+        if offersSignIn {
+            arguments += ["-AppState.hasSkippedAccountSignIn", "NO"]
+        }
+        if let accountMethod {
+            arguments += ["-AppState.accountMethod", accountMethod]
+        }
+        if let appleDeletion {
+            arguments += ["-RepTodayAppleDeletion", appleDeletion]
+        }
+        if syncOffline {
+            arguments += ["-RepTodaySyncOffline", "YES"]
+        }
+        app.launchArguments = arguments + posture.arguments
         app.launch()
         if onboarded && passesWelcomePage {
             passWelcomePage()
