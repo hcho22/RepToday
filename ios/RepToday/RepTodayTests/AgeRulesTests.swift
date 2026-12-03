@@ -453,6 +453,15 @@ final class AgeRulesTests: XCTestCase {
         XCTAssertFalse(presentation.offersErase)
     }
 
+    func testTheAccountScreenInvitesNoSignInUnder16() {
+        let presentation = AccountStatusPresentation(
+            account: nil, status: .signedOut, pendingCount: 0, lastSyncedAt: nil, migrationStage: nil, isTooYoung: true, now: Self.now
+        )
+        XCTAssertFalse(presentation.offersFirstSignIn)
+        XCTAssertEqual(presentation.detail, AgeRulesCopy.noAccountNote)
+        XCTAssertNil(presentation.footer)
+    }
+
     // MARK: - The Coach and Premium
 
     func testTheCoachIsOnlyForPeopleKnownToBe18() async {

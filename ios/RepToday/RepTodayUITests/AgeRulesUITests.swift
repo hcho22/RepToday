@@ -34,25 +34,27 @@ final class AgeRulesUITests: XCTestCase {
         snapshot("03-save-your-plan-15")
 
         // Going back does not give another try.
-        app.buttons["Back"].tap()
-        while !app.otherElements["Age"].exists { app.buttons["Back"].tap() }
-        let row = app.otherElements["Age"]
+        for _ in 0..<10 where !app.staticTexts["The basics"].waitForExistence(timeout: 2) {
+            app.buttons["Back"].firstMatch.tap()
+        }
+        let row = ageRow(in: app)
         let before = row.value as? String
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.frame.maxX - 22, dy: row.frame.midY)).tap()
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.frame.maxX - 22, dy: row.frame.maxY - min(row.frame.height / 2, 34))).tap()
         XCTAssertEqual(row.value as? String, before)
         snapshot("04-basics-fixed")
         walkToLastStep(until: app.staticTexts[Self.noAccountTitle])
         app.buttons["Continue"].tap()
         app.answerHealthPromptIfPresented()
-        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 20), "under 16 finishes setup without an account")
+        XCTAssertTrue(app.tab("Today").waitForExistence(timeout: 20), "under 16 finishes setup without an account")
 
         assertCoachIsForAdults(named: "05-coach-15")
         assertNoPremiumOfferOnProgress(named: "06-progress-15")
 
-        app.tabBars.buttons["Profile"].tap()
+        app.tab("Profile").tap()
         app.buttons["Account"].tap()
         XCTAssertTrue(text(containing: "Accounts are for people 16 and over").waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Sign in"].exists)
+        XCTAssertFalse(text(containing: "Sign in to save").exists)
         snapshot("07-account-15")
         app.buttons["Back"].firstMatch.tap()
         app.buttons["Settings"].tap()
@@ -87,10 +89,15 @@ final class AgeRulesUITests: XCTestCase {
 
         // Not in a new flow either.
         app.terminate()
-        app.launch(.optedOutWithNoProbe, onboarded: false, answersHealthPrompt: false)
-        app.buttons["Already have an account? Sign in"].tap()
+        app.launch(.optedOutWithNoProbe, onboarded: false, answersHealthPrompt: false, keepsRefusedAge: true)
+        let link = app.buttons["Already have an account? Sign in"]
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        if !link.isHittable { scrollUntilHittable(link, in: app) }
+        link.tap()
         XCTAssertTrue(app.staticTexts[Self.noAccountTitle].waitForExistence(timeout: 10))
         app.buttons["Continue"].tap()
+        XCTAssertTrue(app.staticTexts["The basics"].waitForExistence(timeout: 5))
+        scrollUntil(app.otherElements["Age"].exists, in: app, from: 0.6, to: 0.4)
         XCTAssertEqual(app.otherElements["Age"].value as? String, "15 years", "the questions go on with the answer given")
         snapshot("12-first-screen-15-basics")
     }
@@ -112,7 +119,7 @@ final class AgeRulesUITests: XCTestCase {
         chooseAge(17, in: app)
         finishOnboardingThroughSaveYourPlan(in: app)
         app.answerHealthPromptIfPresented()
-        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.tab("Today").waitForExistence(timeout: 30))
         assertCoachIsForAdults(named: "14-coach-17")
         playOneSession()
         assertNoPremiumOfferOnProgress(named: "15-progress-17")
@@ -124,14 +131,14 @@ final class AgeRulesUITests: XCTestCase {
         chooseAge(18, in: app)
         finishOnboardingThroughSaveYourPlan(in: app)
         app.answerHealthPromptIfPresented()
-        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 30))
-        app.tabBars.buttons["Coach"].tap()
+        XCTAssertTrue(app.tab("Today").waitForExistence(timeout: 30))
+        app.tab("Coach").tap()
         XCTAssertFalse(app.staticTexts[Self.coachTitle].waitForExistence(timeout: 3))
         snapshot("16-coach-18")
         playOneSession()
-        app.tabBars.buttons["Progress"].tap()
+        app.tab("Progress").tap()
         let offer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Go deeper with Premium")).firstMatch
-        scrollUntilHittable(offer, in: app)
+        scrollUntilHittable(offer, in: app, maxSwipes: 150)
         XCTAssertTrue(offer.isHittable)
         offer.tap()
         XCTAssertTrue(app.buttons["Restore purchases"].waitForExistence(timeout: 10))
@@ -161,7 +168,7 @@ final class AgeRulesUITests: XCTestCase {
         confirm.buttons["Sign Out"].tap()
         // The app stays open with its plan, now without an account.
         XCTAssertTrue(app.buttons["Delete My Data"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Today"].tap()
+        app.tab("Today").tap()
         XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 20), "today's session is still here")
         snapshot("22-held-after-sign-out")
     }
@@ -192,7 +199,7 @@ final class AgeRulesUITests: XCTestCase {
         walkToLastStep(until: app.staticTexts[Self.noAccountTitle])
         app.buttons["Continue"].tap()
         app.answerHealthPromptIfPresented()
-        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.tab("Today").waitForExistence(timeout: 20))
     }
 
     private func openFirstScreenSignIn() {
@@ -204,7 +211,7 @@ final class AgeRulesUITests: XCTestCase {
     }
 
     private func playOneSession() {
-        app.tabBars.buttons["Today"].tap()
+        app.tab("Today").tap()
         let short = app.buttons["5 minute session"]
         XCTAssertTrue(short.waitForExistence(timeout: 10))
         if !short.isHittable { scrollUntilHittable(short, in: app) }
@@ -220,7 +227,7 @@ final class AgeRulesUITests: XCTestCase {
     }
 
     private func assertCoachIsForAdults(named name: String) {
-        app.tabBars.buttons["Coach"].tap()
+        app.tab("Coach").tap()
         XCTAssertTrue(app.staticTexts[Self.coachTitle].waitForExistence(timeout: 10))
         for offer in ["See Premium plans", "Already on Premium? Sign in", "Sign in"] {
             XCTAssertFalse(app.buttons[offer].exists, "\(offer) is offered")
@@ -232,8 +239,11 @@ final class AgeRulesUITests: XCTestCase {
     }
 
     private func assertNoPremiumOfferOnProgress(named name: String) {
-        app.tabBars.buttons["Progress"].tap()
+        app.tab("Progress").tap()
         _ = app.staticTexts["Progress"].waitForExistence(timeout: 5)
+        // To the end of the page: past its last card when there is a history, then a little more.
+        let bests = app.staticTexts["Your bests"]
+        if bests.exists { scrollUntil(bests.isHittable, in: app, maxSwipes: 150) }
         scrollUntil(false, in: app, maxSwipes: 12)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Go deeper with Premium")).firstMatch.exists)
         snapshot(name)

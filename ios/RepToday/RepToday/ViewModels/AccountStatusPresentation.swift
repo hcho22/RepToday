@@ -35,13 +35,14 @@ struct AccountStatusPresentation: Equatable {
         pendingCount: Int,
         lastSyncedAt: Date?,
         migrationStage: LegacyAccountMigrationStage?,
+        isTooYoung: Bool = false,
         now: Date
     ) {
         accountLine = account.map { Self.methodLine($0.method) } ?? "Not signed in"
         accountDetail = account?.email.flatMap { $0.isEmpty ? nil : $0 }
         offersSignIn = status == .needsSignIn
-        offersFirstSignIn = account == nil
-        footer = status == .ageRestricted ? nil : account == nil
+        offersFirstSignIn = account == nil && !isTooYoung
+        footer = status == .ageRestricted || (account == nil && isTooYoung) ? nil : account == nil
             ? "Your plan, workouts and progress work on this \(DeviceWording.current.phone) without an account. Buying Premium and using the coach need one; restoring a purchase uses your App Store account."
             : "Your plan and sessions live on this \(DeviceWording.current.phone) first and save to your account whenever you're connected. Premium purchases and restores use your App Store account."
         offersErase = status == .accountBeingDeleted
@@ -84,7 +85,9 @@ struct AccountStatusPresentation: Equatable {
             icon = .lock
         case .signedOut:
             headline = "Your plan and sessions are on this \(DeviceWording.current.phone) only."
-            detail = "Sign in to save them to an account, so they're there on your next \(DeviceWording.current.phone)."
+            detail = isTooYoung
+                ? AgeRulesCopy.noAccountNote
+                : "Sign in to save them to an account, so they're there on your next \(DeviceWording.current.phone)."
             icon = .lock
         }
     }

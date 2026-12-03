@@ -104,6 +104,8 @@ final class SkipSignInUITests: XCTestCase {
     func testSigningInFromTheFirstScreenOffersNoSkip() {
         resetThroughAccountDeletion(in: app)
         app.buttons["Already have an account? Sign in"].tap()
+        chooseAge(in: app)
+        app.buttons["Continue"].tap()
         XCTAssertTrue(app.staticTexts["Save your plan"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Skip for now"].exists)
         XCTAssertTrue(app.buttons["Back"].exists)

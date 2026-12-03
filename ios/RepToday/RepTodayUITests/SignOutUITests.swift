@@ -89,6 +89,8 @@ final class SignOutUITests: XCTestCase {
         attachScreenshot(named: "05-welcome-sign-in-link")
 
         link.tap()
+        chooseAge(in: app)
+        app.buttons["Continue"].tap()
         XCTAssertTrue(app.staticTexts["Save your plan"].waitForExistence(timeout: 5))
         app.buttons["Back"].tap()
         XCTAssertTrue(app.staticTexts[Self.onboardingFirstScreenHeadline].waitForExistence(timeout: 5), "Back did not return to Welcome")

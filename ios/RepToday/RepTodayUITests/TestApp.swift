@@ -99,6 +99,8 @@ final class TestApp {
     ///     on the device only.
     ///   - linkedAccount: `false` launches an onboarded app with no account, for `SkipSignInUITests`.
     ///   - offersSignIn: forgets an earlier skip for this launch, as on an install from before accounts.
+    ///   - keepsRefusedAge: keeps an answer under 16 an earlier launch left on the simulator (ADR-0025),
+    ///     for the suite that asserts it is kept. Every other launch starts without one.
     ///   - syncOffline: takes the account backend offline for this launch (Debug builds only), the
     ///     Simulator's stand-in for airplane mode.
     func launch(
@@ -109,7 +111,8 @@ final class TestApp {
         liveAccount: Bool = false,
         linkedAccount: Bool = true,
         offersSignIn: Bool = false,
-        syncOffline: Bool = false
+        syncOffline: Bool = false,
+        keepsRefusedAge: Bool = false
     ) {
         // Sign-in is the on-device stub (`-RepTodayAccountStub YES`): no XCUITest talks to Clerk, and
         // with no session token nothing syncs. An onboarded launch is also linked to an account, so it
@@ -118,6 +121,7 @@ final class TestApp {
             + (liveAccount ? [] : ["-RepTodayAccountStub", "YES"])
             + (onboarded && !liveAccount && linkedAccount ? ["-AppState.accountUserId", "uitest-account"] : [])
             + (offersSignIn ? ["-AppState.hasSkippedAccountSignIn", "NO"] : [])
+            + (keepsRefusedAge ? [] : ["-AppState.refusedAccountAge", "none"])
             + (syncOffline ? ["-RepTodaySyncOffline", "YES"] : [])
             + posture.arguments
         app.launch()
@@ -199,6 +203,11 @@ final class TestApp {
     var sheets: XCUIElementQuery { app.sheets }
     var switches: XCUIElementQuery { app.switches }
     var tabBars: XCUIElementQuery { app.tabBars }
+
+    /// A main tab: in the tab bar on an iPhone, a plain button in the floating bar on an iPad.
+    func tab(_ title: String) -> XCUIElement {
+        UIDevice.current.userInterfaceIdiom == .pad ? app.buttons[title].firstMatch : app.tabBars.buttons[title]
+    }
     var navigationBars: XCUIElementQuery { app.navigationBars }
     var links: XCUIElementQuery { app.links }
     var textFields: XCUIElementQuery { app.textFields }

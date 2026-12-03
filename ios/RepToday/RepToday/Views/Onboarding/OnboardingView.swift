@@ -78,6 +78,9 @@ struct OnboardingView: View {
                             .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: isRoomy ? .center : .topLeading)
                     }
                     .scrollDismissesKeyboard(.interactively)
+                    // Every screen opens at its top: one scroll view carried the last one's position over,
+                    // which at the largest text sizes hid the next one's title.
+                    .id(ScreenIdentity(step: viewModel.step, isTooYoung: signIn.phase == .tooYoung))
                 }
 
                 // The sign-in panel explains its own outcome on the last step.
@@ -110,6 +113,11 @@ struct OnboardingView: View {
             // sink enforces consent, so an opted-out install produces no durable/network work.
             viewModel.onboardingStarted()
         }
+    }
+
+    private struct ScreenIdentity: Hashable {
+        let step: OnboardingViewModel.Step
+        let isTooYoung: Bool
     }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass

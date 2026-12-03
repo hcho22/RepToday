@@ -312,6 +312,8 @@ final class AccountEndToEndUITests: XCTestCase {
         let link = app.buttons["Already have an account? Sign in"]
         XCTAssertTrue(link.waitForExistence(timeout: 20), "Welcome offers signing in")
         link.tap()
+        chooseAge(in: app)
+        app.buttons["Continue"].tap()
         finishOnboardingThroughSaveYourPlan(in: app, email: email)
         app.answerHealthPromptIfPresented()
     }

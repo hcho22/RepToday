@@ -20,8 +20,9 @@ struct AccountView: View {
     @State private var isEraseConfirmationPresented = false
     @State private var isErasing = false
     @State private var eraseFailed = false
-    /// Whether the person here is under 16, so no account is offered (ADR-0025).
-    @State private var isTooYoung = false
+    /// Whether the person here is under 16, so no account is offered (ADR-0025); `nil` until it is read,
+    /// when nothing is offered yet.
+    @State private var isTooYoung: Bool?
 
     var body: some View {
         let presentation = AccountStatusPresentation(
@@ -32,6 +33,7 @@ struct AccountView: View {
             pendingCount: syncCoordinator?.pendingCount ?? 0,
             lastSyncedAt: syncCoordinator?.lastSyncedAt,
             migrationStage: appState.legacyMigrationStage,
+            isTooYoung: isTooYoung == true,
             now: Date()
         )
         ScrollView {
@@ -59,14 +61,7 @@ struct AccountView: View {
                     AccountSignInPanel(viewModel: reSignIn)
                 }
 
-                if presentation.offersFirstSignIn && isTooYoung {
-                    Text(AgeRulesCopy.noAccountNote)
-                        .font(Theme.Typography.callout)
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, Theme.Spacing.xs)
-                        .padding(.top, Theme.Spacing.xs)
-                } else if presentation.offersFirstSignIn {
+                if presentation.offersFirstSignIn, isTooYoung == false {
                     Button { isSignInPresented = true } label: {
                         Text("Sign in")
                             .font(Theme.Typography.button)
@@ -92,7 +87,7 @@ struct AccountView: View {
                     .accessibilityHint("Sign out or delete your account there")
                 }
 
-                if let footer = presentation.footer, !(presentation.offersFirstSignIn && isTooYoung) {
+                if let footer = presentation.footer {
                     Text(footer)
                         .font(Theme.Typography.callout)
                         .foregroundStyle(Theme.Colors.textSecondary)

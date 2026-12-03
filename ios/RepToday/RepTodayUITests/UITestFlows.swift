@@ -25,9 +25,7 @@ extension XCTestCase {
     /// Answers the age question on the basics step (or before signing in), which opens with no answer:
     /// the first press of plus lands on the question's start, and plus or minus walks to `age` from there.
     func chooseAge(_ age: Int = 30, in app: TestApp, file: StaticString = #filePath, line: UInt = #line) {
-        let row = app.otherElements["Age"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "no Age row", file: file, line: line)
-        if !row.isHittable { scrollUntilHittable(row, in: app) }
+        let row = ageRow(in: app, file: file, line: line)
         func press(_ button: Int) {
             // The row's two 44 pt buttons end it, plus last, 8 pt apart.
             let x = row.frame.maxX - 22 - CGFloat(button) * 52
@@ -40,6 +38,17 @@ extension XCTestCase {
             press((current() ?? 0) > age ? 1 : 0)
         }
         XCTAssertEqual(current(), age, "the age row never reached \(age)", file: file, line: line)
+    }
+
+    /// The Age row, scrolled clear of the pinned buttons, which at the largest text cover the bottom of
+    /// the screen.
+    func ageRow(in app: TestApp, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let row = app.otherElements["Age"]
+        _ = row.waitForExistence(timeout: 5)
+        let screen = app.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).screenPoint.y
+        scrollUntil(row.exists && row.frame.maxY < screen * 0.72, in: app, from: 0.6, to: 0.4)
+        XCTAssertTrue(row.exists, "no Age row", file: file, line: line)
+        return row
     }
 
     /// Walks the onboarding flow from wherever it is to "Save your plan" on the primary button, then
@@ -198,7 +207,7 @@ extension XCTestCase {
     func resetThroughAccountDeletion(in app: TestApp) {
         app.terminate()
         app.launch(.optedOutWithNoProbe)
-        let profile = app.tabBars.buttons["Profile"]
+        let profile = app.tab("Profile")
         XCTAssertTrue(profile.waitForExistence(timeout: 20), "the app never reached the main tabs")
         profile.tap()
         app.buttons["Settings"].tap()
