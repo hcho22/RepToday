@@ -68,11 +68,12 @@ struct OnboardingView: View {
                 GeometryReader { viewport in
                     ScrollView {
                         stepContent
-                            .padding(.horizontal, Theme.Spacing.screenMargin)
+                            .environment(\.storyStageScale, isRoomy && viewport.size.height >= 760 ? 1.6 : 1)
+                            .screenColumn()
                             // The story screens sit their overline 2 pt nearer the pager, as the mockups do.
                             .padding(.top, viewModel.step.isStory ? 10 : Theme.Spacing.smd)
                             .padding(.bottom, Theme.Spacing.mlg)
-                            .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: .topLeading)
+                            .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: isRoomy ? .center : .topLeading)
                     }
                     .scrollDismissesKeyboard(.interactively)
                 }
@@ -84,7 +85,7 @@ struct OnboardingView: View {
                         .foregroundStyle(Theme.Colors.danger)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, Theme.Spacing.screenMargin)
+                        .screenColumn(alignment: .center)
                         .padding(.bottom, Theme.Spacing.sm)
                 }
 
@@ -94,11 +95,12 @@ struct OnboardingView: View {
                     }
                     navigationControls
                 }
-                .padding(.horizontal, Theme.Spacing.screenMargin)
+                .screenColumn(alignment: .center)
                 .padding(.top, 10)
                 .padding(.bottom, Theme.Spacing.sm)
             }
         }
+        .clearsWindowControls()
         .animation(.easeInOut(duration: 0.2), value: viewModel.step)
         .onAppear {
             // US-T08: `onboarding_started` fires on the first onboarding screen's appearance. The view
@@ -107,6 +109,11 @@ struct OnboardingView: View {
             viewModel.onboardingStarted()
         }
     }
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    /// Whether the screen is an iPad's: a step shorter than it is centered rather than held at the top.
+    private var isRoomy: Bool { horizontalSizeClass == .regular }
 
     // MARK: - Progress
 
@@ -122,7 +129,7 @@ struct OnboardingView: View {
                     .frame(height: 6)
             }
         }
-        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .screenColumn()
         .accessibilityElement()
         .accessibilityLabel("Step \(viewModel.progressPosition) of \(viewModel.progressSteps.count)")
     }
@@ -282,9 +289,14 @@ private struct StepHeader: View {
 private struct WelcomeStep: View {
     @Bindable var viewModel: OnboardingViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            if horizontalSizeClass == .regular {
+                Spacer(minLength: 0)
+            }
+
             StoryWelcomeVisual()
 
             if viewModel.offersSignInFromWelcome && dynamicTypeSize.isAccessibilitySize {
@@ -840,7 +852,7 @@ private struct SaveYourPlanStep: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.mlg) {
             StepHeader(
                 title: "Save your plan",
-                subtitle: "Sign in to keep your plan and every session you finish, on this phone and the next. Rep Today still works offline - it saves to your account whenever you're connected."
+                subtitle: "Sign in to keep your plan and every session you finish, on this \(DeviceWording.current.phone) and the next. Rep Today still works offline - it saves to your account whenever you're connected."
             )
 
             AccountSignInPanel(viewModel: signIn)

@@ -15,7 +15,7 @@ enum CoachDataDisclosureCopy {
     static let title = "How the coach uses your data"
 
     /// The modal's opening line.
-    static let intro = "Rep Today builds your daily sessions on your phone. The coach is different: it runs on "
+    static let intro = "Rep Today builds your daily sessions on your \(DeviceWording.current.phone). The coach is different: it runs on "
         + "Rep Today's servers and asks an AI service to write its replies - so here's exactly what it uses."
 
     static let whatIsSentTitle = "What's sent to OpenAI"

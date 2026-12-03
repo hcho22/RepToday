@@ -27,7 +27,7 @@ struct AccountOfferView: View {
             Theme.Colors.background.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                ScrollView {
+                CenteringScrollView {
                     VStack(alignment: .leading, spacing: Theme.Spacing.mlg) {
                         if signIn.showsScreenHeading {
                             IconView(icon: .profile, size: 56)
@@ -36,7 +36,7 @@ struct AccountOfferView: View {
 
                             AccountScreenHeader(
                                 title: "Keep your history",
-                                text: "Rep Today can now save to your account. Sign in and everything on this phone - your plan and every session you've finished - comes with you."
+                                text: "Rep Today can now save to your account. Sign in and everything on this \(DeviceWording.current.phone) - your plan and every session you've finished - comes with you."
                             )
                         }
 
@@ -44,7 +44,7 @@ struct AccountOfferView: View {
                             .padding(.top, signIn.showsScreenHeading ? 0 : Theme.Spacing.xl)
 
                         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                            Text("Your sessions stay on this phone while they save, and you can keep training offline.")
+                            Text("Your sessions stay on this \(DeviceWording.current.phone) while they save, and you can keep training offline.")
                                 .font(Theme.Typography.fieldLabel.weight(.regular))
                                 .foregroundStyle(Theme.Colors.text2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -58,7 +58,7 @@ struct AccountOfferView: View {
                             .accessibilityLabel("Privacy Policy")
                         }
                     }
-                    .padding(.horizontal, Theme.Spacing.screenMargin)
+                    .screenColumn()
                     .padding(.bottom, Theme.Spacing.xl)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -66,7 +66,7 @@ struct AccountOfferView: View {
 
                 AccountSkipButton(isWorking: signIn.activity == .leaving) { skip() }
                     .disabled(signIn.isWorking)
-                    .padding(.horizontal, Theme.Spacing.screenMargin)
+                    .screenColumn()
                     .padding(.top, 10)
                     .padding(.bottom, Theme.Spacing.sm)
             }
@@ -84,7 +84,7 @@ struct AccountOfferView: View {
 /// The words of skipping sign-in, shared by "Save your plan" and the one-time offer.
 enum AccountSkipCopy {
     static let title = "Skip for now"
-    static let explanation = "Not ready? Skip for now. Your plan, workouts and progress all work on this phone, and you can sign in later from Profile."
+    static let explanation = "Not ready? Skip for now. Your plan, workouts and progress all work on this \(DeviceWording.current.phone), and you can sign in later from Profile."
     static let hint = "Uses Rep Today without an account. You can sign in later from Profile"
 }
 

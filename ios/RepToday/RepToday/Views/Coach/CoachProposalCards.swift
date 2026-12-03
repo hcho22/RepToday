@@ -49,7 +49,7 @@ enum CoachProposalCopy {
         case .focusAreas:
             return "Focused movements get a little more attention on their days. Your Training Days stay the same."
         case let .reminder(_, _, weekdays):
-            return "\(CoachReminderCopy.days(weekdays)). A notification on this iPhone - change or delete it in Settings."
+            return "\(CoachReminderCopy.days(weekdays)). A notification on this \(DeviceWording.current.iPhone) - change or delete it in Settings."
         case let .customWorkout(draft):
             return draft.note
         }

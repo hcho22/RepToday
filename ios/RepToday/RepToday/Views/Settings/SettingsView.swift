@@ -193,7 +193,7 @@ struct SettingsView: View {
                 }
                 GroupFooter(appState.account != nil ? Self.signOutFooter + "\n\n" + Self.deleteAccountFooter : Self.deleteDataFooter)
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn()
             .padding(.bottom, Theme.Spacing.mlg)
         }
         // Every appearance re-reads: the player's one-time choice may have stored a Trainer while
@@ -325,7 +325,7 @@ struct SettingsView: View {
         .disabled(isAccountActionRunning)
         .accessibilityLabel(Self.signOutTitle)
         .accessibilityValue(progress ?? "")
-        .accessibilityHint("Signs you out and removes your Rep Today data from this iPhone")
+        .accessibilityHint("Signs you out and removes your Rep Today data from this \(DeviceWording.current.iPhone)")
     }
 
     /// What the Sign Out row says while it works, or `nil` when it is idle.
@@ -439,7 +439,7 @@ struct SettingsView: View {
     static let signOutConfirmTitle = "Sign out of Rep Today?"
 
     static let signOutConfirmMessage = """
-        Your plan and workouts stay saved to your account. Signing out removes them from this iPhone \
+        Your plan and workouts stay saved to your account. Signing out removes them from this \(DeviceWording.current.iPhone) \
         until you sign in again.
         """
 
@@ -461,7 +461,7 @@ struct SettingsView: View {
 
     /// The Account section footer's first paragraph, shown with the Sign Out row.
     static let signOutFooter = """
-        Signing out removes your Rep Today data from this iPhone. Your account keeps it, and it comes \
+        Signing out removes your Rep Today data from this \(DeviceWording.current.iPhone). Your account keeps it, and it comes \
         back when you sign in again.
         """
 
@@ -476,12 +476,12 @@ struct SettingsView: View {
     static let deleteDataTitle = "Delete My Data"
 
     static let deleteDataFooter = """
-        Your plan and workouts are on this iPhone only. Deleting permanently removes your profile and \
+        Your plan and workouts are on this \(DeviceWording.current.iPhone) only. Deleting permanently removes your profile and \
         workout history from it. This can't be undone.
         """
 
     static let confirmMessageNoAccount = """
-        This permanently deletes your profile and workout history from this iPhone. This can't be undone. \
+        This permanently deletes your profile and workout history from this \(DeviceWording.current.iPhone). This can't be undone. \
         Deleting your data does not cancel your App Store subscription.
         """
 

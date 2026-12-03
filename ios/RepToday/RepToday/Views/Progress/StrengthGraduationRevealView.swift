@@ -94,18 +94,15 @@ struct StrengthGraduationRevealView: View {
                         }
                     }
                 }
-                .padding(.horizontal, Theme.Spacing.screenMargin)
+                .screenColumn()
                 .padding(.bottom, Theme.Spacing.mlg)
-                .frame(maxWidth: 560, alignment: .leading)
-                .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
 
             dismissButton
-                .padding(.horizontal, Theme.Spacing.screenMargin)
+                .screenColumn()
                 .padding(.top, 10)
                 .padding(.bottom, Theme.Spacing.sm)
-                .frame(maxWidth: 560)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.background.ignoresSafeArea())

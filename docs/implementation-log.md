@@ -1502,7 +1502,7 @@ What landed:
   The session's Trainer travels down the player as the `\.trainer` environment value.
   The card shows the poses in every state; the work window and a running hold show an 80 pt compact `CountdownRing` beside the exercise name (`ActiveSessionView.exerciseHeadline`), and the full-card hold ring is gone.
   The ring's stroke is now inset inside its frame, so a ring is exactly its diameter (the rest ring draws 12 pt smaller than before).
-  On a short screen (player under 700 pt) the column runs at a tight rhythm at every station (`ActiveSessionView.isCompactColumn`) and the card takes the room left (`ExerciseDemoView.fittedHeight`, never below 110 pt), so the name, the ring and the whole round tracker stay above the controls; a 393x852 pt iPhone 16 keeps the full rhythm and, unless a long name leaves its column short of room, the full 220 pt card.
+  On a short screen (player under 700 pt) the column runs at a tight rhythm at every station (`ActiveSessionView.isCompactColumn`) and the card takes the room left (`ActiveSessionView.cardHeight`, never below 110 pt), so the name, the ring and the whole round tracker stay above the controls; a 393x852 pt iPhone 16 keeps the full rhythm and, unless a long name leaves its column short of room, the full 220 pt card.
   The card fit ignores a measured change under 0.01 pt (`ActiveSessionView.isMeasurementChange`): on iOS 18 the height around the card can flip by floating-point noise, and acting on it relaid the player out forever.
   `artifacts/reports/US-TP13/validation.md` records the per-state card heights on a 375x667 pt iPhone SE.
 - **Rest overlay (US-TP08).** `RestView` shows `currentStep`'s poses under the next-up text on transition beats, between-round rests and the switch-sides beat.
@@ -2164,3 +2164,14 @@ ADR-0024 owns the decision, and `CONTEXT.md` ("Account") the vocabulary.
   `signInEnded()` checks the linked account first, as ADR-0024 (point 4) describes.
 - **Coach.** `CoachViewModel.Access.signedOut` shows the preview, or a sign-in prompt when this phone already owns Premium.
 - **Landing places.** Sign Out, Delete Account and Delete My Data all end on the first onboarding screen.
+
+## iPad layout (2026-12-03)
+
+- Every main screen takes its side margin from `screenColumn()` (`DesignSystem/AdaptiveLayout.swift`): the 20 pt margin on a phone, a centered column at most `Theme.Spacing.readableWidth` wide on an iPad.
+  Full-screen moments (onboarding, the sign-in offer, the Coach preview, the finish screen) also center vertically at a regular width.
+- `SessionLayout` sizes the session: the phone's layout below 600 pt of width, one large centered column when taller than wide, and the Trainer beside the timer when wider than tall.
+- `clearsWindowControls()` (inside `statusBarBacking()`, and on the session, onboarding and Welcome) keeps screens with no navigation bar clear of iPadOS 26's window buttons.
+- The consistency chart's headroom sits outside the chart; padding the plot had moved the line but not its grid.
+- On an iPad the paywall and sign-in sheets are `surface1` with an outline, and the paywall is taller.
+  At the accessibility text sizes the iPad paywall lists its plans first; the iPhone keeps its order.
+- `DeviceWording` supplies "phone", "iPhone" or "iPad" to every sentence that names the device.

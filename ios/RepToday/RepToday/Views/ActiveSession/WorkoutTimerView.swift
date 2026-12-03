@@ -44,6 +44,9 @@ struct WorkoutTimerView: View {
     var isRunning = true
     /// The rest screen's hero timer draws larger.
     var isHero = false
+    /// The running numerals' size on a roomy screen (`SessionLayout.timerSize`), which every other size and
+    /// the bar scale from and which centers the numerals; `nil` draws the phone's sizes.
+    var size: CGFloat? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var width: CGFloat = 402
@@ -57,12 +60,12 @@ struct WorkoutTimerView: View {
 
     var body: some View {
         let color = isPaused ? Theme.Colors.text3 : (isLastSeconds ? Theme.Colors.sun : tone)
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+        VStack(alignment: size == nil ? .leading : .center, spacing: Theme.Spacing.sm) {
             labelRow
             numerals(color: color)
             bar(color: color)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: size == nil ? .leading : .center)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(spokenName), \(CountWording.phrase(remaining, singular: "second", plural: "seconds")) remaining")
@@ -72,6 +75,10 @@ struct WorkoutTimerView: View {
     @ViewBuilder
     private var labelRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.smd) {
+            if size != nil {
+                // A roomy screen centers the label over its centered numerals.
+                Spacer(minLength: 0)
+            }
             if isPaused {
                 pill("Paused", filled: false)
             } else if isLastSeconds {
@@ -107,23 +114,23 @@ struct WorkoutTimerView: View {
     }
 
     private func numerals(color: Color) -> some View {
-        let size = numeralSize
+        let pointSize = numeralSize
         return Text(ActiveSessionView.clockText(max(0, remaining)))
-            .font(Theme.Typography.timer(size: size))
+            .font(Theme.Typography.timer(size: pointSize))
             .monospacedDigit()
-            .tracking(Theme.Typography.timerTracking * size)
+            .tracking(Theme.Typography.timerTracking * pointSize)
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize()
             // The numerals' line box is the type's own (116 pt for 132): the font's generous ascent and
             // descent overhang it evenly, so the label and bar sit close, as in the design.
-            .frame(height: size * Self.lineHeightRatio)
-            .modifier(LastSecondsBeat(trigger: remaining, isActive: isLastSeconds && !reduceMotion))
+            .frame(height: pointSize * Self.lineHeightRatio)
+            .modifier(LastSecondsBeat(trigger: remaining, isActive: isLastSeconds && !reduceMotion, anchor: size == nil ? .leading : .center))
     }
 
     private func bar(color: Color) -> some View {
         let elapsed = total > 0 ? min(1, max(0, 1 - Double(remaining) / Double(total))) : 0
-        let height = isLastSeconds ? Theme.Spacing.timerBarLastHeight : Theme.Spacing.timerBarHeight
+        let height = (isLastSeconds ? Theme.Spacing.timerBarLastHeight : Theme.Spacing.timerBarHeight) * (size == nil ? 1 : 1.4)
         return GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.Colors.surface3)
@@ -143,7 +150,11 @@ struct WorkoutTimerView: View {
 
     /// The numerals' point size for the state, the screen width and the time's length.
     private var numeralSize: CGFloat {
-        let narrow = width < 390
+        let narrow = size == nil && width < 390
+        return phoneNumeralSize(narrow: narrow) * (size.map { $0 / 132 } ?? 1)
+    }
+
+    private func phoneNumeralSize(narrow: Bool) -> CGFloat {
         if remaining >= 600 { return narrow ? 88 : 104 }
         if isLastSeconds { return narrow ? 120 : 148 }
         if isHero, kind == .rest { return narrow ? 128 : 156 }
@@ -158,11 +169,12 @@ struct WorkoutTimerView: View {
 private struct LastSecondsBeat: ViewModifier {
     let trigger: Int
     let isActive: Bool
+    let anchor: UnitPoint
 
     func body(content: Content) -> some View {
         if isActive {
             content.keyframeAnimator(initialValue: CGFloat(1), trigger: trigger) { view, scale in
-                view.scaleEffect(scale, anchor: .leading)
+                view.scaleEffect(scale, anchor: anchor)
             } keyframes: { _ in
                 SpringKeyframe(1.06, duration: 0.09, spring: .init(response: 0.18, dampingRatio: 0.6))
                 SpringKeyframe(1.0, duration: 0.09, spring: .init(response: 0.18, dampingRatio: 0.6))

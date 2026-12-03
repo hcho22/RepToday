@@ -40,8 +40,8 @@ struct AccountStatusPresentation: Equatable {
         offersSignIn = status == .needsSignIn
         offersFirstSignIn = account == nil
         footer = account == nil
-            ? "Your plan, workouts and progress work on this phone without an account. Buying Premium and using the coach need one; restoring a purchase uses your App Store account."
-            : "Your plan and sessions live on this phone first and save to your account whenever you're connected. Premium purchases and restores use your App Store account."
+            ? "Your plan, workouts and progress work on this \(DeviceWording.current.phone) without an account. Buying Premium and using the coach need one; restoring a purchase uses your App Store account."
+            : "Your plan and sessions live on this \(DeviceWording.current.phone) first and save to your account whenever you're connected. Premium purchases and restores use your App Store account."
         offersErase = status == .accountBeingDeleted
 
         let moving = migrationStage == .queuingUpload || migrationStage == .uploading
@@ -57,27 +57,27 @@ struct AccountStatusPresentation: Equatable {
             icon = .refresh
         case .waitingForConnection:
             headline = pendingCount > 0 ? "\(waiting) will save when you're online." : "Waiting for a connection."
-            detail = "Everything stays on this phone until then."
+            detail = "Everything stays on this \(DeviceWording.current.phone) until then."
             icon = .clock
         case .retrying:
             headline = pendingCount > 0 ? "\(waiting) waiting to save." : "Saving to your account."
-            detail = "We'll keep trying. Everything stays on this phone until then."
+            detail = "We'll keep trying. Everything stays on this \(DeviceWording.current.phone) until then."
             icon = .refresh
         case .needsSignIn:
             headline = "Sign in again to keep saving to your account."
-            detail = "Everything stays on this phone until you do."
+            detail = "Everything stays on this \(DeviceWording.current.phone) until you do."
             icon = .profile
         case .accountBeingDeleted:
             headline = "This account is being deleted."
-            detail = "That finishes on its own. This phone keeps its plan and sessions until you erase them. Erasing them lets you set up with another account, starting fresh on this phone."
+            detail = "That finishes on its own. This \(DeviceWording.current.phone) keeps its plan and sessions until you erase them. Erasing them lets you set up with another account, starting fresh on this \(DeviceWording.current.phone)."
             icon = .trash
         case .localOnly:
-            headline = "This build keeps your data on this phone only."
+            headline = "This build keeps your data on this \(DeviceWording.current.phone) only."
             detail = nil
             icon = .lock
         case .signedOut:
-            headline = "Your plan and sessions are on this phone only."
-            detail = "Sign in to save them to an account, so they're there on your next phone."
+            headline = "Your plan and sessions are on this \(DeviceWording.current.phone) only."
+            detail = "Sign in to save them to an account, so they're there on your next \(DeviceWording.current.phone)."
             icon = .lock
         }
     }

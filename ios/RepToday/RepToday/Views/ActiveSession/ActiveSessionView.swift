@@ -53,13 +53,12 @@ struct ActiveSessionView: View {
     @State private var startsAfterExplainer = false
 
     /// The height of the player's visible scroll area, and of everything in its column but the exercise
-    /// card, measured so the card can fit a short screen (`cardHeight`). Unmeasured, there is room.
+    /// card - the overline, the words, and the timer with any stacked actions - measured so the card can
+    /// fit a short screen (`cardHeight`). Unmeasured, there is room.
     @State private var scrollHeight = CGFloat.infinity
-    @State private var heightAroundCard: CGFloat = 0
-
-    /// The height of the timer (and any stacked actions) at the foot of the column, measured so the
-    /// card is fitted to the room left above it.
-    @State private var heightBelowColumn: CGFloat = 0
+    @State private var contextHeight: CGFloat = 0
+    @State private var wordsHeight: CGFloat = 0
+    @State private var timerHeight: CGFloat = 0
 
     /// Whether the running timer is in its last three seconds, as the timer reports it, so Done can
     /// turn `sun` with it.
@@ -292,7 +291,11 @@ struct ActiveSessionView: View {
             session
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { playerWidth = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            playerWidth = size.width
+            playerHeight = size.height
+        }
+        .clearsWindowControls()
     }
 
     private var session: some View {
@@ -304,7 +307,7 @@ struct ActiveSessionView: View {
             if viewModel.isComplete {
                 completionState
             } else if viewModel.isResting {
-                RestView(viewModel: viewModel, tone: tone, width: playerWidth) { close() }
+                RestView(viewModel: viewModel, tone: tone, layout: layout) { close() }
             } else {
                 player
             }
@@ -395,7 +398,7 @@ struct ActiveSessionView: View {
     /// one column gap below, the workout timer - with Done and the quiet actions pinned below. A roomy
     /// phone leaves its spare height under the timer, above the pinned actions. On a short screen or at
     /// large text the column scrolls beneath the pinned actions, the stage first shrinking to fit; the
-    /// timer is never drawn under the art or the controls.
+    /// timer is never drawn under the art or the controls. A bigger screen arranges the same parts per `SessionLayout`.
     private var player: some View {
         VStack(spacing: 0) {
             SessionTopBar(
@@ -405,64 +408,77 @@ struct ActiveSessionView: View {
                 tone: tone.color,
                 canPause: viewModel.canUserPause,
                 isPaused: viewModel.isUserPaused,
-                onTogglePause: togglePause
+                onTogglePause: togglePause,
+                contentWidth: layout.contentWidth
             )
 
             if let step = viewModel.currentStep {
-                let cardHeight = cardHeight
-                let rhythm = isCompactColumn ? Self.compactColumnRhythm : Self.columnRhythm
+                let layout = layout
+                let rhythm = rhythm
                 let stacksActions = stacksSecondaryActions
+                // One layout value rather than two bodies, so turning an iPad never restarts the timer.
+                let arrangement = layout.arrangement == .sideBySide
+                    ? AnyLayout(HStackLayout(alignment: .center, spacing: SessionLayout.pairSpacing))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: rhythm))
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        VStack(alignment: .leading, spacing: rhythm) {
-                            blockContext(step)
+                    VStack(alignment: .leading, spacing: rhythm) {
+                        blockContext(step)
+                            .dynamicTypeSize(...Self.columnTypeCap)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                if Self.isMeasurementChange(height, from: contextHeight) { contextHeight = height }
+                            }
+
+                        arrangement {
                             // The card belongs to the Trainer's poses in every state (ADR-0008): the rep
                             // work window, a running or idle hold, a rep-based stretch. The timer sits
-                            // below, so starting one never changes what the card shows. The no-art mark
-                            // pulses only on an idle card, as the demo slot always did.
+                            // below (or beside) it, so starting one never changes what the card shows.
+                            // The no-art mark pulses only on an idle card, as the demo slot always did.
                             ExerciseDemoView(
                                 prescription: step.prescription,
                                 height: cardHeight,
                                 animatesGlyph: !(viewModel.isHolding || viewModel.currentStepAutoAdvances)
                             )
-                            exerciseHeadline(step)
-                            if let cue = step.prescription.exercise.cue {
-                                exerciseCue(cue)
-                            }
-                            setTracker(step)
-                        }
-                        .dynamicTypeSize(...Self.columnTypeCap)
-                        // Measured without the card, so the card can be fitted to what is left.
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height - cardHeight } action: { height in
-                            if Self.isMeasurementChange(height, from: heightAroundCard) { heightAroundCard = height }
-                        }
+                            .dynamicTypeSize(...Self.columnTypeCap)
+                            .frame(width: layout.arrangement == .sideBySide ? layout.stageWidth : nil)
 
-                        // The timer follows the content above at the column's rhythm; whatever height
-                        // a roomy phone has left over stays below it.
-                        Color.clear.frame(height: rhythm)
-
-                        VStack(alignment: .leading, spacing: rhythm) {
-                            timer
+                            VStack(alignment: .leading, spacing: rhythm) {
+                                VStack(alignment: .leading, spacing: rhythm) {
+                                    exerciseHeadline(step)
+                                    if let cue = step.prescription.exercise.cue {
+                                        exerciseCue(cue)
+                                    }
+                                    setTracker(step)
+                                }
                                 .dynamicTypeSize(...Self.columnTypeCap)
-                            if stacksActions {
-                                stackedSecondaryActions
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                    if Self.isMeasurementChange(height, from: wordsHeight) { wordsHeight = height }
+                                }
+
+                                // The timer follows the words at the column's rhythm; whatever height a
+                                // roomy phone has left over stays below it.
+                                VStack(alignment: .leading, spacing: rhythm) {
+                                    timer
+                                        .dynamicTypeSize(...Self.columnTypeCap)
+                                    if stacksActions {
+                                        stackedSecondaryActions
+                                    }
+                                }
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                    if Self.isMeasurementChange(height, from: timerHeight) { timerHeight = height }
+                                }
                             }
-                        }
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                            if Self.isMeasurementChange(height, from: heightBelowColumn) { heightBelowColumn = height }
                         }
                     }
-                    .padding(.horizontal, Theme.Spacing.screenMargin)
+                    .screenColumn(maxWidth: layout.contentWidth)
                     .padding(.top, rhythm)
                     .padding(.bottom, Self.columnBottomPadding)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minHeight: layout.isRoomy && scrollHeight.isFinite ? scrollHeight : nil)
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollHeight = $0 }
             }
 
             controls
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { playerHeight = $0 }
         // A swap on a hold ends the leg and lands on the substitute idle; re-arm the hands-free
         // auto-start once the swap settles (US-CC05), mirroring how `WorkWindowCountdownView` re-arms the
         // work window - the view stays mounted through a swap, so no fresh `onAppear` fires. Keyed on the
@@ -479,17 +495,41 @@ struct ActiveSessionView: View {
     /// timer clear the controls. The short screen's column also runs at its tight rhythm
     /// (`isCompactColumn`) at every station, so its spacing never changes from one to the next.
     private var cardHeight: CGFloat {
-        let natural = ExerciseDemoView.naturalHeight(width: playerWidth - 2 * Theme.Spacing.screenMargin)
-        let rhythm = isCompactColumn ? Self.compactColumnRhythm : Self.columnRhythm
-        // The column above the card and the gap above the timer each take one rhythm.
-        let room = scrollHeight - heightAroundCard - heightBelowColumn - 2 * rhythm - Self.columnBottomPadding
-        return min(natural, ExerciseDemoView.fittedHeight(room: room))
+        let layout = layout
+        let used: CGFloat
+        if layout.arrangement == .sideBySide {
+            // Beside the words, the card has the body's height to itself under the overline.
+            used = contextHeight + 2 * rhythm + Self.columnBottomPadding
+        } else {
+            // Above the overline, around the card and above the timer the column takes one rhythm each.
+            used = contextHeight + wordsHeight + timerHeight + 4 * rhythm + Self.columnBottomPadding
+        }
+        return min(layout.maxStageHeight, max(scrollHeight - used, ExerciseDemoView.minHeight))
+    }
+
+    /// How the player uses its size: the phone's column, or a bigger screen's.
+    private var layout: SessionLayout {
+        SessionLayout(width: playerWidth, height: playerHeight)
+    }
+
+    /// The column's gap between its pieces for the screen's size.
+    private var rhythm: CGFloat {
+        if layout.isRoomy { return Theme.Spacing.mlg }
+        return isCompactColumn ? Self.compactColumnRhythm : Self.columnRhythm
+    }
+
+    /// The running timer's numerals on a roomy screen; `nil` keeps the phone's.
+    private var timerSize: CGFloat? {
+        layout.timerSize(
+            bodyHeight: scrollHeight,
+            wordsHeight: contextHeight + wordsHeight + 3 * rhythm + Self.columnBottomPadding
+        )
     }
 
     /// Whether the column runs at its tight rhythm (its gaps and the round tracker's gaps between its
     /// lines): on a short screen, always. A roomy phone always keeps the full rhythm.
     private var isCompactColumn: Bool {
-        playerHeight < Self.shortScreenHeight
+        !layout.isRoomy && playerHeight < Self.shortScreenHeight
     }
 
     /// The movement name and target on a short screen (DESIGN `Z1-Exercise-375`).
@@ -547,10 +587,10 @@ struct ActiveSessionView: View {
         MovementTitleRow(
             name: step.prescription.exercise.displayName,
             target: Self.targetText(step.prescription),
-            nameFont: isCompactColumn ? Self.compactNameFont : Theme.Typography.largeTitle,
-            targetFont: isCompactColumn ? Self.compactTargetFont : Theme.Typography.target,
+            nameFont: isCompactColumn ? Self.compactNameFont : layout.nameFont,
+            targetFont: isCompactColumn ? Self.compactTargetFont : layout.targetFont,
             targetColor: tone.color,
-            width: playerWidth - 2 * Theme.Spacing.screenMargin
+            width: layout.wordsWidth
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(step.prescription.exercise.displayName), \(Self.targetAccessibilityText(step.prescription))")
@@ -561,7 +601,7 @@ struct ActiveSessionView: View {
     /// the Trainer card shrinks to make room for it rather than pushing the timer under the controls.
     private func exerciseCue(_ cue: String) -> some View {
         Text(cue)
-            .font(Theme.Typography.callout)
+            .font(layout.cueFont)
             .foregroundStyle(Theme.Colors.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -584,7 +624,7 @@ struct ActiveSessionView: View {
         }()
         let sideText = "Side \(viewModel.holdSide) of \(sides)"
         let label = Text(progressText)
-            .font(Theme.Typography.calloutSemiBold)
+            .font(layout.trackerFont)
             .foregroundStyle(Theme.Colors.textSecondary)
             // "Round N of M" / "Set N of M" wraps rather than truncating at the largest Dynamic Type
             // sizes (US-CC14, AC3).
@@ -623,14 +663,14 @@ struct ActiveSessionView: View {
 
     private enum PipState { case done, current, ahead }
 
-    /// One 14 pt pip of the round tracker.
+    /// One pip of the round tracker: 14 pt, bigger on a roomy screen.
     private func pip(state: PipState) -> some View {
         Circle()
             .fill(state == .done ? tone.color : (state == .current ? Theme.Colors.black : Theme.Colors.surface3))
             .overlay {
-                if state == .current { Circle().strokeBorder(tone.color, lineWidth: 3) }
+                if state == .current { Circle().strokeBorder(tone.color, lineWidth: layout.isRoomy ? 4 : 3) }
             }
-            .frame(width: 14, height: 14)
+            .frame(width: layout.pipSize, height: layout.pipSize)
     }
 
     /// The workout timer for the step: the work window's countdown on a rep-based set, the running
@@ -639,15 +679,15 @@ struct ActiveSessionView: View {
     @ViewBuilder
     private var timer: some View {
         if viewModel.isHolding {
-            HoldCountdownView(viewModel: viewModel, tone: tone.color, isInLastSeconds: $isTimerInLastSeconds)
+            HoldCountdownView(viewModel: viewModel, tone: tone.color, size: timerSize, isInLastSeconds: $isTimerInLastSeconds)
         } else if viewModel.currentStepAutoAdvances {
-            WorkWindowCountdownView(viewModel: viewModel, tone: tone.color, isInLastSeconds: $isTimerInLastSeconds)
+            WorkWindowCountdownView(viewModel: viewModel, tone: tone.color, size: timerSize, isInLastSeconds: $isTimerInLastSeconds)
         } else if let seconds = viewModel.holdSecondsPerSide {
             // Still, so VoiceOver has nothing to count: Start hold below is what it offers.
             WorkoutTimerView(
                 kind: .hold(target: nil), remaining: seconds, total: seconds,
                 label: "Hold", spokenName: "Hold", tone: tone.color,
-                isPaused: false, isRunning: false
+                isPaused: false, isRunning: false, size: timerSize
             )
             .accessibilityHidden(true)
         }
@@ -682,7 +722,7 @@ struct ActiveSessionView: View {
                 }
             }
         }
-        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .screenColumn(maxWidth: layout.contentWidth)
         .padding(.top, Theme.Spacing.xs)
         .padding(.bottom, Theme.Spacing.sm)
         .background(Theme.Colors.background)
@@ -709,7 +749,7 @@ struct ActiveSessionView: View {
     private var stacksSecondaryActions: Bool {
         dynamicTypeSize.isAccessibilitySize || !Self.secondaryRowFits(
             titles: secondaryTitles,
-            width: playerWidth - 2 * Theme.Spacing.screenMargin,
+            width: layout.contentWidth,
             size: dynamicTypeSize,
             weight: legibilityWeight
         )
@@ -1015,7 +1055,7 @@ struct ActiveSessionView: View {
     /// fades in, and the numbers count up. Under Reduce Motion the mark fades in at full size and the
     /// numbers show their final values.
     private var completionState: some View {
-        ScrollView {
+        CenteringScrollView {
             VStack(spacing: Theme.Spacing.lg) {
                 CompletionMark(tone: tone, size: isNarrowCompletion ? 96 : 132)
                     .padding(.top, Theme.Spacing.lg)
@@ -1054,7 +1094,7 @@ struct ActiveSessionView: View {
                     finishCheckControl
                 }
             }
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn(alignment: .center)
             .padding(.bottom, Theme.Spacing.lg)
             .frame(maxWidth: .infinity)
         }
@@ -1074,7 +1114,7 @@ struct ActiveSessionView: View {
             }
             .primaryButtonStyle(tone.color)
             .accessibilityLabel("Done")
-            .padding(.horizontal, Theme.Spacing.screenMargin)
+            .screenColumn(alignment: .center)
             .padding(.top, Theme.Spacing.sm)
             .padding(.bottom, Theme.Spacing.sm)
             .background(Theme.Colors.background)
@@ -1365,6 +1405,8 @@ private struct SessionTopBar: View {
     var canPause: Bool = false
     var isPaused: Bool = false
     var onTogglePause: (() -> Void)? = nil
+    /// The width of the session's content the bar lines up with.
+    let contentWidth: CGFloat
 
     /// A long session is drawn as one continuous bar rather than slivers.
     private static let maxSegments = 12
@@ -1405,7 +1447,7 @@ private struct SessionTopBar: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .screenColumn(maxWidth: contentWidth)
         .padding(.top, Theme.Spacing.sm)
     }
 
@@ -1431,6 +1473,8 @@ private struct SessionTopBar: View {
 private struct HoldCountdownView: View {
     let viewModel: ActiveSessionViewModel
     let tone: Color
+    /// The numerals' size on a roomy screen (`SessionLayout.timerSize`).
+    let size: CGFloat?
     /// Reports the last-seconds state up, so Done can turn `sun` with the timer.
     @Binding var isInLastSeconds: Bool
 
@@ -1451,7 +1495,8 @@ private struct HoldCountdownView: View {
             label: "Hold",
             spokenName: "Hold",
             tone: tone,
-            isPaused: viewModel.isUserPaused
+            isPaused: viewModel.isUserPaused,
+            size: size
         )
         .onReceive(ticker) { date in
             currentDate = date
@@ -1482,6 +1527,8 @@ private struct HoldCountdownView: View {
 private struct WorkWindowCountdownView: View {
     let viewModel: ActiveSessionViewModel
     let tone: Color
+    /// The numerals' size on a roomy screen (`SessionLayout.timerSize`).
+    let size: CGFloat?
     /// Reports the last-seconds state up, so Done can turn `sun` with the timer.
     @Binding var isInLastSeconds: Bool
 
@@ -1507,7 +1554,8 @@ private struct WorkWindowCountdownView: View {
             spokenName: "Work window",
             tone: tone,
             isPaused: viewModel.isUserPaused,
-            isRunning: running
+            isRunning: running,
+            size: size
         )
         // Auto-start on appear (hands-free) - and after a swap settles, where the view stays mounted so
         // no fresh `onAppear` fires (keyed on the settled-swap counter, which a fast swap cannot hide the
@@ -1546,9 +1594,9 @@ private struct WorkWindowCountdownView: View {
 private struct RestView: View {
     let viewModel: ActiveSessionViewModel
     let tone: DayTone
-    /// The width the screen offers, measured by the player's background - what tells whether the two
+    /// How the session uses its screen, from the size the player measured: what tells whether the two
     /// controls fit side by side (`stacksControls`) and how wide the poses are. Unmeasured, they fit.
-    let width: CGFloat
+    let layout: SessionLayout
     let onClose: () -> Void
 
     /// Drives the countdown display and the auto-advance/cue check. Kept off the view body so the
@@ -1584,7 +1632,8 @@ private struct RestView: View {
                     } else {
                         viewModel.pause(asOf: Date())
                     }
-                }
+                },
+                contentWidth: layout.contentWidth
             )
 
             // The body fits the screen by shrinking the next movement's poses (below). When even their
@@ -1609,48 +1658,71 @@ private struct RestView: View {
         }
     }
 
-    /// The timer, then - pushed to the bottom when there is room - the next-up text and the next
-    /// movement's poses, which shrink with the screen down to their floor.
+    /// On a phone, the timer and then - pushed to the bottom when there is room - the next-up text and the
+    /// next movement's poses, which shrink with the screen down to their floor. A roomy screen grows both,
+    /// keeps them together and centers them; a wide one sets the poses left and the timer right, where the
+    /// exercise screen has them.
+    @ViewBuilder
     private func middle(remaining: Int, total: Int) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.smd) {
-            // A per-side bookend flows side 1 -> a brief "Switch sides" beat -> side 2 hands-free
-            // (US-CC05); the beat reuses this rest screen but names itself so the user knows to change
-            // position rather than read it as a plain between-set rest. Every other gap - a
-            // between-station transition (US-CC04) and a between-round rest - stays a "Rest" here; the
-            // transition beat earns its distinctness below, in `nextUp`'s prominent "Next" and movement
-            // name (US-CC11), rather than by renaming this shared label.
-            let heading = viewModel.isSwitchingSides ? "Switch sides" : "Rest"
-            WorkoutTimerView(
-                kind: .rest,
-                remaining: remaining,
-                total: total,
-                label: heading,
-                spokenName: heading,
-                tone: Theme.Colors.rest,
-                isPaused: viewModel.isUserPaused,
-                isHero: true
-            )
-            .padding(.top, Theme.Spacing.smd)
+        if layout.arrangement == .sideBySide {
+            HStack(alignment: .center, spacing: SessionLayout.pairSpacing) {
+                upcoming
+                    .frame(width: layout.stageWidth)
+                restTimer(remaining: remaining, total: total)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                if ActiveSessionView.isMeasurementChange(height, from: timerHeight) { timerHeight = height }
-            }
-
-            // The flexible space between the timer and what comes next.
-            Color.clear.frame(height: gap)
-
-            VStack(alignment: .leading, spacing: Theme.Spacing.smd) {
-                nextUp
+            .screenColumn(maxWidth: layout.contentWidth)
+            .padding(.vertical, Self.bottomPadding)
+            .frame(minHeight: scrollHeight.isFinite ? scrollHeight : nil)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                restTimer(remaining: remaining, total: total)
+                    .padding(.top, Theme.Spacing.smd)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        if ActiveSessionView.isMeasurementChange(height, from: nextUpHeight) { nextUpHeight = height }
+                        if ActiveSessionView.isMeasurementChange(height, from: timerHeight) { timerHeight = height }
                     }
-                nextUpPoses
+
+                // The flexible space between the timer and what comes next.
+                Color.clear.frame(height: gap)
+
+                upcoming
             }
-            .modifier(RiseIn(distance: 24, duration: 0.32, delay: 0.06))
+            .screenColumn(maxWidth: layout.contentWidth)
+            .padding(.bottom, Self.bottomPadding)
+            .frame(minHeight: layout.isRoomy && scrollHeight.isFinite ? scrollHeight : nil)
         }
-        .padding(.horizontal, Theme.Spacing.screenMargin)
-        .padding(.bottom, Self.bottomPadding)
+    }
+
+    private func restTimer(remaining: Int, total: Int) -> some View {
+        // A per-side bookend flows side 1 -> a brief "Switch sides" beat -> side 2 hands-free
+        // (US-CC05); the beat reuses this rest screen but names itself so the user knows to change
+        // position rather than read it as a plain between-set rest. Every other gap - a
+        // between-station transition (US-CC04) and a between-round rest - stays a "Rest" here; the
+        // transition beat earns its distinctness below, in `nextUp`'s prominent "Next" and movement
+        // name (US-CC11), rather than by renaming this shared label.
+        let heading = viewModel.isSwitchingSides ? "Switch sides" : "Rest"
+        return WorkoutTimerView(
+            kind: .rest,
+            remaining: remaining,
+            total: total,
+            label: heading,
+            spokenName: heading,
+            tone: Theme.Colors.rest,
+            isPaused: viewModel.isUserPaused,
+            isHero: true,
+            size: layout.timerSize(bodyHeight: scrollHeight, wordsHeight: 0)
+        )
+    }
+
+    /// The next-up text over the next movement's poses.
+    private var upcoming: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.smd) {
+            nextUp
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    if ActiveSessionView.isMeasurementChange(height, from: nextUpHeight) { nextUpHeight = height }
+                }
+            nextUpPoses
+        }
+        .modifier(RiseIn(distance: 24, duration: 0.32, delay: 0.06))
     }
 
     /// The room under the body before the pinned controls, and the least gap above the next-up text.
@@ -1661,18 +1733,20 @@ private struct RestView: View {
     /// poses across the column) when it fits, else what is left, never below the card's floor - past
     /// which the body scrolls.
     private var posesHeight: CGFloat {
-        let natural = ExerciseDemoView.naturalHeight(width: width - 2 * Theme.Spacing.screenMargin)
-        let upper = min(ExerciseDemoView.height, natural.isFinite ? natural : ExerciseDemoView.height)
+        let upper = min(layout.maxStageHeight, layout.isRoomy ? .infinity : ExerciseDemoView.height)
         guard scrollHeight.isFinite else { return upper }
-        let room = scrollHeight - timerHeight - Self.minimumGap - nextUpHeight - Theme.Spacing.smd - Self.bottomPadding
+        let above = layout.arrangement == .sideBySide ? Self.bottomPadding : timerHeight + Self.minimumGap
+        let room = scrollHeight - above - nextUpHeight - Theme.Spacing.smd - Self.bottomPadding
         return min(upper, max(room, Self.posesHeightRange.lowerBound))
     }
 
-    /// The space between the timer and the next-up text: whatever the screen leaves over.
+    /// The space between the timer and the next-up text: whatever a phone leaves over, and no more than
+    /// a section's gap on a roomy screen, which centers the two.
     private var gap: CGFloat {
         guard scrollHeight.isFinite else { return Self.minimumGap }
         let used = timerHeight + nextUpHeight + Theme.Spacing.smd + posesHeight + Self.bottomPadding
-        return max(Self.minimumGap, scrollHeight - used)
+        let spare = max(Self.minimumGap, scrollHeight - used)
+        return layout.isRoomy ? min(spare, Theme.Spacing.xxxl) : spare
     }
 
     /// A preview of the effort the rest is pacing toward, so the user knows what is next: an overline
@@ -1710,10 +1784,10 @@ private struct RestView: View {
                 MovementTitleRow(
                     name: name,
                     target: ActiveSessionView.targetText(step.prescription),
-                    nameFont: Theme.Typography.largeTitle,
-                    targetFont: Theme.Typography.target,
+                    nameFont: layout.nameFont,
+                    targetFont: layout.targetFont,
                     targetColor: tone.color,
-                    width: width - 2 * Theme.Spacing.screenMargin
+                    width: layout.stageWidth
                 )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1747,10 +1821,10 @@ private struct RestView: View {
     /// active-screen touch target. Side by side while both titles fit their share of the row on one
     /// line; stacked full width once either would wrap (`stacksControls`).
     private var controls: some View {
-        let layout = stacksControls
+        let arrangement = stacksControls
             ? AnyLayout(VStackLayout(spacing: Theme.Spacing.sm))
             : AnyLayout(HStackLayout(spacing: Theme.Spacing.sm))
-        return layout {
+        return arrangement {
             Button {
                 viewModel.extendRest()
             } label: {
@@ -1763,7 +1837,7 @@ private struct RestView: View {
                     .frame(minHeight: Theme.Spacing.doneButtonHeight)
             }
             .secondaryButtonStyle()
-            .frame(maxWidth: stacksControls ? .infinity : Self.extendShare * width)
+            .frame(maxWidth: stacksControls ? .infinity : Self.extendShare * controlsWidth)
             .accessibilityLabel("Extend rest by \(ActiveSessionViewModel.restExtension) seconds")
 
             Button {
@@ -1783,10 +1857,13 @@ private struct RestView: View {
             .primaryButtonStyle(Theme.Colors.rest)
             .accessibilityLabel("Skip rest")
         }
-        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .screenColumn(maxWidth: layout.contentWidth)
         .padding(.top, Theme.Spacing.xs)
         .padding(.bottom, Theme.Spacing.sm)
     }
+
+    /// The width the controls' row sits in, its margins included.
+    private var controlsWidth: CGFloat { layout.contentWidth + 2 * Theme.Spacing.screenMargin }
 
     /// The share of the row "+15s" takes beside "Skip rest".
     private static let extendShare: CGFloat = 0.38
@@ -1794,10 +1871,10 @@ private struct RestView: View {
     /// Whether the two controls stack: once either title no longer fits on one line inside its share of
     /// the row (less the button's own inset), so a label is never cut by the button's edge.
     private var stacksControls: Bool {
-        guard width.isFinite else { return false }
-        let row = width - 2 * Theme.Spacing.screenMargin - Theme.Spacing.sm
-        let extend = Self.extendShare * width - Self.buttonLabelInset
-        let skip = row - Self.extendShare * width - Self.buttonLabelInset - Self.skipIconWidth
+        guard layout.contentWidth.isFinite else { return false }
+        let row = layout.contentWidth - Theme.Spacing.sm
+        let extend = Self.extendShare * controlsWidth - Self.buttonLabelInset
+        let skip = row - Self.extendShare * controlsWidth - Self.buttonLabelInset - Self.skipIconWidth
         func needs(_ title: String) -> CGFloat {
             ActiveSessionView.textWidth(title, style: .sessionSecondaryButton, size: dynamicTypeSize, weight: legibilityWeight)
         }

@@ -39,10 +39,10 @@ enum CoachReminderCopy {
     }
 
     static let settingsTitle = "Reminders"
-    static let settingsFooter = "Reminders are notifications on this iPhone at the times you choose. You can also ask the Coach to set one."
+    static let settingsFooter = "Reminders are notifications on this \(DeviceWording.current.iPhone) at the times you choose. You can also ask the Coach to set one."
     static let addReminder = "Add reminder"
     static let empty = "No reminders yet."
-    static let permissionDenied = "Notifications are off for Rep Today. Turn them on in the iPhone Settings app to get reminders."
+    static let permissionDenied = "Notifications are off for Rep Today. Turn them on in the \(DeviceWording.current.iPhone) Settings app to get reminders."
 
     /// "7:30 AM"
     static func time(hour: Int, minute: Int, calendar: Calendar = .current) -> String {

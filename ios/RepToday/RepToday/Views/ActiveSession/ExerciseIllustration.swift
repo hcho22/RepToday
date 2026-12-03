@@ -26,7 +26,7 @@ extension EnvironmentValues {
 /// The stage has a 28 pt radius and a radial glow, an ellipse 95% x 75% anchored at the bottom centre,
 /// from the day's tint to `stageBase` at 78%. The card belongs to the poses (ADR-0008): the timer sits
 /// below the movement name instead, so starting a window or a hold never changes what the card shows.
-/// Only on a short screen does the player's card give up height (`fittedHeight`).
+/// Only on a short screen does the player's card give up height (`ActiveSessionView.cardHeight`).
 struct ExerciseDemoView: View {
     let prescription: PrescribedExercise
 
@@ -39,21 +39,14 @@ struct ExerciseDemoView: View {
 
     @Environment(\.dayTone) private var tone
 
-    /// The tallest the exercise card grows in the player: two square poses side by side across the
-    /// widest phone's column, under their label band. One value for every state, so moving between them
-    /// shifts nothing below the card wherever the column fits; a narrower column or a short screen fits
-    /// it down.
+    /// The tallest the exercise card grows in the player on a phone (`SessionLayout.maxStageHeight`):
+    /// two square poses side by side across the widest phone's column, under their label band. One value
+    /// for every state, so moving between them shifts nothing below the card wherever the column fits; a
+    /// narrower column or a short screen fits it down.
     static let height: CGFloat = 220
 
     /// The smallest a card shrinks to on a short screen, in the player and the rest preview alike.
     static let minHeight: CGFloat = 100
-
-    /// The player card's height with `room` points free for it: the full `height` when it fits,
-    /// otherwise `room`, shrinking the poses with it - but never below `minHeight`, past which the
-    /// player's column scrolls instead.
-    static func fittedHeight(room: CGFloat) -> CGFloat {
-        min(height, max(room, minHeight))
-    }
 
     /// The height at which two square poses and their gap exactly fill `width`, plus the label band
     /// above them: the stage never draws taller than its poses need.
@@ -184,11 +177,12 @@ struct ExerciseIllustration: View {
     @ViewBuilder
     private func pose(_ name: String, side: CGFloat, label: String?) -> some View {
         if showsPoseLabels {
+            let labelSize: CGFloat = side >= 240 ? 16 : 11
             VStack(alignment: .leading, spacing: 0) {
-                // Fixed at 11 pt: the band does not grow with text.
+                // Fixed - 11 pt, 16 over an iPad's bigger poses: the band does not grow with text.
                 Text((label ?? "").uppercased())
-                    .font(ThemeFont(Theme.Typography.FontName.textBold, fixedSize: 11))
-                    .tracking(Theme.Typography.overlineTracking * 11)
+                    .font(ThemeFont(Theme.Typography.FontName.textBold, fixedSize: labelSize))
+                    .tracking(Theme.Typography.overlineTracking * labelSize)
                     .foregroundStyle(Theme.Colors.text2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
