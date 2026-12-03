@@ -142,9 +142,16 @@ actor SyncEngine: AccountRestoring, AccountPlanChecking {
     /// The first step of linking a phone that already has a plan (ADR-0024): reads everything the
     /// account holds onto the phone before anything is uploaded, the account's plan winning
     /// (`SyncApplyRule.accountPlanWins`). Safe to repeat after an interruption.
-    func combineWithAccount() async throws -> SyncReport {
+    /// `finish` is part of the same run, so `waitForIdle` waits for it too.
+    func combineWithAccount(
+        finish: @escaping @Sendable (SyncReport) async throws -> Void = { _ in }
+    ) async throws -> SyncReport {
         await waitForIdle()
-        let task = Task { try await self.runCombine() }
+        let task = Task {
+            let report = try await self.runCombine()
+            try await finish(report)
+            return report
+        }
         running = task
         defer { running = nil }
         return try await task.value

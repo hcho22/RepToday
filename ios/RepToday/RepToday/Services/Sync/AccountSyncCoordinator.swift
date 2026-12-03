@@ -187,6 +187,7 @@ final class AccountSyncCoordinator {
             if combined > 0 {
                 onRemoteChangesApplied()
             }
+            try migrator.checkMaySync()
             let report = try await engine.sync()
             pendingCount = report.pending
             lastSyncedAt = now()

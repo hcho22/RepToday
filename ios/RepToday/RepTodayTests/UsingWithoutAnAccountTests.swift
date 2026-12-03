@@ -294,6 +294,125 @@ final class UsingWithoutAnAccountTests: XCTestCase {
         }
     }
 
+    // MARK: - Erasing during a combine
+
+    private func assertNothingComesBack(
+        _ phone: Phone, _ appState: AppState, _ server: FakeAccountServer, _ cursor: InMemorySyncCursorStore,
+        file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
+        let user = try await phone.stack.users.currentUser()
+        XCTAssertNil(user, file: file, line: line)
+        let logs = try await phone.stack.logs.workoutLogs(from: nil, to: nil)
+        XCTAssertTrue(logs.isEmpty, file: file, line: line)
+        let activities = try await phone.stack.activities.activities(from: nil, to: nil)
+        XCTAssertTrue(activities.isEmpty, file: file, line: line)
+        let outbox = try await phone.stack.outbox()
+        XCTAssertEqual(outbox, [], file: file, line: line)
+        XCTAssertEqual(cursor.cursor(), 0, file: file, line: line)
+        XCTAssertNil(appState.account, file: file, line: line)
+        let pushes = await server.pushCalls
+        XCTAssertEqual(pushes, 0, file: file, line: line)
+    }
+
+    private func eraser(
+        _ phone: Phone, _ server: FakeAccountServer, _ engine: SyncEngine, _ cursor: InMemorySyncCursorStore
+    ) -> AccountDeletionService {
+        AccountDeletionService(
+            userService: phone.stack.users,
+            workoutLogService: phone.stack.logs,
+            sessionPolicyStore: phone.stack.policies,
+            activeSessionStore: phone.stack.activeSessions,
+            authService: MockAuthService(),
+            outsideActivityService: phone.stack.activities,
+            account: AccountDeletionService.AccountTeardown(
+                remote: server, auth: StubAccountAuthService(isConfigured: true), syncStore: phone.stack.store,
+                cursorStore: cursor, engine: engine, defaults: defaults
+            )
+        )
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async {
+        while !condition() { await Task.yield() }
+    }
+
+    func testErasingWhileACombineIsBeingReadBringsNothingBack() async throws {
+        let phone = try await seedPhone()
+        let (server, _) = try await seededAccount()
+        let appState = skippedAppState()
+        let cursor = InMemorySyncCursorStore()
+        let engine = phone.stack.engine(server, cursor: cursor)
+        let coordinator = coordinator(phone.stack, appState, server, engine: engine)
+        await server.holdPulls()
+        try appState.linkAccount(Self.identity)
+        let cycle = Task { await coordinator.syncNow() }
+        await server.waitForHeldPull()
+
+        let erase = Task { try await self.eraser(phone, server, engine, cursor).eraseThisDevice(appState: appState) }
+        await waitUntil { appState.isAccountDeletionInProgress }
+        try await Task.sleep(for: .milliseconds(100))
+        await server.releasePulls()
+        try await erase.value
+        await cycle.value
+
+        try await assertNothingComesBack(phone, appState, server, cursor)
+        let pulls = await server.pullCalls
+        XCTAssertEqual(pulls, 1, "the cycle stopped after the combine")
+    }
+
+    func testErasingDuringTheRecountWaitsForItAndBringsNothingBack() async throws {
+        let phone = try await seedPhone()
+        let (server, _) = try await seededAccount()
+        let appState = skippedAppState()
+        let cursor = InMemorySyncCursorStore()
+        let engine = phone.stack.engine(server, cursor: cursor)
+        let recountStarted = expectation(description: "recount started")
+        let gate = AsyncStream<Void>.makeStream()
+        let users = phone.stack.users
+        let coordinator = coordinator(phone.stack, appState, server, engine: engine) {
+            let user = try await users.currentUser()
+            recountStarted.fulfill()
+            for await _ in gate.stream { break }
+            if let user { try await users.save(user) }
+        }
+        try appState.linkAccount(Self.identity)
+        let cycle = Task { await coordinator.syncNow() }
+        await fulfillment(of: [recountStarted], timeout: 10)
+
+        let erase = Task { try await self.eraser(phone, server, engine, cursor).eraseThisDevice(appState: appState) }
+        await waitUntil { appState.isAccountDeletionInProgress }
+        try await Task.sleep(for: .milliseconds(100))
+        let stillThere = try await phone.stack.users.currentUser()
+        XCTAssertNotNil(stillThere, "the erase waits")
+        gate.continuation.yield()
+        try await erase.value
+        await cycle.value
+
+        try await assertNothingComesBack(phone, appState, server, cursor)
+    }
+
+    func testACombineStoppedByAnEraseThatFailedResumes() async throws {
+        let phone = try await seedPhone()
+        let (server, account) = try await seededAccount()
+        let appState = skippedAppState()
+        let coordinator = coordinator(phone.stack, appState, server)
+        await server.holdPulls()
+        try appState.linkAccount(Self.identity)
+        let cycle = Task { await coordinator.syncNow() }
+        await server.waitForHeldPull()
+        appState.isAccountDeletionInProgress = true
+        await server.releasePulls()
+        await cycle.value
+        XCTAssertEqual(appState.legacyMigrationStage, .queuingUpload)
+        let pushes = await server.pushCalls
+        XCTAssertEqual(pushes, 0)
+
+        appState.isAccountDeletionInProgress = false
+        await coordinator.syncNow()
+        XCTAssertEqual(appState.legacyMigrationStage, .complete)
+        let logs = try await phone.stack.logs.workoutLogs(from: nil, to: nil)
+        XCTAssertEqual(Set(logs.map(\.id)), Set((phone.logs + account.logs).map(\.id)))
+    }
+
     /// Once combined, ordinary sync rules are back: an edit on this phone is not undone.
     func testAnEditAfterCombiningIsKept() async throws {
         let phone = try await seedPhone()
@@ -683,9 +802,10 @@ final class UsingWithoutAnAccountTests: XCTestCase {
     }
 
     private func coordinator(
-        _ stack: SyncTestStack, _ appState: AppState, _ server: FakeAccountServer, pullPageSize: Int = 100
+        _ stack: SyncTestStack, _ appState: AppState, _ server: FakeAccountServer, pullPageSize: Int = 100,
+        engine sharedEngine: SyncEngine? = nil, recount: (@Sendable () async throws -> Void)? = nil
     ) -> AccountSyncCoordinator {
-        let engine = stack.engine(server, pushBatchSize: 10, pullPageSize: pullPageSize)
+        let engine = sharedEngine ?? stack.engine(server, pushBatchSize: 10, pullPageSize: pullPageSize)
         return AccountSyncCoordinator(
             engine: engine,
             store: stack.store,
@@ -694,7 +814,7 @@ final class UsingWithoutAnAccountTests: XCTestCase {
                 appState: appState,
                 store: stack.store,
                 engine: engine,
-                recountConsistency: LegacyAccountMigrator.recount(
+                recountConsistency: recount ?? LegacyAccountMigrator.recount(
                     users: stack.users, logs: stack.logs, consistency: ConsistencyScoreService()
                 )
             ),

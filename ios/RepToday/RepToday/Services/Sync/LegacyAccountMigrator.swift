@@ -39,13 +39,33 @@ struct LegacyAccountMigrator {
     @discardableResult
     func prepareUpload() async throws -> Int {
         guard appState.account != nil, appState.legacyMigrationStage == .queuingUpload else { return 0 }
-        let combined = try await engine?.combineWithAccount()
-        if let combined, !combined.pulledTypes.isEmpty {
+        let combined: SyncReport
+        if let engine {
+            combined = try await engine.combineWithAccount { try await queueRecords(after: $0) }
+        } else {
+            combined = SyncReport()
+            try await queueRecords(after: combined)
+        }
+        try checkMaySync()
+        appState.advanceLegacyMigration(to: .uploading)
+        return combined.applied
+    }
+
+    /// Stops a cycle whose phone is being erased, or no longer has an account.
+    ///
+    /// - Throws: `CancellationError`, which schedules no retry. The stage is kept, so a failed erase
+    ///   resumes where it was.
+    func checkMaySync() throws {
+        guard !appState.isAccountDeletionInProgress, appState.account != nil else { throw CancellationError() }
+    }
+
+    private func queueRecords(after combined: SyncReport) async throws {
+        try checkMaySync()
+        if !combined.pulledTypes.isEmpty {
             try await recountConsistency()
         }
+        try checkMaySync()
         try await store.enqueueAllRecords(changedAt: Self.queuedAt)
-        appState.advanceLegacyMigration(to: .uploading)
-        return combined?.applied ?? 0
     }
 
     /// Recounts the consistency numbers over the whole history and saves them when they changed.

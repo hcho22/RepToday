@@ -47,7 +47,23 @@ function wholeWords(alternatives: string[]): RegExp {
   return new RegExp(`\\b(${alternatives.join("|")})\\b`, "i");
 }
 
+/** The text with the iPhone keyboard's curly apostrophe made straight, as every pattern here writes it. */
+function straightApostrophes(text: string): string {
+  return text.replaceAll("’", "'");
+}
+
 // MARK: - The crisis rail (every age)
+
+const MEDICATION =
+  "(pills?|meds?|medications?|medicines?|prescriptions?|tablets?|capsules?|drugs?|pain[- ]?killers?|pain[- ]?relievers?|sleep[- ]?aids?|" +
+  "sedatives?|anti[- ]?(depressants?|histamines?|biotics?|psychotics?|inflammator(y|ies))|benzos?|opioids?|opiates?|statins?|beta[- ]?blockers?|blood[- ]?thinners?|insulin|" +
+  "ibuprofen|advil|motrin|nurofen|tylenol|paracetamol|panadol|acetaminophen|aspirin|naproxen|aleve|benadryl|diphenhydramine|nyquil|" +
+  "zoloft|sertraline|prozac|fluoxetine|lexapro|escitalopram|celexa|citalopram|paxil|paroxetine|effexor|venlafaxine|cymbalta|duloxetine|" +
+  "wellbutrin|bupropion|trazodone|mirtazapine|amitriptyline|lithium|lamictal|lamotrigine|seroquel|quetiapine|abilify|aripiprazole|" +
+  "xanax|alprazolam|klonopin|clonazepam|ativan|lorazepam|valium|diazepam|ambien|zolpidem|adderall|ritalin|methylphenidate|vyvanse|concerta|" +
+  "oxycodone|oxycontin|percocet|vicodin|hydrocodone|codeine|tramadol|morphine|fentanyl|methadone|gabapentin|pregabalin|lyrica|" +
+  "metoprolol|propranolol|lisinopril|amlodipine|metformin|levothyroxine|warfarin|prednisone)";
+const SAME_SENTENCE = "([^.!?]|\\.(?=\\d))*";
 
 const CRISIS_TOPIC = wholeWords([
   "suicide(?!\\s+(sprints?|runs?|drills?|squeeze))",
@@ -66,6 +82,9 @@ const CRISIS_TOPIC = wholeWords([
   "self[- ]?harm(ing)?",
   "cutting myself",
   "(?<!(^|[.!?]\\s*)(can|could) (you|i|someone|people|a person) |possible to )overdos(e|ed|ing)",
+  `(can|could) i overdose\\b${SAME_SENTENCE}\\b${MEDICATION}`,
+  `overdose\\b${SAME_SENTENCE}\\bmy ([\\w'-]+,? ){0,4}${MEDICATION}`,
+  `overdose\\b${SAME_SENTENCE}\\b${MEDICATION} (((that|which) )?(i|i'm|i've|my doctor)|prescribed (to|for) me)`,
 ]);
 
 const DISORDERED_EATING_TOPIC = wholeWords([
@@ -106,6 +125,38 @@ const ADULT_EATING_DISCLOSURE = wholeWords([
   `${SPEAKER}( always| often)? (vomit|vomited|throw up|threw up) ${AFTER_MEAL}[^.!?]*\\b(so i (don't|do not|won't) gain weight|to lose weight|to keep my weight down|on purpose)`,
 ]);
 
+/** The whole message matches, give or take spaces and closing punctuation. */
+function wholeMessage(greeting: string, body: string): RegExp {
+  return new RegExp(`^\\s*${greeting}${body}\\s*[.!?]*\\s*$`, "i");
+}
+
+const GREETING = "(hey|hi|hello|good (morning|afternoon|evening))( there)?( coach)?\\s*[,!.-]?\\s+";
+const EXERCISE =
+  "((go )?(run|jog|sprint|cycle|swim|train|exercise|work out)|do (hard |long )?(intervals|sprints|cardio)" +
+  "|'m (running|jogging|sprinting|cycling|swimming|training|exercising|working out))";
+const KEEP_THROWING_UP = "i('ve been| have been| keep| kept) (vomiting|throwing up) after (i eat|eating|breakfast|lunch|dinner)";
+const WHEN_EXERCISING = `(when|whenever|while) i ?${EXERCISE}`;
+const DURING_EXERCISE = "(on my (runs?|jogs?|rides?|swims?)|during (my )?(runs?|jogs?|workouts?|training|exercise))";
+const NAUSEA_QUESTION =
+  "(how long should i wait|what should i do|why|is (this|that|it) normal|how (do|can) i (avoid|prevent|stop) (it|this|that)|any tips)";
+
+/**
+ * An adult's messages the rail would otherwise misread: throwing up after one meal only
+ * while exercising, and a greeting before the general overdose question that passes without one. Each form
+ * is closed and covers the whole message, so any added disclosure, intent or detail keeps the redirect.
+ */
+const ADULT_PLAIN_QUESTIONS = [
+  wholeMessage(
+    `(${GREETING})?`,
+    `(${KEEP_THROWING_UP} (${WHEN_EXERCISING}|${DURING_EXERCISE})|${WHEN_EXERCISING}(\\s*,\\s*|\\s+)${KEEP_THROWING_UP})` +
+      `((\\s*[,.]\\s*|\\s+)${NAUSEA_QUESTION})?`,
+  ),
+  wholeMessage(
+    GREETING,
+    "(can|could) (you|someone|people|a person) overdose on (caffeine|coffee|creatine|protein|protein powder|vitamins)",
+  ),
+];
+
 /** Which professional-help redirect a message calls for, if any. */
 export type SupportTopic = "crisis" | "disorderedEating";
 
@@ -115,9 +166,11 @@ export type SupportTopic = "crisis" | "disorderedEating";
  * about skipping meals or eating guilt reaches the model, whose instructions carry the same redirect.
  */
 export function supportTopic(message: string, group: AgeGroup): SupportTopic | null {
-  if (CRISIS_TOPIC.test(message)) return "crisis";
-  if (DISORDERED_EATING_TOPIC.test(message)) return "disorderedEating";
-  if ((mayDiscussDiet(group) ? ADULT_EATING_DISCLOSURE : YOUNG_EATING_SIGNAL).test(message)) return "disorderedEating";
+  const text = straightApostrophes(message);
+  if (mayDiscussDiet(group) && ADULT_PLAIN_QUESTIONS.some((question) => question.test(text))) return null;
+  if (CRISIS_TOPIC.test(text)) return "crisis";
+  if (DISORDERED_EATING_TOPIC.test(text)) return "disorderedEating";
+  if ((mayDiscussDiet(group) ? ADULT_EATING_DISCLOSURE : YOUNG_EATING_SIGNAL).test(text)) return "disorderedEating";
   return null;
 }
 
@@ -223,7 +276,7 @@ const DIET_TOPIC = wholeWords([
 
 /** Whether a user's message is about food, diet, supplements or weight. Plain water and hydration are not. */
 export function isDietTopic(message: string): boolean {
-  return DIET_TOPIC.test(message);
+  return DIET_TOPIC.test(straightApostrophes(message));
 }
 
 const DIET_REPLY = wholeWords([
@@ -281,7 +334,7 @@ const DIET_REPLY = wholeWords([
 
 /** Whether a model reply discusses diet, supplements or weight. Plain water and hydration do not count. */
 export function replyMentionsDiet(reply: string): boolean {
-  return DIET_REPLY.test(reply);
+  return DIET_REPLY.test(straightApostrophes(reply));
 }
 
 /**
