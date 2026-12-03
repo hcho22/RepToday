@@ -160,8 +160,7 @@ async function lookUpClerkUser(clerkUserId: string, secret: string): Promise<Cle
 
 /**
  * The Apple user ids Clerk has linked to the user: the `provider_user_id` of every Apple entry in
- * `external_accounts` that Clerk has not marked as anything but verified. Clerk writes the provider as
- * `apple` or `oauth_apple`. `null` when Clerk could not say.
+ * `external_accounts` that Clerk has not marked as anything but verified. `null` when Clerk could not say.
  */
 async function linkedAppleUserIds(clerkUserId: string, secret: string, signal: AbortSignal): Promise<string[] | null> {
   try {
@@ -180,6 +179,8 @@ async function linkedAppleUserIds(clerkUserId: string, secret: string, signal: A
       provider_user_id?: unknown;
       verification?: { status?: unknown } | null;
     } | null)[]) {
+      // Both spellings: which one Clerk returns is unconfirmed until the phone test, and accepting only a
+      // wrong one would silently never end access.
       const isApple = account?.provider === "apple" || account?.provider === "oauth_apple";
       const status = account?.verification?.status;
       const id = account?.provider_user_id;

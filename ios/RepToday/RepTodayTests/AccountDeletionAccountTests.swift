@@ -34,7 +34,8 @@ final class AccountDeletionAccountTests: XCTestCase {
     private func makeFixture(
         remote: (any SyncRemote)? = nil,
         identity: AccountIdentity = AccountDeletionAccountTests.identity,
-        appleConfirmation: (any AppleDeletionConfirming)? = nil
+        appleConfirmation: (any AppleDeletionConfirming)? = nil,
+        activeSessionStore: (any ActiveSessionStore)? = nil
     ) async throws -> Fixture {
         let stack = SyncTestStack()
         let user = SyncFixtures.user()
@@ -54,7 +55,7 @@ final class AccountDeletionAccountTests: XCTestCase {
             userService: stack.users,
             workoutLogService: stack.logs,
             sessionPolicyStore: stack.policies,
-            activeSessionStore: stack.activeSessions,
+            activeSessionStore: activeSessionStore ?? stack.activeSessions,
             authService: MockAuthService(),
             outsideActivityService: stack.activities,
             account: AccountDeletionService.AccountTeardown(
@@ -602,6 +603,38 @@ final class AccountDeletionAccountTests: XCTestCase {
         await MainActor.run { XCTAssertFalse(fixture.appState.showAppleSignOutGuidance) }
     }
 
+    /// The server deleted the account, the phone cleanup then failed, and the person erased or signed out
+    /// instead of retrying: the steps still show when the server did not end Apple's access, and only then.
+    func testErasingAfterTheAccountIsDeletedKeepsTheOwedAppleSteps() async throws {
+        for ended in [true, false] {
+            let fixture = try await makeFixture(
+                remote: AnsweringRemote(outcome: RemoteAccountDeletion(isComplete: true, appleAccessEnded: ended)),
+                identity: Self.appleIdentity,
+                appleConfirmation: SpyAppleConfirmation(code: "apple-code"),
+                activeSessionStore: FailsFirstClearStore()
+            )
+            do {
+                try await fixture.service.deleteAccount(appState: fixture.appState, appleAccess: .linkedToAccount)
+                XCTFail("the phone cleanup should have failed")
+            } catch {}
+
+            try await fixture.service.eraseThisDevice(appState: fixture.appState)
+
+            try await assertDeleted(fixture, showsAppleSteps: !ended)
+        }
+    }
+
+    /// Steps recorded for another account's deletion are not this account's.
+    func testErasingIgnoresStepsOwedForAnotherAccount() async throws {
+        let fixture = try await makeFixture(identity: Self.appleIdentity)
+        defaults.set("user_someone_else", forKey: AccountDeletionService.AccountTeardown.remoteDeletionMarkerKey)
+        defaults.set(true, forKey: AccountDeletionService.AccountTeardown.appleStepsOwedKey)
+
+        try await fixture.service.eraseThisDevice(appState: fixture.appState)
+
+        try await assertDeleted(fixture, showsAppleSteps: false)
+    }
+
     func testOnlyABuildWithABackendAndAConfirmationCanEndAppleAccess() async throws {
         let with = try await makeFixture(appleConfirmation: SpyAppleConfirmation(code: nil))
         XCTAssertTrue(with.service.canEndAppleAccess)
@@ -693,6 +726,28 @@ final class AccountDeletionAccountTests: XCTestCase {
         await coordinator.syncNow()
         let pushesAfter = await server.pushCalls
         XCTAssertEqual(pushesAfter, 1)
+    }
+}
+
+private struct AnsweringRemote: SyncRemote {
+    let outcome: RemoteAccountDeletion
+    func push(_ changes: [PendingSyncChange]) async throws { throw SyncRemoteError.unreachable }
+    func pull(since: Int, limit: Int) async throws -> SyncPullPage { throw SyncRemoteError.unreachable }
+    func deleteAccount(appleAuthorizationCode: String?) async throws -> RemoteAccountDeletion { outcome }
+}
+
+/// Fails its first wholesale clear, as a store that could not be saved would.
+private actor FailsFirstClearStore: ActiveSessionStore {
+    private struct ClearFailed: Error {}
+    private var hasFailed = false
+    func load(for userId: String) async throws -> ActiveSessionState? { nil }
+    func save(_ state: ActiveSessionState, for userId: String) async throws {}
+    func clear(for userId: String) async throws {}
+    func clearAll() async throws {
+        guard hasFailed else {
+            hasFailed = true
+            throw ClearFailed()
+        }
     }
 }
 

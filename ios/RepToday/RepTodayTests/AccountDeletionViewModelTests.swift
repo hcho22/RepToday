@@ -171,6 +171,47 @@ final class AccountDeletionViewModelTests: XCTestCase {
         XCTAssertEqual(spy.callCount, 1, "a second teardown ran after the first completed")
     }
 
+    /// A second tap while the first is still looking up Apple does nothing, so the confirmation cannot come
+    /// back after Cancel.
+    func testASecondTapDuringTheAppleLookupDoesNothing() async throws {
+        let appState = makeAppState()
+        try appState.linkAccount(AccountIdentity(userId: "user_tapped", email: nil, method: .google))
+        let lookup = HeldLookup()
+        let model = makeModel(appState: appState, accountAuth: LinkedAppleAuthService(appleLinked: false, lookup: lookup))
+
+        let first = Task { await model.deleteAccountTapped() }
+        await lookup.waitUntilAsked()
+        XCTAssertTrue(model.isResolving, "Settings holds both account rows still during the lookup")
+        let second = Task { await model.deleteAccountTapped() }
+        try await Task.sleep(nanoseconds: 150_000_000)
+        let asked = await lookup.askCount
+        XCTAssertEqual(asked, 1, "the second tap started another lookup")
+
+        await lookup.release()
+        _ = await first.value
+        XCTAssertTrue(model.isConfirmationPresented)
+        XCTAssertFalse(model.isResolving)
+        model.isConfirmationPresented = false
+        _ = await second.value
+        XCTAssertFalse(model.isConfirmationPresented, "the confirmation came back after Cancel")
+
+        await model.deleteAccountTapped()
+        XCTAssertTrue(model.isConfirmationPresented, "a later tap works again")
+    }
+
+    /// A tap while a deletion runs does not put the confirmation over it.
+    func testATapDuringDeletionDoesNothing() async {
+        let spy = SpyAccountDeletionService()
+        spy.block = true
+        let model = makeModel(service: spy)
+        let deletion = Task { await model.confirmDeletion() }
+        while spy.callCount == 0 { await Task.yield() }
+        await model.deleteAccountTapped()
+        XCTAssertFalse(model.isConfirmationPresented)
+        spy.release()
+        _ = await deletion.value
+    }
+
     // MARK: - Factories
 
     private func makeAppState() -> AppState {
@@ -317,8 +358,12 @@ private struct StubCredentialStateProvider: AppleCredentialStateProviding {
 /// A signed-in account with Apple linked beside its last-used method, or not.
 private struct LinkedAppleAuthService: AccountAuthServiceProtocol {
     let appleLinked: Bool
+    var lookup: HeldLookup?
     let isConfigured = true
-    func hasAppleSignIn(forLinkedAccount account: AccountIdentity) async -> Bool { account.method == .apple || appleLinked }
+    func hasAppleSignIn(forLinkedAccount account: AccountIdentity) async -> Bool {
+        await lookup?.ask()
+        return account.method == .apple || appleLinked
+    }
     func currentIdentity() async -> AccountIdentity? { nil }
     func signInWithApple() async throws -> AccountIdentity { throw AccountAuthError.notConfigured }
     func signInWithGoogle() async throws -> AccountIdentity { throw AccountAuthError.notConfigured }
@@ -328,6 +373,29 @@ private struct LinkedAppleAuthService: AccountAuthServiceProtocol {
     }
     func sessionToken() async throws -> String? { nil }
     func signOut() async {}
+}
+
+/// An Apple lookup that waits, as on a slow connection, until released.
+private actor HeldLookup {
+    private(set) var askCount = 0
+    private var isReleased = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func ask() async {
+        askCount += 1
+        guard !isReleased else { return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func waitUntilAsked() async {
+        while askCount == 0 { await Task.yield() }
+    }
+
+    func release() {
+        isReleased = true
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
 }
 
 /// A teardown spy that counts calls and can block mid-teardown, so the re-entrancy guard (US-AD04)

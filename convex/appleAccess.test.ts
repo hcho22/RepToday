@@ -239,22 +239,27 @@ describe("Apple access at account deletion", () => {
     ).toBe(true);
   });
 
-  test("uses the access token when Apple returns no refresh token", async () => {
+  test("reads the key file with no newline at its end", async () => {
     const t = await setUp();
-    appleToken = () => Response.json(tokens({ refresh_token: undefined }));
+    process.env.APPLE_SIGN_IN_PRIVATE_KEY = privateKeyPem.trimEnd();
     expect(await deleteAlice(t)).toEqual(ENDED);
-    expect(sent[2].form.get("token")).toBe("test-access-token");
-    expect(sent[2].form.get("token_type_hint")).toBe("access_token");
   });
 
   test.each([
-    ["real line breaks with Windows endings", (pem: string) => pem.replace(/\n/g, "\r\n")],
+    ["Windows line endings", (pem: string) => pem.replace(/\n/g, "\r\n")],
     ["line breaks written as \\n", (pem: string) => pem.replace(/\n/g, "\\n")],
+    ["spaces for line breaks", (pem: string) => pem.replace(/\n/g, " ")],
     ["only the key's own text", (pem: string) => pem.split("\n").slice(1, -2).join("")],
-  ])("reads the key pasted with %s", async (_name, reshape) => {
+    ["no END line", (pem: string) => pem.split("\n").slice(0, -2).join("\n")],
+    ["text before the BEGIN line", (pem: string) => `key:\n${pem}`],
+    ["its text cut short", (pem: string) => pem.split("\n").filter((_line, index) => index !== 1).join("\n")],
+  ])("deletes without asking Apple when the key has %s", async (_name, reshape) => {
     const t = await setUp();
     process.env.APPLE_SIGN_IN_PRIVATE_KEY = reshape(privateKeyPem);
-    expect(await deleteAlice(t)).toEqual(ENDED);
+    expect(await deleteAlice(t)).toEqual(NOT_ENDED);
+    expect(requests()).toEqual([`DELETE ${CLERK_USER_URL}`]);
+    await expectDeleted(t);
+    expect(logged).toContain("not_configured");
   });
 
   test("an older app, or someone who cancelled, sends no code: nothing is asked of Apple", async () => {
@@ -269,7 +274,6 @@ describe("Apple access at account deletion", () => {
     ["the key is missing", { APPLE_SIGN_IN_PRIVATE_KEY: undefined }],
     ["the key is empty", { APPLE_SIGN_IN_PRIVATE_KEY: "  \n" }],
     ["the key is not a key", { APPLE_SIGN_IN_PRIVATE_KEY: "not a key" }],
-    ["the key is cut short", { APPLE_SIGN_IN_PRIVATE_KEY: "AAAA" }],
     ["the Key ID is missing", { APPLE_SIGN_IN_KEY_ID: undefined }],
     ["the Key ID is malformed", { APPLE_SIGN_IN_KEY_ID: "short" }],
     ["the Team ID is missing", { APPLE_SIGN_IN_TEAM_ID: undefined }],
@@ -337,6 +341,7 @@ describe("Apple access at account deletion", () => {
     ["cannot be reached", unreachable, "apple_unreachable"],
     ["answers something unreadable", () => new Response("<html>", { status: 200 }), "apple_unreachable"],
     ["answers with no tokens", () => Response.json({ id_token: idToken() }), "apple_unreachable"],
+    ["answers with no refresh token", () => Response.json(tokens({ refresh_token: undefined })), "apple_unreachable"],
     ["answers with no identity token", () => Response.json(tokens({ id_token: undefined })), "apple_unreachable"],
     ["answers with a token that is not one", () => Response.json(tokens({ id_token: "a.b.c" })), "apple_unreachable"],
     ["answers with a token for another app", () => Response.json(tokens({ id_token: idToken({ aud: "com.example.other" }) })), "apple_unreachable"],

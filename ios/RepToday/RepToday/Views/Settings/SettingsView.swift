@@ -294,9 +294,9 @@ struct SettingsView: View {
         appState.account != nil ? Self.deleteAccountTitle : Self.deleteDataTitle
     }
 
-    /// Whether a sign-out or an account deletion is under way, which holds both Account rows still.
+    /// Whether a sign-out or an account deletion - or its Apple lookup - is under way, which holds both Account rows still.
     private var isAccountActionRunning: Bool {
-        signOut?.isBusy == true || deletion?.isDeleting == true
+        signOut?.isBusy == true || deletion?.isResolving == true || deletion?.isDeleting == true
     }
 
     /// The Sign Out row (US-SO01): plain, not destructive (decision 13). While the upload or the erase

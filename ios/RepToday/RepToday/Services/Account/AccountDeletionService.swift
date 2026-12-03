@@ -197,9 +197,11 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
     }
 
     func eraseThisDevice(appState: AppState) async throws {
-        try await withSyncStopped(appState) { _ in
+        try await withSyncStopped(appState) { linkedAccount in
             await account?.engine?.waitForIdle()
-            try await eraseDevice(appState: appState)
+            let owesAppleSteps = finishedRemoteDeletion(of: linkedAccount)
+                && account?.defaults.bool(forKey: AccountTeardown.appleStepsOwedKey) == true
+            try await eraseDevice(appState: appState, owesAppleSteps: owesAppleSteps)
         }
     }
 
@@ -232,7 +234,7 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
     ) async throws -> Bool {
         var owesAppleSteps = appleAccess != .none
         guard let account, let linkedAccount, let remote = account.remote else { return owesAppleSteps }
-        if account.defaults.string(forKey: AccountTeardown.remoteDeletionMarkerKey) == linkedAccount.userId {
+        if finishedRemoteDeletion(of: linkedAccount) {
             // The server step finished on an earlier attempt, which recorded its answer.
             owesAppleSteps = account.defaults.object(forKey: AccountTeardown.appleStepsOwedKey) as? Bool ?? owesAppleSteps
         } else {
@@ -282,6 +284,12 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         return owesAppleSteps
     }
 
+    /// Whether an earlier attempt finished the server step for `linkedAccount`.
+    private func finishedRemoteDeletion(of linkedAccount: AccountIdentity?) -> Bool {
+        guard let account, let linkedAccount else { return false }
+        return account.defaults.string(forKey: AccountTeardown.remoteDeletionMarkerKey) == linkedAccount.userId
+    }
+
     /// The request changed nothing on the server, so the device keeps no record of it.
     private func forgetRequest(_ account: AccountTeardown) {
         account.defaults.removeObject(forKey: AccountTeardown.remoteDeletionRequestedKey)
@@ -307,7 +315,7 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
     }
 
     /// Steps 1 to 3: everything on the device, then routing.
-    private func eraseDevice(appState: AppState, owesAppleSteps: Bool = false) async throws {
+    private func eraseDevice(appState: AppState, owesAppleSteps: Bool) async throws {
         // 1. Durable records across both store configurations, each saved as it goes. Every delete is
         //    wholesale and single-user - the log store carries no
         //    owner column, and the policy and active-session stores clear their one record without a

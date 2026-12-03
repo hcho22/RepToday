@@ -23,6 +23,9 @@ final class AccountDeletionViewModel {
     /// invoked again while the first run is still in flight.
     private(set) var isDeleting = false
 
+    /// Whether a tap on the row is still looking up Apple, which can wait on the network.
+    private(set) var isResolving = false
+
     /// Whether the teardown failed and the failure alert should show. Bound by `SettingsView`. Set when
     /// `deleteAccount(appState:)` throws, so the user is told deletion did not complete rather than being
     /// left with a silently dismissed confirmation. The teardown is idempotent, so retrying is safe.
@@ -54,6 +57,9 @@ final class AccountDeletionViewModel {
     /// The user tapped the destructive "Delete Account" row. Resolve the Apple case first (so the
     /// confirmation can say whether Apple will ask), then present the confirmation.
     func deleteAccountTapped() async {
+        guard !isResolving, !isDeleting, !isConfirmationPresented else { return }
+        isResolving = true
+        defer { isResolving = false }
         appleAccess = await resolveAppleAccess()
         isConfirmationPresented = true
     }

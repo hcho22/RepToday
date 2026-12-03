@@ -134,9 +134,7 @@ async function attemptEnd(
   if (!linked.includes(subject)) {
     return "different_apple_account";
   }
-  // Revoking either kind ends the permission; Apple returns a refresh token for a code.
-  const revocable = nonEmptyString(tokens.refresh_token);
-  const token = revocable ?? nonEmptyString(tokens.access_token);
+  const token = nonEmptyString(tokens.refresh_token);
   if (token === undefined) {
     return "apple_unreachable";
   }
@@ -150,7 +148,7 @@ async function attemptEnd(
       client_id: APPLE_CLIENT_ID,
       client_secret: clientSecret,
       token,
-      token_type_hint: revocable === undefined ? "access_token" : "refresh_token",
+      token_type_hint: "refresh_token",
     },
     signal,
   );
@@ -205,9 +203,8 @@ async function appleKey(): Promise<AppleKey | undefined> {
   if (!/^[A-Z0-9]{10}$/.test(teamId) || !/^[A-Z0-9]{10}$/.test(keyId)) {
     return undefined;
   }
-  // The `.p8` file's text, with real line breaks or the two-character `\n` some tools turn them into.
-  const body = pem.replace(/\\n/g, "\n").replace(/-----(BEGIN|END) PRIVATE KEY-----/g, "").replace(/\s+/g, "");
-  if (body.length === 0) {
+  const body = /^-----BEGIN PRIVATE KEY-----\n([A-Za-z0-9+/=\n]+)\n-----END PRIVATE KEY-----\n?$/.exec(pem)?.[1].replace(/\n/g, "");
+  if (body === undefined) {
     return undefined;
   }
   try {

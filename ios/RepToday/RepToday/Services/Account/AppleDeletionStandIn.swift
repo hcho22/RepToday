@@ -16,8 +16,6 @@ enum AppleDeletionStandIn: String {
     case notEnded
     /// The person closes Apple's sheet.
     case canceled
-    /// Apple's real sheet; a code from it counts as ended.
-    case sheet
     /// Deletion refuses to start, as it does with no connection.
     case offline
 
@@ -26,7 +24,7 @@ enum AppleDeletionStandIn: String {
     }
 
     var confirmation: any AppleDeletionConfirming {
-        self == .sheet ? AppleIDDeletionConfirmation() : Confirmation(code: self == .canceled ? nil : "stand-in")
+        Confirmation(code: self == .canceled ? nil : "stand-in")
     }
 
     var remote: any SyncRemote { Remote(standIn: self) }
