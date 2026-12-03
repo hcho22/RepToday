@@ -267,6 +267,7 @@ Every account function checks that the caller owns the data (`convex/ownership.t
 A user who onboarded before accounts is offered sign-in once on their next launch and can skip it; whenever they sign in, their on-device history moves to the account (`LegacyAccountMigrationStage`).
 Nothing is stored in iCloud: the iCloud mirror those users once had was removed before App Store submission, and a copy left in their iCloud is theirs to remove ([ADR-0023](docs/adr/0023-remove-cloudkit-before-app-store-submission.md)).
 Deleting the account deletes its server data and the Clerk user first, then everything on the device; with no account, deleting clears the device and sends nothing.
+With Apple linked, the person first confirms with Apple once more so the server can end Rep Today's Apple access; the account is deleted whatever Apple does, and Apple's manual steps show when access was not confirmed ended ([ADR-0025](docs/adr/0025-end-apple-access-at-account-deletion.md)).
 A user can sign out; signing out erases the phone's copy and keeps the server's.
 It first tries to upload what is waiting and warns before losing anything it could not (`AccountSignOutService`), and it erases through the same device teardown as account deletion.
 The owning code is `Services/Account/`, `Services/Sync/`, `Persistence/CoreDataSyncStore.swift`, `convex/sync.ts` and `convex/accounts.ts`.

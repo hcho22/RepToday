@@ -31,8 +31,8 @@ protocol AppleCredentialStateProviding: Sendable {
 }
 
 /// The production provider: asks `ASAuthorizationAppleIDProvider` for the credential state and bridges
-/// its completion handler into `async` (US-AD05). Read-only - it queries the current state and never
-/// revokes a token, matching the captain's Option (a): on-device guidance, no backend.
+/// its completion handler into `async` (US-AD05). Read-only: ending Apple access is the server's job, with
+/// the code `AppleDeletionConfirming` gets (ADR-0025).
 struct LiveAppleCredentialStateProvider: AppleCredentialStateProviding {
     func credentialStatus(forUserID userID: String) async -> AppleCredentialStatus {
         await withCheckedContinuation { continuation in

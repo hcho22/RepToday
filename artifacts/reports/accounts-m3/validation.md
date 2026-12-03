@@ -44,6 +44,7 @@ The walks left two Clerk test accounts (test addresses only) and their rows on t
 - An iPhone running the last pre-account TestFlight build with real history (ideally with a second iPhone): install the current build, sign in once, confirm every session on the phone appears on the account and on a second device after signing in there. Since ADR-0023 an iCloud-only record is no longer brought down; that loss is accepted.
 - Airplane mode: play a session, see "will save when you're online" on Profile > Account, turn airplane mode off, see "Everything is saved".
 - Delete the account; confirm onboarding returns, and signing in again with the same Apple ID starts a new, empty account.
+- With the owner's Apple key on the server, delete an Apple-linked account and confirm with Apple; check that no manual steps show and that Rep Today is gone from the Apple Account's Sign in with Apple list. This also confirms the provider name Clerk returns (ADR-0025).
 - VoiceOver on "Save your plan" and "Keep your history".
 - The Sign in with Apple choice is a custom button (Apple logo and "Continue with Apple", black in light appearance and white in dark), so it shares one type size, weight and height with the other choices at every text size; confirm it meets Apple's Sign in with Apple button guidelines before submission.
 
@@ -55,6 +56,7 @@ The walks left two Clerk test accounts (test addresses only) and their rows on t
 4. Publish `gtm/03-site/privacy.html` after legal review (`gtm/03-site/DEPLOY.md`).
 5. Enter the App Privacy answers from `docs/privacy-manifest.md` in App Store Connect before the build is submitted.
 6. Done (2026-12-01, ADR-0023): the iCloud container entitlement, the push environment, the remote-notification background mode and the `NSPersistentCloudKitContainer` class are removed. The iCloud container in the Apple Developer portal can stay; unused, it is harmless.
+7. Deploy the backend with the Apple step before any app version that sends the code, and set the Apple key; `convex/README.md` ("The Apple key", "Release order") owns both.
 
 ## App Store privacy labels (App Store Connect > App Privacy)
 

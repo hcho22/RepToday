@@ -27,6 +27,11 @@ protocol AccountDeletionServiceProtocol {
     ///    request, the account's profile image is removed through Clerk, so no photo is left behind on
     ///    the server whatever Clerk keeps of a deleted user; when the deletion then stops with nothing
     ///    deleted, the phone's photo is owed to the account again.
+    ///
+    ///    With Apple linked to the account (ADR-0025), the person first confirms with Apple once more, and
+    ///    the code Apple returns goes with the request so the server can end Rep Today's access. The
+    ///    deletion goes on without a code when they close Apple's sheet or Apple fails. The code is used
+    ///    for that one request and never kept.
     /// 1. Delete every durable record on the device - the `CDUser`/`CDWorkoutLog`/`CDSessionPolicy`
     ///    rows in the Cloud store and the `CDActiveSession`/`CDOutsideActivity` rows in the Local
     ///    store - each saved as it goes, then empty the sync outbox, forget the sync cursor and delete
@@ -41,19 +46,24 @@ protocol AccountDeletionServiceProtocol {
     ///    the identifier per request, so a later account inherits neither its linkage nor the Coach
     ///    data-sharing acknowledgement. (The Coach's conversation and Custom Workouts live with the
     ///    account, so the server step removes them; Coach reminders and every notification Rep Today
-    ///    has pending or delivered are cleared on the device.)
+    ///    has pending or delivered are cleared on the device.) When Apple was used and the server did not
+    ///    confirm that Apple's access is ended, `AppState.showAppleSignOutGuidance` shows the manual steps.
     ///
     /// Idempotent: a second call skips the finished server step, finds nothing to delete, the Keychain
     /// clear is a no-op, and the already-rotated identifier stays stable because routing marked the
     /// install as no longer onboarded.
     ///
     /// - Throws: `AccountDeletionError` when the server step cannot run; nothing was deleted then.
-    func deleteAccount(appState: AppState) async throws
+    func deleteAccount(appState: AppState, appleAccess: AppleAccessAtDeletion) async throws
+
+    /// Whether this build can ask Apple and have the server end Rep Today's access.
+    var canEndAppleAccess: Bool { get }
 
     /// Finishes, at launch, a deletion whose request was recorded for the linked account but whose
     /// teardown never completed (the app was closed mid-request): it runs `deleteAccount` again,
-    /// which can only end in the device teardown, and shows the being-deleted message once. Does
-    /// nothing when no such request is recorded.
+    /// which can only end in the device teardown, and shows the being-deleted message once, with the
+    /// manual Apple steps when Apple was used. It never opens Apple's sheet: nobody just asked for it.
+    /// Does nothing when no such request is recorded.
     func resumeRequestedDeletion(appState: AppState) async throws
 
     /// Erases this phone's Rep Today data and routes back to onboarding - steps 1 to 3 above, with no
@@ -62,6 +72,18 @@ protocol AccountDeletionServiceProtocol {
     /// than the one just signed in to (`AccountLinkError`), and run by signing out
     /// (`AccountSignOutServiceProtocol`).
     func eraseThisDevice(appState: AppState) async throws
+}
+
+/// What Apple has to do with the account being deleted (ADR-0025).
+enum AppleAccessAtDeletion: Equatable, Sendable {
+    /// Apple was not used.
+    case none
+    /// Apple was used, but this deletion cannot end its access: an identifier from before accounts, no
+    /// account backend, or a deletion whose request already went out. The manual steps follow it.
+    case manualSteps
+    /// Apple is linked to the account: ask the person to confirm with Apple, then let the server end its
+    /// access. The manual steps follow only when the server did not confirm that.
+    case linkedToAccount
 }
 
 /// Why account deletion stopped before deleting anything: its request never left the phone.
@@ -109,6 +131,8 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         /// The account's profile image, removed before the account is deleted; `nil` when this build
         /// has no account provider (no photo ever reached an account).
         var profileImage: (any AccountProfileImageServiceProtocol)?
+        /// Asks the person to confirm with Apple once more, when Apple is linked to the account.
+        var appleConfirmation: (any AppleDeletionConfirming)?
 
         /// The account whose server data is already deleted, so a retry skips the server step.
         static let remoteDeletionMarkerKey = "Account.remoteDeletionCompletedFor"
@@ -117,6 +141,9 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         static let remoteDeletionRequestedKey = "Account.remoteDeletionRequestedFor"
         /// Set with the marker when the deletion is under way rather than confirmed complete.
         static let deletionUnderWayKey = "Account.remoteDeletionUnderWay"
+        /// Whether the manual Apple steps are owed for the deletion in progress, recorded before its
+        /// request is sent, so they still show when the app is closed before the answer.
+        static let appleStepsOwedKey = "Account.appleStepsOwed"
     }
 
     init(
@@ -141,11 +168,19 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         self.profilePhotoStore = profilePhotoStore
     }
 
-    func deleteAccount(appState: AppState) async throws {
+    var canEndAppleAccess: Bool {
+        account?.remote != nil && account?.appleConfirmation != nil
+    }
+
+    func deleteAccount(appState: AppState, appleAccess: AppleAccessAtDeletion) async throws {
         try await withSyncStopped(appState) { linkedAccount in
             let alreadyBeingDeleted = await MainActor.run { appState.isLinkedAccountBeingDeleted }
-            try await deleteRemoteAccount(linkedAccount, alreadyBeingDeleted: alreadyBeingDeleted)
-            try await eraseDevice(appState: appState)
+            let owesAppleSteps = try await deleteRemoteAccount(
+                linkedAccount,
+                alreadyBeingDeleted: alreadyBeingDeleted,
+                appleAccess: appleAccess
+            )
+            try await eraseDevice(appState: appState, owesAppleSteps: owesAppleSteps)
         }
     }
 
@@ -154,14 +189,19 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         let linkedAccount = await MainActor.run { appState.account }
         guard let linkedAccount,
               account.defaults.string(forKey: AccountTeardown.remoteDeletionRequestedKey) == linkedAccount.userId else { return }
-        try await deleteAccount(appState: appState)
+        // A request sent by a version that recorded nothing about Apple answers from the account itself.
+        let owesAppleSteps = account.defaults.object(forKey: AccountTeardown.appleStepsOwedKey) as? Bool
+            ?? (linkedAccount.method == .apple)
+        try await deleteAccount(appState: appState, appleAccess: owesAppleSteps ? .manualSteps : .none)
         await MainActor.run { appState.showAccountDeletionUnderWay = true }
     }
 
     func eraseThisDevice(appState: AppState) async throws {
-        try await withSyncStopped(appState) { _ in
+        try await withSyncStopped(appState) { linkedAccount in
             await account?.engine?.waitForIdle()
-            try await eraseDevice(appState: appState)
+            let owesAppleSteps = finishedRemoteDeletion(of: linkedAccount)
+                && account?.defaults.bool(forKey: AccountTeardown.appleStepsOwedKey) == true
+            try await eraseDevice(appState: appState, owesAppleSteps: owesAppleSteps)
         }
     }
 
@@ -184,42 +224,76 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
     ///    already uploading, so nothing reaches the account after it is deleted.
     ///    When the account has already answered that it is being deleted, the server has committed the
     ///    deletion, so no request is sent and it counts as under way.
-    private func deleteRemoteAccount(_ linkedAccount: AccountIdentity?, alreadyBeingDeleted: Bool) async throws {
-        if let account, let linkedAccount, let remote = account.remote,
-           account.defaults.string(forKey: AccountTeardown.remoteDeletionMarkerKey) != linkedAccount.userId {
+    ///
+    /// Returns whether the manual Apple steps are owed: Apple was used, and the server has not confirmed
+    /// that its access is ended.
+    private func deleteRemoteAccount(
+        _ linkedAccount: AccountIdentity?,
+        alreadyBeingDeleted: Bool,
+        appleAccess: AppleAccessAtDeletion
+    ) async throws -> Bool {
+        var owesAppleSteps = appleAccess != .none
+        guard let account, let linkedAccount, let remote = account.remote else { return owesAppleSteps }
+        if finishedRemoteDeletion(of: linkedAccount) {
+            // The server step finished on an earlier attempt, which recorded its answer.
+            owesAppleSteps = account.defaults.object(forKey: AccountTeardown.appleStepsOwedKey) as? Bool ?? owesAppleSteps
+        } else {
             if alreadyBeingDeleted {
+                account.defaults.set(owesAppleSteps, forKey: AccountTeardown.appleStepsOwedKey)
                 account.defaults.set(true, forKey: AccountTeardown.deletionUnderWayKey)
                 account.defaults.set(linkedAccount.userId, forKey: AccountTeardown.remoteDeletionMarkerKey)
-                return
+                return owesAppleSteps
             }
             await account.engine?.waitForIdle()
+            // Before anything is recorded or sent: closing the app on Apple's sheet changes nothing.
+            let appleAuthorizationCode = appleAccess == .linkedToAccount
+                ? await account.appleConfirmation?.authorizationCode()
+                : nil
             let sentBefore = account.defaults.string(forKey: AccountTeardown.remoteDeletionRequestedKey) == linkedAccount.userId
             // The profile image goes first, while the session can still reach it. Best-effort: Clerk
             // deletes the user's data with the user, and a failure here (offline, signed out) is the
             // same failure the deletion request itself is about to meet.
             let removedProfileImage = await removeProfileImage(of: linkedAccount, through: account)
+            account.defaults.set(owesAppleSteps, forKey: AccountTeardown.appleStepsOwedKey)
             account.defaults.set(linkedAccount.userId, forKey: AccountTeardown.remoteDeletionRequestedKey)
             let outcome: RemoteAccountDeletion
             do {
-                outcome = try await remote.deleteAccount()
+                outcome = try await remote.deleteAccount(appleAuthorizationCode: appleAuthorizationCode)
             } catch SyncRemoteError.unreachable where !sentBefore {
-                account.defaults.removeObject(forKey: AccountTeardown.remoteDeletionRequestedKey)
+                forgetRequest(account)
                 restoreProfileImage(ifRemoved: removedProfileImage)
                 throw AccountDeletionError.needsConnection
             } catch SyncRemoteError.notSignedIn where !sentBefore, SyncRemoteError.unauthenticated where !sentBefore {
-                account.defaults.removeObject(forKey: AccountTeardown.remoteDeletionRequestedKey)
+                forgetRequest(account)
                 restoreProfileImage(ifRemoved: removedProfileImage)
                 throw AccountDeletionError.needsSignIn
             } catch SyncRemoteError.rejected(code: "deletion_unavailable"?, message: _) where !sentBefore {
-                account.defaults.removeObject(forKey: AccountTeardown.remoteDeletionRequestedKey)
+                forgetRequest(account)
                 restoreProfileImage(ifRemoved: removedProfileImage)
                 throw AccountDeletionError.unavailable
             } catch {
                 outcome = .underWay
             }
-            account.defaults.set(outcome == .underWay, forKey: AccountTeardown.deletionUnderWayKey)
+            if outcome.appleAccessEnded {
+                owesAppleSteps = false
+                account.defaults.set(false, forKey: AccountTeardown.appleStepsOwedKey)
+            }
+            account.defaults.set(!outcome.isComplete, forKey: AccountTeardown.deletionUnderWayKey)
             account.defaults.set(linkedAccount.userId, forKey: AccountTeardown.remoteDeletionMarkerKey)
         }
+        return owesAppleSteps
+    }
+
+    /// Whether an earlier attempt finished the server step for `linkedAccount`.
+    private func finishedRemoteDeletion(of linkedAccount: AccountIdentity?) -> Bool {
+        guard let account, let linkedAccount else { return false }
+        return account.defaults.string(forKey: AccountTeardown.remoteDeletionMarkerKey) == linkedAccount.userId
+    }
+
+    /// The request changed nothing on the server, so the device keeps no record of it.
+    private func forgetRequest(_ account: AccountTeardown) {
+        account.defaults.removeObject(forKey: AccountTeardown.remoteDeletionRequestedKey)
+        account.defaults.removeObject(forKey: AccountTeardown.appleStepsOwedKey)
     }
 
     /// Removes the account's profile image ahead of the deletion request, reporting whether it did.
@@ -241,7 +315,7 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
     }
 
     /// Steps 1 to 3: everything on the device, then routing.
-    private func eraseDevice(appState: AppState) async throws {
+    private func eraseDevice(appState: AppState, owesAppleSteps: Bool) async throws {
         // 1. Durable records across both store configurations, each saved as it goes. Every delete is
         //    wholesale and single-user - the log store carries no
         //    owner column, and the policy and active-session stores clear their one record without a
@@ -283,6 +357,10 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
             if deletionUnderWay {
                 appState.showAccountDeletionUnderWay = true
             }
+            // Kept until they are read, so recorded before the account is forgotten.
+            if owesAppleSteps {
+                appState.showAppleSignOutGuidance = true
+            }
             // `isOnboarded` is also the idempotence marker for the in-memory identities: a second
             // teardown after the app already routed away must not keep minting fresh identifiers.
             if appState.isOnboarded {
@@ -298,5 +376,6 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         account?.defaults.removeObject(forKey: AccountTeardown.remoteDeletionMarkerKey)
         account?.defaults.removeObject(forKey: AccountTeardown.deletionUnderWayKey)
         account?.defaults.removeObject(forKey: AccountTeardown.remoteDeletionRequestedKey)
+        account?.defaults.removeObject(forKey: AccountTeardown.appleStepsOwedKey)
     }
 }

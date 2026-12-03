@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { endAppleAccess } from "./appleAccess";
 import { accountError, findAccount, requireOwner } from "./ownership";
 
 /**
@@ -15,14 +16,18 @@ import { accountError, findAccount, requireOwner } from "./ownership";
  * 1. `beginDeletion` marks the account (`users.deletionStartedAt`), which makes every later write and
  *    read for this owner fail, and schedules `continueDeletion`. Both commit in one transaction, so
  *    the job that finishes the deletion exists whenever the mark does.
- * 2. The action deletes the Clerk user through Clerk's Backend API with the deployment's
+ * 2. When the app sent the code from confirming with Apple once more, the action ends Rep Today's access to
+ *    that Apple account (`convex/appleAccess.ts`, ADR-0025). This comes before the Clerk user goes, because
+ *    Clerk is what says which Apple account is this person's. It has its own short time limit and can only
+ *    answer, never fail the deletion. The scheduled job never repeats it: the code is not kept.
+ * 3. The action deletes the Clerk user through Clerk's Backend API with the deployment's
  *    `CLERK_SECRET_KEY`. A 404 means it is already gone; when the request fails, the action asks
  *    Clerk whether the user still exists, because a lost response or a second device's deletion can
  *    mean it is already gone. Each Clerk call gives up after `CLERK_REQUEST_TIMEOUT_MS`, so the action
- *    answers well inside the app's 30-second request limit even when Clerk hangs. Every attempt is
+ *    answers inside the app's 30-second request limit even when Clerk and Apple hang. Every attempt is
  *    recorded on the account row (`recordClerkAttempt`).
- * 3. `purgeData` removes the owner's rows straight away, in batches, whatever Clerk answered.
- * 4. `continueDeletion` purges again (so a deletion whose action failed after marking still loses
+ * 4. `purgeData` removes the owner's rows straight away, in batches, whatever Clerk answered.
+ * 5. `continueDeletion` purges again (so a deletion whose action failed after marking still loses
  *    its data) and retries the Clerk deletion on a growing, capped back-off
  *    (`CLERK_RETRY_DELAYS_MS`) until Clerk confirms the user is gone. `DELETION_GRACE_MS` after that
  *    confirmation, once every session token issued before it has expired (Clerk session tokens live
@@ -77,10 +82,17 @@ type ClerkUserState = "gone" | "exists" | "unknown";
  * Delete the caller's account: their Convex data and their Clerk user. Resolves once the deletion is
  * committed and the data purge has run. `clerkUserDeleted` says whether Clerk has confirmed the user
  * is gone; when it has not, the server keeps retrying until it does.
+ *
+ * `appleAuthorizationCode` is optional: app versions from before ADR-0025 send nothing, and neither does
+ * one whose person has no Apple account linked or did not confirm with Apple. `appleAccessEnded` is true
+ * only when Apple confirmed, in this request, that Rep Today's access is ended; older apps ignore it.
  */
 export const deleteAccount = action({
-  args: {},
-  handler: async (ctx): Promise<{ deleted: true; clerkUserDeleted: boolean }> => {
+  args: { appleAuthorizationCode: v.optional(v.string()) },
+  handler: async (
+    ctx,
+    { appleAuthorizationCode },
+  ): Promise<{ deleted: true; clerkUserDeleted: boolean; appleAccessEnded: boolean }> => {
     const owner = await requireOwner(ctx);
     const secret = clerkSecret();
     if (secret === undefined) {
@@ -89,13 +101,22 @@ export const deleteAccount = action({
     }
 
     await ctx.runMutation(internal.accounts.beginDeletion, owner);
+    let appleAccessEnded = false;
+    if (appleAuthorizationCode !== undefined) {
+      const apple = await endAppleAccess(appleAuthorizationCode, (signal) =>
+        linkedAppleUserIds(owner.clerkUserId, secret, signal),
+      );
+      // The label alone: nothing about the person, the code or Apple's answer is logged.
+      console.log(`Apple access at account deletion: ${apple}`);
+      appleAccessEnded = apple === "ended";
+    }
     const outcome = await deleteClerkUser(owner.clerkUserId, secret);
     const clerkUserDeleted: boolean = await ctx.runMutation(internal.accounts.recordClerkAttempt, {
       ownerId: owner.ownerId,
       outcome,
     });
     await ctx.runMutation(internal.accounts.purgeData, { ownerId: owner.ownerId });
-    return { deleted: true, clerkUserDeleted };
+    return { deleted: true, clerkUserDeleted, appleAccessEnded };
   },
 });
 
@@ -137,19 +158,64 @@ async function lookUpClerkUser(clerkUserId: string, secret: string): Promise<Cle
   return "unknown";
 }
 
+/**
+ * The Apple user ids Clerk has linked to the user: the `provider_user_id` of every Apple entry in
+ * `external_accounts` that Clerk has not marked as anything but verified. `null` when Clerk could not say.
+ */
+async function linkedAppleUserIds(clerkUserId: string, secret: string, signal: AbortSignal): Promise<string[] | null> {
+  try {
+    const response = await requestClerk(clerkUserId, "GET", secret, signal);
+    if (!response.ok) {
+      return null;
+    }
+    const user: unknown = await response.json();
+    const accounts = (user as { external_accounts?: unknown } | null)?.external_accounts;
+    if (!Array.isArray(accounts)) {
+      return null;
+    }
+    const ids: string[] = [];
+    for (const account of accounts as ({
+      provider?: unknown;
+      provider_user_id?: unknown;
+      verification?: { status?: unknown } | null;
+    } | null)[]) {
+      // Both spellings: which one Clerk returns is unconfirmed until the phone test, and accepting only a
+      // wrong one would silently never end access.
+      const isApple = account?.provider === "apple" || account?.provider === "oauth_apple";
+      const status = account?.verification?.status;
+      const id = account?.provider_user_id;
+      if (isApple && (status === undefined || status === "verified") && typeof id === "string" && id.length > 0) {
+        ids.push(id);
+      }
+    }
+    return ids;
+  } catch {
+    return null;
+  }
+}
+
 /** One call to Clerk's user endpoint, aborted after `CLERK_REQUEST_TIMEOUT_MS`. */
 async function fetchClerk(clerkUserId: string, method: "DELETE" | "GET", secret: string): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLERK_REQUEST_TIMEOUT_MS);
   try {
-    return await fetch(`${CLERK_API_ORIGIN}/v1/users/${encodeURIComponent(clerkUserId)}`, {
-      method,
-      headers: { Authorization: `Bearer ${secret}` },
-      signal: controller.signal,
-    });
+    return await requestClerk(clerkUserId, method, secret, controller.signal);
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function requestClerk(
+  clerkUserId: string,
+  method: "DELETE" | "GET",
+  secret: string,
+  signal: AbortSignal,
+): Promise<Response> {
+  return await fetch(`${CLERK_API_ORIGIN}/v1/users/${encodeURIComponent(clerkUserId)}`, {
+    method,
+    headers: { Authorization: `Bearer ${secret}` },
+    signal,
+  });
 }
 
 /**

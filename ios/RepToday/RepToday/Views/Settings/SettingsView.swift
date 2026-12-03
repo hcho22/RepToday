@@ -208,8 +208,7 @@ struct SettingsView: View {
         // US-AD04: the confirmation names exactly what is destroyed and warns that deleting the
         // account does not cancel an App Store subscription. The destructive button carries
         // `role: .destructive` so it renders red and is *not* the default; `.cancel` is. The message
-        // names the Apple sign-in link only when this account used it (US-AD05), resolved before the
-        // alert is presented. The warning is disclosure only: this path never mutates StoreKit state.
+        // says Apple will ask only when it will (ADR-0025), resolved before the alert is presented. The warning is disclosure only: this path never mutates StoreKit state.
         .alert(
             appState.account != nil ? "Delete your account?" : "Delete your data?",
             isPresented: Binding(
@@ -223,7 +222,7 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(appState.account == nil ? Self.confirmMessageNoAccount
-                : deletion?.usedAppleCredential == true ? Self.confirmMessageApple : Self.confirmMessageLocal)
+                : deletion?.appleAccess == .linkedToAccount ? Self.confirmMessageApple : Self.confirmMessageLocal)
         }
         // US-SO01 (decision 13): sign out only after a plain confirmation. Confirming uploads first.
         .alert(
@@ -295,9 +294,9 @@ struct SettingsView: View {
         appState.account != nil ? Self.deleteAccountTitle : Self.deleteDataTitle
     }
 
-    /// Whether a sign-out or an account deletion is under way, which holds both Account rows still.
+    /// Whether a sign-out or an account deletion - or its Apple lookup - is under way, which holds both Account rows still.
     private var isAccountActionRunning: Bool {
-        signOut?.isBusy == true || deletion?.isDeleting == true
+        signOut?.isBusy == true || deletion?.isResolving == true || deletion?.isDeleting == true
     }
 
     /// The Sign Out row (US-SO01): plain, not destructive (decision 13). While the upload or the erase
@@ -418,6 +417,7 @@ struct SettingsView: View {
         let model = AccountDeletionViewModel(
             accountDeletionService: services.accountDeletionService,
             authService: services.authService,
+            accountAuthService: services.accountAuthService,
             appState: appState
         )
         deletion = model
@@ -496,11 +496,12 @@ struct SettingsView: View {
         servers and this device. This can't be undone.
         """
 
-    /// The confirmation body for an account that signed in with Apple (US-AD04/US-AD05): it names the
-    /// Apple sign-in among what is removed, then preserves the shared subscription warning.
+    /// The confirmation body for an account with Apple linked (US-AD04/US-AD05, ADR-0025): it says Apple
+    /// asks next, and that closing Apple's sheet does not stop the deletion.
     static let confirmMessageApple = """
-        This permanently deletes your Rep Today account, which you sign in to with Apple, and your \
-        profile and workout history on Rep Today's servers and this device. This can't be undone. \
+        This permanently deletes your Rep Today account and your profile and workout history on Rep \
+        Today's servers and this device. This can't be undone. Next, Apple asks you to confirm, so Rep \
+        Today's access to your Apple Account can end. If you cancel there, your account is still deleted. \
         Deleting your account does not cancel your App Store subscription.
         """
 
@@ -530,7 +531,7 @@ struct SettingsView: View {
         Account deletion isn't available right now. Nothing was deleted - please try again later.
         """
 
-    /// The confirmation body for an account that signed in with Google or an email code.
+    /// The confirmation body for an account with no Apple sign-in linked.
     static let confirmMessageLocal = """
         This permanently deletes your Rep Today account and your profile and workout history on Rep \
         Today's servers and this device. This can't be undone. Deleting your account does not \

@@ -12,11 +12,20 @@ struct AppleSignInResult: Sendable, Equatable {
     let userIdentifier: String
     let fullName: PersonNameComponents?
     let email: String?
+    /// Apple's single-use code for this authorization, valid for five minutes. Only account deletion reads
+    /// it (`AppleDeletionConfirming`); it is never stored or logged.
+    let authorizationCode: String?
 
-    init(userIdentifier: String, fullName: PersonNameComponents? = nil, email: String? = nil) {
+    init(
+        userIdentifier: String,
+        fullName: PersonNameComponents? = nil,
+        email: String? = nil,
+        authorizationCode: String? = nil
+    ) {
         self.userIdentifier = userIdentifier
         self.fullName = fullName
         self.email = email
+        self.authorizationCode = authorizationCode
     }
 }
 
@@ -44,12 +53,36 @@ protocol AppleSignInAuthorizing: Sendable {
 /// Production authorizer: drives the real Sign in with Apple sheet and bridges its delegate
 /// callbacks into `async`/`await` via a checked continuation. Stateless, so it is `Sendable`.
 final class AppleIDSignInAuthorizer: AppleSignInAuthorizing {
+    private let requestedScopes: [ASAuthorization.Scope]
+
+    init(requestedScopes: [ASAuthorization.Scope] = [.fullName, .email]) {
+        self.requestedScopes = requestedScopes
+    }
+
     func authorize() async throws -> AppleSignInResult {
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { [requestedScopes] continuation in
             Task { @MainActor in
-                AppleSignInCoordinator.start(continuation: continuation)
+                AppleSignInCoordinator.start(requestedScopes: requestedScopes, continuation: continuation)
             }
         }
+    }
+}
+
+/// Asks the person to confirm with Apple once more while deleting their account (ADR-0025), so the server
+/// can end Rep Today's access to their Apple account.
+protocol AppleDeletionConfirming: Sendable {
+    /// Apple's single-use authorization code, or `nil` when there is none - the person closed Apple's sheet,
+    /// or Apple failed. Deletion goes on either way.
+    func authorizationCode() async -> String?
+}
+
+/// The production confirmation: Apple's own sheet, asking for no name and no email.
+struct AppleIDDeletionConfirmation: AppleDeletionConfirming {
+    var authorizer: any AppleSignInAuthorizing = AppleIDSignInAuthorizer(requestedScopes: [])
+
+    func authorizationCode() async -> String? {
+        guard let code = try? await authorizer.authorize().authorizationCode, !code.isEmpty else { return nil }
+        return code
     }
 }
 
@@ -67,12 +100,15 @@ private final class AppleSignInCoordinator: NSObject,
         self.continuation = continuation
     }
 
-    static func start(continuation: CheckedContinuation<AppleSignInResult, Error>) {
+    static func start(
+        requestedScopes: [ASAuthorization.Scope],
+        continuation: CheckedContinuation<AppleSignInResult, Error>
+    ) {
         let coordinator = AppleSignInCoordinator(continuation: continuation)
         coordinator.selfRetain = coordinator
 
         let request = ASAuthorizationAppleIDProvider().createRequest()
-        request.requestedScopes = [.fullName, .email]
+        request.requestedScopes = requestedScopes
 
         let controller = ASAuthorizationController(authorizationRequests: [request])
         controller.delegate = coordinator
@@ -92,7 +128,8 @@ private final class AppleSignInCoordinator: NSObject,
         continuation.resume(returning: AppleSignInResult(
             userIdentifier: credential.user,
             fullName: credential.fullName,
-            email: credential.email
+            email: credential.email,
+            authorizationCode: credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
         ))
     }
 

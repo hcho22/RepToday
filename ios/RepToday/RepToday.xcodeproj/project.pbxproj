@@ -30,6 +30,7 @@
 		0EA1C703BC01F039BE56F4C5 /* ProfilePhotoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 448CBD50BE506E3C09611D04 /* ProfilePhotoViews.swift */; };
 		0ECC3B349D0E42948312BAFE /* Exercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CA59450267BE04E5A2E7C68 /* Exercise.swift */; };
 		0F17469212CB3DB1BDCF1D17 /* ProfilePhotoEvidenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C139D37229E20A9304366F /* ProfilePhotoEvidenceTests.swift */; };
+		0F459CD7DB80973C2B2E1534 /* AppleDeletionStandIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37316CC174C396CCEA0188C0 /* AppleDeletionStandIn.swift */; };
 		106441AB639D1E2EE3197B3D /* DifferentWorkoutEvidenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13F896906B639D3CF7AB9DA9 /* DifferentWorkoutEvidenceTests.swift */; };
 		115139C46A3BABFDA0940D74 /* StapleMovementsEvidenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41E5B49E48966A53FFA20821 /* StapleMovementsEvidenceTests.swift */; };
 		123ED2B1EA4BA34B2F71E45C /* ColdStartHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 653FDB4A7212A136518C2E28 /* ColdStartHandoff.swift */; };
@@ -486,6 +487,7 @@
 		3497510A2D27328212A26A39 /* FocusAreasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusAreasView.swift; sourceTree = "<group>"; };
 		34BEFD0166AAE7F8F3BDDCF9 /* DeviceWording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceWording.swift; sourceTree = "<group>"; };
 		3636E5C4F0265E1B2E9EEBF4 /* ConvexSyncRemoteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvexSyncRemoteTests.swift; sourceTree = "<group>"; };
+		37316CC174C396CCEA0188C0 /* AppleDeletionStandIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleDeletionStandIn.swift; sourceTree = "<group>"; };
 		389617B4568649F8F7C007E0 /* EvidenceOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvidenceOutput.swift; sourceTree = "<group>"; };
 		38AD7C2BCF474986D3F374DA /* DifferentWorkoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DifferentWorkoutTests.swift; sourceTree = "<group>"; };
 		38C94F5E6B3705ED3F038A1A /* InjuryFlagsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InjuryFlagsViewModelTests.swift; sourceTree = "<group>"; };
@@ -1404,6 +1406,7 @@
 				967ADBB93402792267D353F2 /* AccountDeletionService.swift */,
 				10DA81DA69CFCCB64FE61969 /* AccountLinker.swift */,
 				2EB1212613500239E058AE70 /* AccountSignOutService.swift */,
+				37316CC174C396CCEA0188C0 /* AppleDeletionStandIn.swift */,
 				C4EFB796F158A992AF17A70F /* ClerkAccountAuthService.swift */,
 				3352EB768CD34640CFF88E15 /* StubAccountAuthService.swift */,
 			);
@@ -1932,6 +1935,7 @@
 				00524354615408C66310AF7F /* AppState.swift in Sources */,
 				05E44C3CF9831758C0D3E486 /* AppleAuthService.swift in Sources */,
 				0A418723E2FF7D1CC7297736 /* AppleCredentialState.swift in Sources */,
+				0F459CD7DB80973C2B2E1534 /* AppleDeletionStandIn.swift in Sources */,
 				1B574EED675070E9832C2943 /* AppleSignInAuthorizing.swift in Sources */,
 				6479D1663C7DCB61190D781E /* AuthCredentialStore.swift in Sources */,
 				CCF4CD9D530C9EA017892786 /* Buttons.swift in Sources */,

@@ -691,6 +691,7 @@ The teardown runs **exactly once even on double-tap** via an `isDeleting` re-ent
 When the teardown **throws**, the view model arms a second, honest failure alert (`isFailureAlertPresented`) instead of silently dismissing the confirmation: a late-step throw may already have deleted some records, so the copy tells the user deletion did not fully complete and that they can retry (the teardown is idempotent). A failure never routes to onboarding and never arms the Apple-ID guidance.
 
 **US-AD05 - Sign in with Apple credential handling, captain's Option (a): on-device guidance, no backend.**
+(Replaced by [ADR-0025](adr/0025-end-apple-access-at-account-deletion.md), 2026-12-03; what follows records what landed.)
 `AppleCredentialStateProviding` wraps `ASAuthorizationAppleIDProvider().getCredentialState(forUserID:)` behind a framework-free `AppleCredentialStatus` enum so the Apple-vs-local decision is unit-testable with a stub.
 Guidance surfaces **only** when a stored Apple identifier exists and Apple still recognizes the pairing (not `.notFound`); the local-UUID user gets none.
 Because the teardown routes to onboarding and tears down the Settings screen that triggered it, the guidance alert is hosted on `RootView` (which survives the transition), armed via a **transient, never-persisted** `AppState.showAppleSignOutGuidance` flag the view model sets only on a successful Apple-account deletion.
@@ -2175,3 +2176,10 @@ ADR-0024 owns the decision, and `CONTEXT.md` ("Account") the vocabulary.
 - On an iPad the paywall and sign-in sheets are `surface1` with an outline, and the paywall is taller.
   At the accessibility text sizes the iPad paywall lists its plans first; the iPhone keeps its order.
 - `DeviceWording` supplies "phone", "iPhone" or "iPad" to every sentence that names the device.
+
+## Deleting an account ends its Apple access (ADR-0025, 2026-12-03)
+
+- **What changed.** Deleting an account with Apple linked asks the person to confirm with Apple once more, after they confirm the deletion and before anything is sent. The code Apple returns goes with `accounts:deleteAccount`, and the server ends Rep Today's Apple access before it deletes the Clerk user (`convex/appleAccess.ts`). ADR-0025 owns the contract and `convex/README.md` the configuration.
+- **On the phone.** `AccountDeletionViewModel` resolves `AppleAccessAtDeletion`: Apple linked to the account (asked of Clerk, whichever method was used last), an identifier from before accounts (manual steps only), or nothing. `AccountDeletionService` opens Apple's sheet through `AppleDeletionConfirming` and only when a request will be sent; a retry after the server step, a deletion finished at launch, and an account another device is already deleting open nothing. Whether the manual steps are owed is recorded before the request goes out (`appleStepsOwedKey`), so closing the app cannot lose them.
+- **The manual steps** follow Apple's current page (Settings, your name, Sign in with Apple, Rep Today, Delete). The "Open Settings" button opened Rep Today's own page; it is replaced by a link to Apple's page. The steps now persist until answered.
+- **Walking it without Apple.** `-RepTodayAppleDeletion ended|notEnded|canceled|offline` (`AppleDeletionStandIn`, Debug only, and only with the stand-in sign-in) drives the real screens in the Simulator. The real exchange with Apple needs the owner's key and a phone.

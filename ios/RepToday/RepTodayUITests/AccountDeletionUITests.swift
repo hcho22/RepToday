@@ -30,9 +30,7 @@ final class AccountDeletionUITests: XCTestCase {
         app.launch(.optedOutWithNoProbe) // onboarded, lands on the main tabs
 
         // Profile -> Settings, the way a user reaches the control.
-        let profile = app.tabBars.buttons["Profile"]
-        XCTAssertTrue(profile.waitForExistence(timeout: 20), "the app never reached the main tabs")
-        profile.tap()
+        openProfile()
 
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Profile has no Settings row")
@@ -74,7 +72,7 @@ final class AccountDeletionUITests: XCTestCase {
         attachScreenshot(named: "03-routed-back-to-onboarding")
         // And the main tabs are gone - there is no Profile tab on the onboarding flow.
         XCTAssertFalse(
-            app.tabBars.buttons["Profile"].exists,
+            app.tab("Profile").exists,
             "the main tabs were still present after account deletion"
         )
     }
@@ -84,9 +82,7 @@ final class AccountDeletionUITests: XCTestCase {
     func testCancellingDeletionLeavesTheUserSignedIn() {
         app.launch(.optedOutWithNoProbe)
 
-        let profile = app.tabBars.buttons["Profile"]
-        XCTAssertTrue(profile.waitForExistence(timeout: 20), "the app never reached the main tabs")
-        profile.tap()
+        openProfile()
 
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Profile has no Settings row")
@@ -111,6 +107,108 @@ final class AccountDeletionUITests: XCTestCase {
             app.staticTexts[Self.onboardingFirstScreenHeadline].exists,
             "cancelling must not route to onboarding"
         )
+    }
+
+    // MARK: - Ending Apple access (ADR-0025)
+
+    /// Apple linked and its access ended: the confirmation says Apple asks next, and nothing is left for the
+    /// person to do, so no steps show.
+    func testDeletingAnAppleAccountWhoseAccessEndedShowsNoSteps() {
+        app.launch(.optedOutWithNoProbe, accountMethod: "apple", appleDeletion: "ended")
+        openDeleteConfirmation()
+        XCTAssertTrue(confirmationText(contains: "Next, Apple asks you to confirm").exists)
+        XCTAssertTrue(confirmationText(contains: "If you cancel there, your account is still deleted.").exists)
+        attachScreenshot(named: "10-apple-confirmation")
+        app.alerts.buttons["Delete Account"].tap()
+
+        XCTAssertTrue(app.staticTexts[Self.onboardingFirstScreenHeadline].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.alerts["One more step"].waitForExistence(timeout: 3), "access ended, so nothing is left to do")
+        attachScreenshot(named: "11-apple-ended-no-steps")
+    }
+
+    /// Cancelling Apple's sheet still deletes the account and shows Apple's steps, which come back after the
+    /// app is closed on them, until they are answered.
+    func testCancellingApplesSheetStillDeletesAndKeepsTheStepsUntilAnswered() {
+        app.launch(.optedOutWithNoProbe, accountMethod: "apple", appleDeletion: "canceled")
+        openDeleteConfirmation()
+        app.alerts.buttons["Delete Account"].tap()
+        assertAppleSteps(screenshot: "12-apple-steps")
+        XCTAssertTrue(app.staticTexts[Self.onboardingFirstScreenHeadline].exists, "the account is deleted")
+
+        app.terminate()
+        app.launch(.optedOutWithNoProbe, onboarded: false, answersHealthPrompt: false)
+        assertAppleSteps(screenshot: "13-apple-steps-after-relaunch")
+        app.alerts.buttons["Done"].tap()
+
+        app.terminate()
+        app.launch(.optedOutWithNoProbe, onboarded: false, answersHealthPrompt: false)
+        XCTAssertTrue(app.staticTexts[Self.onboardingFirstScreenHeadline].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.alerts["One more step"].waitForExistence(timeout: 3), "answered steps do not come back")
+    }
+
+    /// The server could not end it, and Apple's own page opens from the button.
+    func testTheStepsButtonOpensApplesPage() {
+        app.launch(.optedOutWithNoProbe, accountMethod: "apple", appleDeletion: "notEnded")
+        openDeleteConfirmation()
+        app.alerts.buttons["Delete Account"].tap()
+        assertAppleSteps(screenshot: "14-apple-steps-not-ended")
+        app.alerts.buttons["Apple's Instructions"].tap()
+        let left = expectation(for: NSPredicate { _, _ in !self.app.isForeground }, evaluatedWith: nil)
+        wait(for: [left], timeout: 15)
+        attachScreenshot(named: "15-apples-page")
+    }
+
+    /// With no connection nothing is deleted, as before, and no steps show.
+    func testOfflineDeletionOfAnAppleAccountDeletesNothing() {
+        app.launch(.optedOutWithNoProbe, accountMethod: "apple", appleDeletion: "offline")
+        openDeleteConfirmation()
+        app.alerts.buttons["Delete Account"].tap()
+        XCTAssertTrue(app.alerts["Couldn't delete your account"].waitForExistence(timeout: 20))
+        attachScreenshot(named: "16-apple-offline")
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].exists, "nothing was deleted")
+        XCTAssertFalse(app.alerts["One more step"].exists)
+    }
+
+    /// A Google account never hears about Apple.
+    func testDeletingAGoogleAccountNeverMentionsApple() {
+        app.launch(.optedOutWithNoProbe, accountMethod: "google", appleDeletion: "notEnded")
+        openDeleteConfirmation()
+        XCTAssertFalse(confirmationText(contains: "Apple asks").exists)
+        attachScreenshot(named: "17-google-confirmation")
+        app.alerts.buttons["Delete Account"].tap()
+        XCTAssertTrue(app.staticTexts[Self.onboardingFirstScreenHeadline].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.alerts["One more step"].waitForExistence(timeout: 3))
+    }
+
+    private func openProfile() {
+        XCTAssertTrue(app.buttons["Profile"].firstMatch.waitForExistence(timeout: 20), "the app never reached the main tabs")
+        app.tab("Profile").tap()
+    }
+
+    private func openDeleteConfirmation() {
+        openProfile()
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10), "Profile has no Settings row")
+        settings.tap()
+        let deleteRow = app.buttons["Delete Account"]
+        scrollUntilHittable(deleteRow, in: app)
+        deleteRow.tap()
+        XCTAssertTrue(app.alerts.buttons["Delete Account"].waitForExistence(timeout: 10), "no confirmation alert was presented")
+    }
+
+    private func confirmationText(contains text: String) -> XCUIElement {
+        app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func assertAppleSteps(screenshot: String) {
+        XCTAssertTrue(app.alerts["One more step"].waitForExistence(timeout: 20), "the manual steps did not show")
+        XCTAssertTrue(
+            confirmationText(contains: "open Settings, tap your name, then Sign in with Apple. Choose Rep Today, then Delete.").exists
+        )
+        XCTAssertTrue(app.alerts.buttons["Apple's Instructions"].exists)
+        XCTAssertFalse(app.alerts.buttons["Open Settings"].exists, "that button opened Rep Today's own settings page")
+        attachScreenshot(named: screenshot)
     }
 
     /// Files the running app's screen as a `.keepAlways` `.xcresult` attachment, so a reviewer opens a

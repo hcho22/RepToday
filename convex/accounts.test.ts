@@ -117,7 +117,7 @@ describe("deleteAccount", () => {
     await seedFutureTables(t, ALICE.tokenIdentifier);
     expect(await ownedRowCount(t, ALICE.tokenIdentifier)).toBe(8);
 
-    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true });
+    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true, appleAccessEnded: false });
 
     expect(clerkRequests).toEqual([
       { url: "https://api.clerk.com/v1/users/user_alice", method: "DELETE", authorization: `Bearer ${TEST_CLERK_SECRET}` },
@@ -153,7 +153,7 @@ describe("deleteAccount", () => {
     await t.withIdentity(ALICE).mutation(api.sync.push, { changes: changes() });
     await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {});
     clerkStatus = 404;
-    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true });
+    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true, appleAccessEnded: false });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await account(t, ALICE.tokenIdentifier)).toBeNull();
     expect(await ownedRowCount(t, ALICE.tokenIdentifier)).toBe(0);
@@ -172,7 +172,7 @@ describe("deleteAccount", () => {
       return new Response(null, { status: 200 });
     }));
 
-    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: false });
+    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: false, appleAccessEnded: false });
 
     expect(await ownedRowCount(t, ALICE.tokenIdentifier)).toBe(0);
     const pending = await account(t, ALICE.tokenIdentifier);
@@ -200,7 +200,7 @@ describe("deleteAccount", () => {
     await t.withIdentity(ALICE).mutation(api.sync.push, { changes: changes() });
     clerkStatus = 500;
 
-    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: false });
+    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: false, appleAccessEnded: false });
 
     const attemptTimes: number[] = [];
     for (let step = 0; step < CLERK_RETRY_DELAYS_MS.length + 2; step += 1) {
@@ -251,7 +251,7 @@ describe("deleteAccount", () => {
     await vi.advanceTimersByTimeAsync(CLERK_REQUEST_TIMEOUT_MS);
     await vi.advanceTimersByTimeAsync(CLERK_REQUEST_TIMEOUT_MS);
 
-    expect(await answer).toEqual({ deleted: true, clerkUserDeleted: false });
+    expect(await answer).toEqual({ deleted: true, clerkUserDeleted: false, appleAccessEnded: false });
     expect(CLERK_REQUEST_TIMEOUT_MS * 2).toBeLessThan(30_000);
     expect(await ownedRowCount(t, ALICE.tokenIdentifier)).toBe(0);
     expect((await account(t, ALICE.tokenIdentifier))?.clerkDeletionLastOutcome).toBe("unknown");
@@ -285,7 +285,7 @@ describe("deleteAccount", () => {
       return new Response(null, { status: 404 });
     }));
 
-    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true });
+    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true, appleAccessEnded: false });
 
     expect(methods).toEqual(["DELETE", "GET"]);
     expect(await ownedRowCount(t, ALICE.tokenIdentifier)).toBe(0);
@@ -301,7 +301,7 @@ describe("deleteAccount", () => {
     const startedAt = (await account(t, ALICE.tokenIdentifier))?.deletionStartedAt;
 
     clerkStatus = 200;
-    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true });
+    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true, appleAccessEnded: false });
 
     expect((await account(t, ALICE.tokenIdentifier))?.deletionStartedAt).toBe(startedAt);
     await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -343,7 +343,7 @@ describe("deleteAccount", () => {
 
   test("a signed-in caller with no data yet can still delete their Clerk user", async () => {
     const t = convexTest(schema, modules);
-    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true });
+    expect(await t.withIdentity(ALICE).action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true, appleAccessEnded: false });
     expect(clerkRequests).toHaveLength(1);
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await account(t, ALICE.tokenIdentifier)).toBeNull();
