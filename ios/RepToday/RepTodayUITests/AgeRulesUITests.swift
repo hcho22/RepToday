@@ -1,6 +1,6 @@
 import XCTest
 
-/// The age rules (ADR-0025) on the real screens: no account under 16, and no Coach or Premium offer under
+/// The age rules (ADR-0026) on the real screens: no account under 16, and no Coach or Premium offer under
 /// 18, at every place that offers one. Sign-in is the on-device stub, so nothing reaches Clerk.
 final class AgeRulesUITests: XCTestCase {
 

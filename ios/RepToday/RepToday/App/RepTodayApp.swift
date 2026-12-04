@@ -69,7 +69,7 @@ struct RepTodayApp: App {
         self.services = services
         // A deletion whose request went out before the app was closed finishes here (US-AU05).
         Task { [appState] in try? await services.accountDeletionService.resumeRequestedDeletion(appState: appState) }
-        // A recorded age under 16 holds the account back before anything is sent (ADR-0025). Signing out
+        // A recorded age under 16 holds the account back before anything is sent (ADR-0026). Signing out
         // and deleting start Clerk themselves when they are chosen.
         appState.isAccountAgeRestricted = appState.account != nil
             && AgePolicy.rulesOutAccount(CoreDataUserService.ageAtLaunch(in: PersistenceController.shared.viewContext))

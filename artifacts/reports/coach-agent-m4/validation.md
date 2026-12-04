@@ -89,7 +89,7 @@ The `RepToday` scheme attaches the local StoreKit configuration, and a run Xcode
    The Coach defaults to `gpt-6-luna` (ADR-0017, 2026-11-30); leave `COACH_MODEL` unset, or set it to `gpt-5.6-luna` to go back to the previous model.
 2. In App Store Connect, set the Production Server URL (Version 2) to the production deployment's `/appStore/notifications`, decide where the Sandbox URL points for TestFlight, and send a test notification.
 3. Update the subscription products' descriptions in App Store Connect to include the Coach, as the paywall and the local StoreKit configuration now do.
-4. Publish `gtm/03-site/privacy.html` after legal review (`gtm/03-site/DEPLOY.md`).
+4. Publish `gtm/03-site/privacy.html` as `docs/privacy-manifest.md` ("Privacy Policy") allows (`gtm/03-site/DEPLOY.md`).
 5. Enter the App Privacy answers from `docs/privacy-manifest.md` before the build is submitted.
 6. Retire the Cloudflare Worker's Coach route and its OpenAI secret.
    No shipped build ever had the route configured, so this can follow any time; it is a separate Worker deploy.

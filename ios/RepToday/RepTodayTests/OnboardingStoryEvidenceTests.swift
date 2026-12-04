@@ -97,7 +97,7 @@ final class OnboardingStoryEvidenceTests: XCTestCase {
         waitFor(AgeRulesCopy.questionTitle, in: root)
 
         XCTAssertEqual(model.step, .saveYourPlan)
-        // The age is asked first (ADR-0025): the row opens unanswered, and its answer opens the options.
+        // The age is asked first (ADR-0026): the row opens unanswered, and its answer opens the options.
         let age = try XCTUnwrap(AccessibilityTree.element(labeled: "Age", in: root))
         XCTAssertEqual(age.accessibilityValue, LabeledStepper.unanswered)
         XCTAssertNil(AccessibilityTree.element(labeled: "Continue with email", in: root))

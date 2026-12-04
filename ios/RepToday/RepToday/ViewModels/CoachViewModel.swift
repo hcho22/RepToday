@@ -25,7 +25,7 @@ final class CoachViewModel {
     enum Access: Equatable {
         /// Deciding.
         case loading
-        /// Under 18: the Coach is for adults, and no purchase is offered (ADR-0025). `ownsPremium` is whether
+        /// Under 18: the Coach is for adults, and no purchase is offered (ADR-0026). `ownsPremium` is whether
         /// StoreKit on this phone shows Premium, whose other features stay.
         case adultsOnly(ownsPremium: Bool)
         /// The profile holds no age, so it is asked first.

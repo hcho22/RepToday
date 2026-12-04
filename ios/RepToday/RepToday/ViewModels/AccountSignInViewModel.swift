@@ -22,7 +22,7 @@ final class AccountSignInViewModel {
         case checkingAge
         /// No age is known, so it is asked before any sign-in option appears.
         case askingAge
-        /// Under 16: no account, and everything else as before (ADR-0025).
+        /// Under 16: no account, and everything else as before (ADR-0026).
         case tooYoung
         /// Choosing Apple, Google or email.
         case choosing

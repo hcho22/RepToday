@@ -414,7 +414,7 @@ describe("diet guidance with an age rail (FR-12)", () => {
 
 });
 
-describe("the Coach is for people known to be 18 or over (ADR-0025)", () => {
+describe("the Coach is for people known to be 18 or over (ADR-0026)", () => {
   for (const [label, age] of [["12", 12], ["13", 13], ["15", 15], ["16", 16], ["17", 17], ["unknown", null], ["implausible", 0], ["implausibly high", 121]] as const) {
     test(`an account whose age is ${label} is refused before any model call, and nothing is stored`, async () => {
       const t = convexTest(schema, modules);

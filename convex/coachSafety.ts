@@ -10,7 +10,7 @@
  * rather than the diet decline. It matches only unambiguous phrases ("this workout is killing me" is
  * not one); everything subtler is left to the instructions, which carry the same redirect.
  *
- * The diet rail, for anyone not known to be 18 or over. Since ADR-0025 the Coach refuses them before
+ * The diet rail, for anyone not known to be 18 or over. Since ADR-0026 the Coach refuses them before
  * this point (`coach:send`), so the rail is a second line:
  *
  * - The user's age is read from their own synced profile on the server (`ageGroup`), never from

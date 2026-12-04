@@ -64,7 +64,7 @@ Uploading the photo to the account adds one declaration, alongside the M3 ones i
 | User Content | Photos or Videos | Yes | No | App Functionality |
 
 The camera itself is not a data type: a photo taken stays on the phone unless it becomes the profile photo.
-The Privacy Policy step for the profile photo is tracked in `docs/privacy-manifest.md` ("Open release step: Privacy Policy").
+The Privacy Policy step for the profile photo is tracked in `docs/privacy-manifest.md` ("Privacy Policy").
 
 ## Recovery
 

@@ -7,26 +7,6 @@
 <meta name="description" content="How Rep Today handles your data: an on-device core, an optional account that saves it to Rep Today's servers, the optional Premium AI Coach and what it sends to OpenAI, and opt-out anonymous usage measurement.">
 <meta name="robots" content="index, follow">
 
-<!--
-  ============================================================================
-  NOT LEGAL ADVICE - ENGINEERING DRAFT, NEEDS A LEGAL PASS BEFORE GO-LIVE.
-  ============================================================================
-  This page is an engineering draft authored from Rep Today's documented data
-  practices (see AGENTS.md and convex/README.md). It has NOT been reviewed by a
-  lawyer. It MUST get a qualified legal review before it is published live at
-  reptoday.app/privacy. Do not present it as vetted legal copy.
-
-  Placeholders the captain must resolve before publish:
-    - Governing entity / legal name and address: none is asserted here (the site
-      footer states "This does not state that a trademark was registered or legally cleared").
-    - Areas explicitly flagged for a lawyer, marked in the body with the class
-      "legal-flag": children's privacy, jurisdiction-specific
-      rights (GDPR / UK GDPR / CCPA-CPRA and similar), and the profile photo
-      and sign-in records kept by Clerk. No compliance claim is
-      made for any of these.
-  ============================================================================
--->
-
 <meta name="theme-color" content="#000000">
 <link rel="preload" href="/fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
@@ -47,14 +27,7 @@
     <div class="doc-head">
       <p class="overline">Privacy</p>
       <h1 class="display">Privacy Policy</h1>
-      <p class="updated small"><strong>Last updated:</strong> December 2, 2026</p>
-
-      <!-- Visible, prominent NOT-LEGAL-ADVICE notice. Keep in sync with the HTML
-           comment at the top of the file. -->
-      <div class="banner" role="note">
-        <p class="banner-title">Draft - not legal advice</p>
-        <p>This document is an engineering draft written from how the Rep Today app actually handles data. It has not yet been reviewed by a lawyer and must get a legal review before it is relied on. It describes practices plainly and does not make legal compliance claims.</p>
-      </div>
+      <p class="updated small"><strong>Last updated:</strong> December 3, 2026</p>
 
       <p class="lede">Rep Today is a bodyweight micro-workout app. Its workout generator and history work on your device with or without a network. You can sign in to a Rep Today account, when you set the app up or later; your plan and history then save to your account on Rep Today's servers whenever you are connected. Its optional AI Coach uses a network service when you choose to use it. Rep Today does not sell your data or show ads. This page explains what the app and this website collect and process, why, and how you stay in control.</p>
     </div>
@@ -83,6 +56,7 @@
     <section class="policy" id="summary">
       <h2 class="h2">1. The short version</h2>
       <ul class="plain">
+        <li>Rep Today is for people <strong>13 and older</strong>. An account is for people <strong>16 and older</strong>, and Premium and the AI Coach are for people <strong>18 and older</strong> (section 12).</li>
         <li>An <strong>account</strong> is optional. Without one, your plan and workout history stay on your device. You need one to save them to Rep Today's servers, to buy Premium, and to use the AI Coach; you create it by signing in with Apple, Google, or an email code.</li>
         <li>The workout generator and history work <strong>fully offline</strong>: your data is stored on your device first. If you have an account, your profile, plan and workout history <strong>save to your account on Rep Today's servers</strong> whenever you are connected, so they survive a phone change.</li>
         <li>A <strong>profile photo is optional</strong>. If you set one, it is kept on your phone and copied to your account at Clerk, the service that provides sign-in.</li>
@@ -102,13 +76,14 @@
 
     <section class="policy" id="account">
       <h2 class="h2">3. Your account and what it stores</h2>
-      <p>An account is optional. Until you sign in, your profile, plan, workout history and profile photo stay on your device: Rep Today does not send them to its servers, and Settings &rarr; Delete My Data removes them from the device with no connection needed. If you sign in later, what is on your device is saved to your account. If that account already has a plan, the app asks first, and combines the two only if you agree; your account's profile photo, if it has one, then replaces the one on your device.</p>
+      <p>An account is optional and is for people 16 and older. Until you sign in, your profile, plan, workout history and profile photo stay on your device: Rep Today does not send them to its servers, and Settings &rarr; Delete My Data removes them from the device with no connection needed. If you sign in later, what is on your device is saved to your account. If that account already has a plan, the app asks first, and combines the two only if you agree; your account's profile photo, if it has one, then replaces the one on your device.</p>
       <p>Your account keeps your data available when you change phones or reinstall the app. If you have one, Rep Today stores the following on its servers, linked to it:</p>
       <ul class="plain">
-        <li><strong>Your profile</strong>: the name you entered, your age, sex, height and weight, fitness level, focus areas, the injuries you flagged, how long you usually have, your stated reason for training, your Trainer choice, your earned phase and consistency summary, and when you joined.</li>
+        <li><strong>Your profile</strong>: the name you entered, your age, sex, height and weight, fitness level, focus areas, the injuries you flagged, whether you sit for long hours, how long you usually have, your stated reason for training, your Trainer choice, your earned phase and consistency summary, and when you joined.</li>
         <li><strong>Your workout history</strong>: each completed session's date, length, the movements, sets, reps and holds you did, and any difficulty rating you gave.</li>
-        <li><strong>Outside activities you log</strong>, including any you added from an Apple Health suggestion: their type, date, duration and distance.</li>
+        <li><strong>Outside activities you log</strong>, including any you added from an Apple Health suggestion: their type, date, duration and distance, and for an added suggestion the identifier of the Apple Health workout it came from.</li>
         <li><strong>Your training program settings</strong> (the in-force session policy the app's own planner maintains).</li>
+        <li><strong>Coach and Premium records</strong>, if you use them: your Coach conversation, the Custom Workouts you accept, and your Premium status (section 6).</li>
       </ul>
       <p>Your in-progress session stays on the device and is not stored on Rep Today's servers. Rep Today's servers run on <strong>Convex</strong>, a hosted database service that stores this data on Rep Today's behalf. The account data is used to keep your plan and history in sync and available to you; it is not used for advertising and is not sold. Every request to it is checked against your signed-in account, so it returns only your own data.</p>
       <p class="h3" id="profile-photo">Your profile photo (optional)</p>
@@ -122,7 +97,7 @@
 
     <section class="policy" id="sign-in">
       <h2 class="h2">4. Signing in</h2>
-      <p>You sign in with <strong>Apple</strong>, <strong>Google</strong>, or a <strong>one-time code sent to your email address</strong>. Sign-in is provided by <strong>Clerk</strong>, an authentication service that holds your sign-in identity for Rep Today: your email address (or the private relay address Apple provides if you choose to hide yours), the sign-in method you used, and the session records that keep you signed in. The app asks Apple only for your email address. If you sign in with Google, Google may also share your name and profile picture with Clerk. Rep Today does not use that name. If Clerk has copied your Google picture as your account's profile image and your phone has no profile photo, the app shows that picture as your profile photo (section 3); you can replace or remove it. The app keeps your sign-in session in your device's <strong>Keychain</strong>.</p>
+      <p>You sign in with <strong>Apple</strong>, <strong>Google</strong>, or a <strong>one-time code sent to your email address</strong>. Sign-in is provided by <strong>Clerk</strong>, an authentication service that holds your sign-in identity for Rep Today: your email address (or the private relay address Apple provides if you choose to hide yours), the sign-in method you used, and the session records that keep you signed in. The app asks Apple only for your email address, not your name. If you sign in with Google, Google may also share your name and profile picture with Clerk. If Apple or Google gives Clerk a name, Clerk keeps it with your sign-in identity, and Rep Today does not use it; the name in your profile is the one you typed in the app. If Clerk has copied your Google picture as your account's profile image and your phone has no profile photo, the app shows that picture as your profile photo (section 3); you can replace or remove it. The app keeps your sign-in session in your device's <strong>Keychain</strong>.</p>
       <p class="h3" id="sign-in-records">Location and device records Clerk keeps</p>
       <p>Clerk keeps a record of each sign-in session, linked to your account. Clerk's documentation says a session's activity record can hold:</p>
       <ul class="plain">
@@ -133,30 +108,29 @@
       <p>The session record also holds times, such as when the session was created and when it was last active. Clerk groups the sessions on one device under a record it calls a client. When the app contacts Clerk, Clerk's software in the app also sends the device's type and model, its iOS version, the app's identifier and version, whether it is a test copy of the app, and identifiers that let Clerk recognize your session and client.</p>
       <p>Rep Today never asks for permission to use your device's location and does not use GPS. The app and Rep Today's Convex servers do not read the location or device records Clerk keeps. Optional usage reporting by Clerk's software is turned off in the app.</p>
       <p>The app also keeps an Apple-provided identifier in the Keychain if you used the optional Sign in with Apple of an earlier version; account deletion (section 9) removes it.</p>
-      <div class="legal-flag" role="note">
-        <strong>Flagged for legal review.</strong> The text about the profile photo (sections 1, 2, 3, 4, 8 and 9) and Clerk's sign-in records (sections 1 and 4) has not been reviewed by counsel. How long Clerk keeps sign-in records, logs, backups and images, and what it keeps after an account is deleted, has not been confirmed, so this policy does not state it. The same is true of where Clerk stores this data.
-      </div>
+      <p>We have not confirmed how long Clerk keeps its sign-in records, so this policy does not state a period. Clerk holds them for Rep Today under its <a href="https://clerk.com/legal/dpa">data processing terms</a>, which say Clerk may store data anywhere it or its own service providers have facilities. When you delete your account, Rep Today asks Clerk to delete your sign-in identity (section 9).</p>
     </section>
 
     <section class="policy" id="health">
       <h2 class="h2">5. Apple Health (optional)</h2>
-      <p>If you grant permission, Rep Today writes completed-workout and energy samples to <strong>Apple Health</strong> on your device. Before saving, the app checks Health for a workout carrying Rep Today's session identifier so it does not add the same completed session twice. These samples stay within Apple's HealthKit on your device and are governed by your Health privacy settings.</p>
+      <p>If you grant permission, Rep Today writes completed-workout and energy samples to <strong>Apple Health</strong> on your device. Before saving, the app checks Health for a workout carrying Rep Today's session identifier so it does not add the same completed session twice. Rep Today does not send these saved samples to its servers; Apple Health holds them under your Health privacy settings.</p>
       <p>Apple Health suggestions are off by default. Only if you turn them on does Rep Today ask to read your <strong>workouts</strong> (such as runs and swims: their type, start time, duration and distance) so it can offer recent ones on Today as outside activities. Nothing is logged until you tap "Add it", and Rep Today never suggests its own saved sessions back. Rep Today does not read your other Health data.</p>
+      <p>A suggestion you add becomes an outside activity in Rep Today. If you have an account, it is saved there (section 3). If you use the Coach, a recent one's type, date, duration and distance can be sent to OpenAI with your other training records (section 6). Suggestions you do not add stay on your device.</p>
       <p>iOS asks for each permission separately, and the app functions normally if you decline.</p>
     </section>
 
     <section class="policy" id="ai-coach">
       <h2 class="h2">6. AI Coach (optional Premium feature)</h2>
-      <p>The AI Coach is part of Premium and is optional. The core workout generator and workout history continue to work on your device if you never use it. The Coach needs a connection and your Rep Today account.</p>
+      <p>The AI Coach is part of Premium and is optional. Premium and the Coach are for people 18 and older; Premium is not offered to anyone younger. The core workout generator and workout history continue to work on your device if you never use it. The Coach needs a connection and your Rep Today account.</p>
       <p class="h3">What the Coach uses, and what goes to OpenAI</p>
-      <p>The Coach runs on Rep Today's servers. When you send it a message, Rep Today's servers read your training records from your account and send <strong>OpenAI</strong>, the AI service that writes the Coach's replies, your message together with: your recent sessions and workout history, your logged outside activities, the Custom Workouts you accepted, the injury areas you flagged, your fitness level and Focus Areas, your progress (such as your Strength Phase and Consistency score), whether you are 18 or over, today's plan as the app shows it, and your earlier conversation with the Coach. Rep Today does <strong>not</strong> send OpenAI your name, email address, height, weight or account identifiers. The OpenAI API credential stays on Rep Today's servers and never reaches your device.</p>
+      <p>The Coach runs on Rep Today's servers. When you send it a message, Rep Today's servers read your training records from your account and send <strong>OpenAI</strong>, the AI service that writes the Coach's replies, your message together with: your recent sessions and workout history, your logged outside activities, the Custom Workouts you accepted, the injury areas you flagged, your fitness level and Focus Areas, your progress (such as your Strength Phase, Consistency score and total sessions), your weekly goal, your usual session length, whether you are 18 or over, today's plan as the app shows it, and your earlier conversation with the Coach. Rep Today does <strong>not</strong> send OpenAI your name, email address, height, weight or account identifiers. The OpenAI API credential stays on Rep Today's servers and never reaches your device.</p>
       <p class="h3">What Rep Today keeps</p>
       <p>Your conversation with the Coach, including what it suggested and whether you accepted, declined or undid each suggestion, and the Custom Workouts you accept are saved to your Rep Today account so the Coach remembers you on any device. Deleting your account deletes them (section 9). Rep Today also keeps a daily count of Coach messages per account, to limit use, for a few days.</p>
       <p class="h3">What the Coach can and cannot do</p>
       <p>The Coach can suggest changes - logging an outside activity, resting or training today, changing today's session length, swapping a movement, updating your Focus Areas, setting a reminder, or a Custom Workout - but nothing changes until you confirm it in the app, and you can undo it. It cannot change your progression, your earned phase or your injury settings. Reminders you set with the Coach are notifications on your device only; Rep Today does not send push notifications.</p>
-      <p>The Coach gives general information about training and other health and fitness habits, such as sleep, recovery, hydration and cardio, and, only if you are 18 or over, general diet guidance (such as protein, sample meals, weight management and common supplements). It does not calculate a personal calorie or nutrient target and does not give medical advice. If your account does not show that you are 18 or over, the Coach declines questions about food, diet, supplements and weight.</p>
+      <p>The Coach gives general information about training and other health and fitness habits, such as sleep, recovery, hydration and cardio, and general diet guidance (such as protein, sample meals, weight management and common supplements). It does not calculate a personal calorie or nutrient target and does not give medical advice.</p>
       <p class="h3">OpenAI storage and retention</p>
-      <p>Rep Today sends Coach requests with <code>store: false</code>. This means the response is not stored as OpenAI Responses API application state. It does <strong>not</strong> mean that no copy can be retained: under OpenAI's standard API data controls, prompts and responses may still appear in abuse-monitoring logs retained for <strong>up to 30 days</strong>.</p>
+      <p>Rep Today sends Coach requests with <code>store: false</code>. This means the response is not stored as OpenAI Responses API application state. It does <strong>not</strong> mean that no copy can be retained: under OpenAI's standard API data controls, prompts and responses may still appear in abuse-monitoring logs retained for <strong>up to 30 days</strong>, or longer if the law requires it or OpenAI reasonably needs it to protect its services or others from harm.</p>
       <p>OpenAI does not use API data to train its models by default unless the customer opts in.</p>
       <p class="h3">Privacy-preserving safety identifier</p>
       <p>For abuse detection, Rep Today sends OpenAI a stable identifier derived from your account by a one-way function. It does not contain your name, email address, Apple ID or another direct identifier, and a new account gets a different one.</p>
@@ -173,15 +147,18 @@
       <p class="h3">What is collected</p>
       <ul class="plain">
         <li>A <strong>random per-install identifier</strong> - a UUID generated on the device the first time the app runs and stored in the app's local settings. It is <strong>not</strong> your Apple ID, <strong>not</strong> the iOS advertising identifier (IDFA), <strong>not</strong> the identifier-for-vendor, and <strong>not</strong> an email address. It is not linked to your identity, and deleting the app removes it (subject to the note below).</li>
-        <li><strong>Event names and timestamps</strong> for a fixed, pre-defined set of product events - for example that the app was installed, that onboarding started or completed, that a session started, completed, or was abandoned, and monetization steps such as a paywall being shown or a subscription starting.</li>
-        <li><strong>Non-identifying properties</strong> attached to those events, such as a requested session length in minutes or a generation time in milliseconds. These do not describe who you are.</li>
+        <li><strong>Event names and timestamps</strong> for a fixed, pre-defined set of product events - for example that the app was installed, that onboarding started or completed, that a session started, completed, or was abandoned, and monetization steps such as a paywall being shown or a subscription starting. Others record that the Ready screen was shown, that a week had a session, or that the app was opened again about 7 or 30 days after it was installed. Each event also carries a random code of its own, so a repeated send is counted once.</li>
+        <li><strong>Non-identifying properties</strong> attached to those events, where they apply: the week the app was installed; how long onboarding took; how long building a session took; the session length you asked for and how long you exercised; whether you were coming back after a break; how hard you rated a session; which part of a session you stopped in; which screen opened the paywall; and which Premium plan you bought.</li>
       </ul>
+      <p class="h3">Not linked to your account</p>
+      <p>These events are never sent with your account, and Rep Today does not link them to it. The App Store privacy label has one answer for each type of data. It can list fitness data and purchase history as both linked to you and used for analytics, because your account keeps data of those types (sections 3 and 6) and the events above include session details and the plan bought.</p>
       <p class="h3">What is not collected here</p>
       <p>This measurement carries no name, no email, no advertising identifier, no precise location, and no free-text you enter. It is not used to build an advertising profile and is not shared with advertising networks.</p>
       <p class="h3">IP addresses, kept briefly to limit abuse</p>
       <p>To limit abuse, the usage-data endpoint counts how many requests come from each random per-install identifier and each <strong>IP address</strong> in a one-minute window. These counts are separate records: Rep Today does not save the IP address with the usage events, link it to your account, or work out a location from it. A cleanup that runs about once a minute deletes the records of past windows, so an IP address is normally kept for no more than a few minutes after a request. The anonymous counts this website sends (section 10) are limited by IP address in the same way.</p>
       <p class="h3">You can turn it off</p>
-      <p>Anonymous usage measurement is <strong>on by default and can be turned off at any time</strong> in the app under <strong>Profile &rarr; Settings &rarr; Privacy</strong>. This is also disclosed on the first onboarding screen. When it is off, the app stops sending these events. Turning it off takes effect on the next event, not on the next launch.</p>
+      <p>Anonymous usage measurement is <strong>on by default and can be turned off at any time</strong> in the app under <strong>Profile &rarr; Settings &rarr; Privacy</strong>. This is also disclosed on the first onboarding screen. When it is off, the app stops sending these events. Turning it off takes effect on the next event, not on the next launch. Events already sent are not deleted.</p>
+      <p>Rep Today has not set an end date for keeping these events or this website's anonymous counts (section 10). Because the app's events are not linked to your account, deleting your account does not delete events already sent; it gives the app a new random identifier (section 9).</p>
       <p class="muted small">A note on the random identifier: it is stored in the app's local settings rather than a durable system store, so it is meant to be gone when you delete the app. Because iOS device backups and device-to-device transfer can include app settings, a restore from such a backup could carry the same identifier forward.</p>
     </section>
 
@@ -190,9 +167,16 @@
       <ul class="plain">
         <li>We do <strong>not sell</strong> your personal data.</li>
         <li>We show <strong>no ads</strong> and include <strong>no advertising SDKs</strong>.</li>
-        <li>We use <strong>no third-party analytics or tracking SDKs</strong> - the anonymous measurement above goes only to Rep Today's own endpoint. OpenAI processes optional AI Coach requests as described in section 6; it is not an analytics or tracking provider.</li>
+        <li>We use <strong>no third-party analytics or tracking SDKs</strong> - the anonymous measurement above goes only to Rep Today's own endpoint, which runs on Convex. OpenAI processes optional AI Coach requests as described in section 6; it is not an analytics or tracking provider.</li>
         <li>We do <strong>not</strong> use the iOS advertising identifier (IDFA), and the app presents <strong>no App Tracking Transparency prompt</strong> because it does not track you across other companies' apps or websites.</li>
-        <li>We do <strong>not</strong> use your account data for advertising or share it with data brokers. Clerk (sign-in and your profile photo) and Convex (account storage) process it only to provide those services to Rep Today.</li>
+        <li>We do <strong>not</strong> use your account data for advertising or share it with data brokers.</li>
+      </ul>
+      <p class="h3" id="providers">Companies that handle data for Rep Today</p>
+      <p>Rep Today uses <strong>Clerk</strong> for sign-in and your profile photo, <strong>Convex</strong> for account storage, usage events and running the Coach, and <strong>OpenAI</strong> to write Coach replies. Each publishes data processing terms. Those terms say the company handles personal data on its customers' behalf and must use security measures to protect it:</p>
+      <ul class="plain">
+        <li><a href="https://clerk.com/legal/dpa">Clerk's data processing terms</a>. Clerk's <a href="https://clerk.com/legal/terms">terms of service</a> also let it make combined statistics that do not identify people, and use those to improve and market its service.</li>
+        <li><a href="https://www.convex.dev/legal/dpa">Convex's data processing terms</a>.</li>
+        <li><a href="https://openai.com/policies/data-processing-addendum/">OpenAI's data processing terms</a>.</li>
       </ul>
     </section>
 
@@ -203,8 +187,11 @@
         <li><strong>Delete your account and data in the app</strong> (Profile &rarr; Settings &rarr; Delete Account). Deletion needs a connection, because it first deletes your account's data on Rep Today's servers and your sign-in identity at Clerk; if your device has no connection when you confirm, or Rep Today's servers turn the request down before starting, the deletion does not go ahead and you can try again. Just before that request, the app also asks Clerk to remove your account's profile image; if that cannot be done, the deletion still continues, and if the deletion then does not go ahead, a photo kept on your phone is uploaded again. Once your request may have started the deletion it always completes, even if no answer comes back or the app is closed (the app finishes removing your data from the device the next time it opens): if Clerk cannot be reached at that moment, Rep Today's servers keep retrying the removal of your sign-in identity until it is done, and the app tells you the deletion is under way. It then removes your profile, workout history, logged outside activities and profile photo from the device, ends your sign-in session, clears the Sign in with Apple identifier stored in the device Keychain by an earlier version, removes your Coach reminders and Custom Workouts from the device, rotates the anonymous usage-measurement installation identifier, and resets the versioned Coach data-sharing acknowledgement. The server deletion includes your Coach conversation, your Custom Workouts and your account's Premium status record (your App Store subscription itself is managed by Apple and is not cancelled by deleting your account). Your account's server data is removed immediately; a final cleanup step removes the remaining account record within about ten minutes after your sign-in identity is removed.</li>
         <li><strong>Delete the app.</strong> Removing the app from your device removes its local storage, including your profile photo on the phone (section 3) and the random per-install identifier described in section 7 (subject to the backup notes in those sections). It does not delete your account or a profile image kept with it at Clerk.</li>
         <li><strong>iCloud data from earlier versions</strong> stays in your own private iCloud account, which Rep Today cannot read or delete; you can remove it through your device's iCloud settings.</li>
+        <li><strong>Workouts saved to Apple Health</strong> stay in Health. You can delete them there.</li>
         <li><strong>Turn off usage measurement</strong> at any time in Settings to stop sending anonymous events.</li>
       </ul>
+      <p class="h3" id="retention">How long data is kept</p>
+      <p>Rep Today keeps your account data while your account exists, unless you delete or replace it sooner. Sections 4 (sign-in records), 6 (OpenAI and Coach message counts), 7 (usage events and IP addresses) and 11 (the waitlist) describe the rest. Copies in Clerk's and Convex's backups and logs follow those companies' own terms (section 8).</p>
     </section>
 
     <section class="policy" id="website">
@@ -237,40 +224,45 @@
       <p class="h3">How long it is kept</p>
       <p>Until 30 days after the launch email goes out, or until you ask to be removed, whichever comes first.</p>
       <p class="h3">How to be removed</p>
-      <p>Use the unsubscribe link in any waitlist email, or send a message to <a href="mailto:reptoday.app@gmail.com">reptoday.app@gmail.com</a>. Marking a waitlist email as spam is treated as a request to be removed, too.</p>
+      <p>Use the unsubscribe link in any waitlist email, or send a message to <!--email_off--><a href="mailto:reptoday.app@gmail.com">reptoday.app@gmail.com</a><!--/email_off-->. Marking a waitlist email as spam is treated as a request to be removed, too.</p>
       <p>Your sign-up and answers are then deleted within 7 days.</p>
       <p class="h3">Who sees your address</p>
       <p>Only the founder, when sending a waitlist email, and Kit, the service that stores it for Rep Today. It is never sold or shared.</p>
       <p>Sometimes Kit asks for a reCAPTCHA check before it accepts a sign-up, to tell a person from a program. Kit runs that check with Google's reCAPTCHA, under Kit's and Google's own privacy terms.</p>
-      <div class="legal-flag" role="note">
-        <strong>Flagged for legal review.</strong> The waitlist's retention period, removal process and the services named here are stated as Rep Today runs them and have not yet been reviewed by counsel.
-      </div>
     </section>
 
     <section class="policy" id="children">
       <h2 class="h2">12. Children's privacy</h2>
-      <p>Rep Today is a general-audience fitness app and is not directed at children. It is for people 13 and older.</p>
-      <div class="legal-flag" role="note">
-        <strong>Flagged for legal review.</strong> Any children's-privacy commitments (for example under COPPA or the App Store age rating) have not been reviewed or set here and should be determined with counsel before publish.
-      </div>
+      <p>Rep Today is a general-audience fitness app and is not directed at children. The ages below go by the age entered in the app:</p>
+      <ul class="plain">
+        <li><strong>13 and older</strong>: the app without an account.</li>
+        <li><strong>16 and older</strong>: an account.</li>
+        <li><strong>18 and older</strong>: Premium and the AI Coach.</li>
+      </ul>
+      <p>If you think a child under 13 is using Rep Today, or someone under 16 has an account, please email us (section 15).</p>
     </section>
 
     <section class="policy" id="rights">
       <h2 class="h2">13. Your privacy rights</h2>
       <p>Depending on where you live, you may have rights over personal data, such as the right to access or delete it. Rep Today keeps your workout history on your device and, if you have one, in your account (section 3), provides controls for anonymous usage measurement, and provides the in-app account deletion described in section 9. Optional AI Coach processing is described separately in section 6.</p>
-      <div class="legal-flag" role="note">
-        <strong>Flagged for legal review.</strong> This policy does <strong>not</strong> assert compliance with GDPR, UK GDPR, CCPA/CPRA, or any other specific regime, and does not describe a formal rights-request process, legal bases, or data-processing agreements. Section 11 states a retention period and a removal process for the waitlist, and section 9 describes how account data is deleted; account data is otherwise kept while the account exists. Neither has been reviewed by counsel, and Clerk and Convex as processors need data-processing terms reviewed. Whether any of these apply, and the exact rights and processes to publish, should be determined with counsel for the app's intended markets.
-      </div>
+      <p>You can stop or undo what you agreed to:</p>
+      <ul class="plain">
+        <li><strong>Usage measurement</strong>: turn it off in Profile &rarr; Settings &rarr; Privacy (section 7).</li>
+        <li><strong>Apple Health</strong>: turn off workout suggestions in Profile &rarr; Settings, and change or remove Rep Today's access in your device's Health settings.</li>
+        <li><strong>AI Coach</strong>: the Coach sends OpenAI nothing unless you message it, so you can stop by not using it. Deleting your account deletes the conversation Rep Today keeps.</li>
+        <li><strong>Account and data</strong>: delete them in the app (section 9).</li>
+      </ul>
+      <p>You can also email us (section 15) to ask to see, correct or delete your account data. We accept these requests only from your account's own email address. Anyone can email us a question.</p>
     </section>
 
     <section class="policy" id="changes">
       <h2 class="h2">14. Changes to this policy</h2>
-      <p>If our data practices change, we will update this page and revise the "Last updated" date above. Because Rep Today is pre-launch, this policy will be reviewed and finalized before the app is distributed on the App Store.</p>
+      <p>If our data practices change, we will update this page and revise the "Last updated" date above.</p>
     </section>
 
     <section class="policy" id="contact">
       <h2 class="h2">15. Contact</h2>
-      <p>Questions about privacy or this policy? Contact us at <a href="mailto:reptoday.app@gmail.com">reptoday.app@gmail.com</a>.</p>
+      <p>Questions about privacy or this policy? Contact us at <!--email_off--><a href="mailto:reptoday.app@gmail.com">reptoday.app@gmail.com</a><!--/email_off-->.</p>
     </section>
 </main>
 
@@ -285,7 +277,7 @@
     <a href="/support">Support</a>
   </div>
   <div class="legal small">
-    <p>Screen images simulated. App is pre-release. Pre-launch. A USPTO search was completed and the App Store name was reserved on 2026-08-07. This does not state that a trademark was registered or legally&nbsp;cleared.</p>
+    <p>Screen images simulated. A USPTO search was completed and the App Store name was reserved on 2026-08-07. This does not state that a trademark was registered or legally&nbsp;cleared.</p>
     <p>Built for iOS 17+.</p>
   </div>
 </footer>

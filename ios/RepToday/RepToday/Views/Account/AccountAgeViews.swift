@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The words of the age rules (ADR-0025), one source for every screen that states them.
+/// The words of the age rules (ADR-0026), one source for every screen that states them.
 enum AgeRulesCopy {
     private static var phone: String { DeviceWording.current.phone }
 

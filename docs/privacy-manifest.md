@@ -41,7 +41,7 @@ A later change that calls one of these must add its category and reason here and
 
 "Collected" means it leaves the phone to Rep Today's servers (the Convex deployment and the Clerk account service) or to a provider acting for Rep Today (OpenAI, for the Coach).
 Data that stays on the phone, or only in Apple Health, is not collected.
-Accounts are for people 16 and over and the Coach for people 18 and over ([ADR-0025](adr/0025-age-rules-for-accounts-coach-and-premium.md)), so the types marked Linked are collected only from people 16 and over, and nothing goes to OpenAI for anyone under 18.
+Accounts are for people 16 and over and the Coach for people 18 and over ([ADR-0026](adr/0026-age-rules-for-accounts-coach-and-premium.md)), so the types marked Linked are collected only from people 16 and over, and nothing goes to OpenAI for anyone under 18.
 The age someone gives before signing in stays on the phone until they have an account.
 Nothing is used for tracking.
 
@@ -67,6 +67,9 @@ Two readings above are deliberately on the cautious side, and the captain decide
   Answering Analytics as not linked would need the type split, which App Store Connect does not allow.
 - The per-install id is declared as a Device ID.
   It is app-scoped and random rather than a device identifier, but it does let the server group one install's events, so declaring it is the safer answer.
+
+Deleting an account with Apple linked adds no collected type (ADR-0025).
+Apple's one-time code goes from the phone to Rep Today's server and back to Apple, together with a check against the Apple user id Clerk already holds; it serves that one request and none of it is kept.
 
 The usage endpoint and the account backend see the caller's IP address, as any server does; Rep Today's rate limiter keeps it for a few minutes to throttle abuse and derives no location from it.
 Clerk does derive one for its own sign-in records, which is why Coarse Location appears below.
@@ -97,16 +100,19 @@ In App Store Connect > the app > App Privacy:
 The earlier per-feature records (`artifacts/reports/accounts-m3/validation.md`, `artifacts/reports/coach-agent-m4/validation.md`, `artifacts/reports/profile-photo/validation.md`) agree with this table, except that this page adds Performance Data and Device ID for the usage events, Analytics as a second purpose of Fitness and Purchase History, and Clerk's Coarse Location and Other Diagnostic Data, and puts accepted Custom Workouts under Fitness where the Coach record puts them under Other User Content (both types are declared either way).
 This page is the current answer.
 
-## Open release step: Privacy Policy
+## Privacy Policy
 
-Required before App Store submission, and not done yet: the published Privacy Policy must cover two things these answers declare.
-The text for both is drafted in `gtm/03-site/privacy.html` (2026-12-02), but no lawyer has reviewed it and it is not published.
+App Review can compare the published Privacy Policy with these answers, so the policy must cover what they declare.
+Its source is `gtm/03-site/privacy.html`, published at `reptoday.app/privacy`.
+It is the owner's own policy and no lawyer has reviewed it.
 
-- [ ] The Coarse Location and the device and client records Clerk keeps for each sign-in: drafted (section 4, "Location and device records Clerk keeps"); legal review and publishing still open.
-- [ ] The profile photo Clerk stores when the user sets one, or copies from a Google sign-in: drafted (section 3, "Your profile photo", and section 4); legal review and publishing still open.
+- [x] The Coarse Location and the device and client records Clerk keeps for each sign-in: section 4, "Location and device records Clerk keeps"; published.
+- [x] The profile photo Clerk stores when the user sets one, or copies from a Google sign-in: section 3, "Your profile photo", and section 4; published.
+- [ ] The finished text of 2026-12-03, with no draft wording: in the repository; publishing it needs the captain's approval.
+  It states the age rules (13 without an account, 16 for an account, 18 for Premium and the Coach), so publish it with the app and server release that enforces them, not earlier.
 
-Not confirmed, so the draft does not state it: how long Clerk keeps these records and images, what it keeps after a user is deleted, and where it stores them.
-App Review can compare the policy with the App Privacy answers, so submitting before the reviewed text is published risks a rejection.
+Not confirmed, so the policy does not state it: how long Clerk keeps these records and images, and what it keeps after a user is deleted.
+Clerk's data processing terms, which the policy links, say it may store data anywhere it or its sub-processors have facilities.
 
 ## Third-party SDKs
 

@@ -20,7 +20,7 @@ struct AccountView: View {
     @State private var isEraseConfirmationPresented = false
     @State private var isErasing = false
     @State private var eraseFailed = false
-    /// Whether the person here is under 16, so no account is offered (ADR-0025); `nil` until it is read,
+    /// Whether the person here is under 16, so no account is offered (ADR-0026); `nil` until it is read,
     /// when nothing is offered yet.
     @State private var isTooYoung: Bool?
 

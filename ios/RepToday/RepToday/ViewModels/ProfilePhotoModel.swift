@@ -45,7 +45,7 @@ final class ProfilePhotoModel {
     }
 
     /// The model for this app: the container's store and account sync, syncing to the account
-    /// `appState` is linked to unless it is being deleted or held back for age (ADR-0025).
+    /// `appState` is linked to unless it is being deleted or held back for age (ADR-0026).
     convenience init(services: ServiceContainer, appState: AppState) {
         self.init(store: services.profilePhotoStore, sync: services.profilePhotoSync) { [appState] in
             let age = try? await services.userService.currentUser()?.age(asOf: Date())

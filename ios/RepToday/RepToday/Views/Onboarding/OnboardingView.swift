@@ -433,7 +433,7 @@ private struct BasicsStep: View {
             VStack(spacing: 0) {
 
             AgeStepper(age: $viewModel.age)
-                // An answer that has already decided something is not asked again (ADR-0025).
+                // An answer that has already decided something is not asked again (ADR-0026).
                 .disabled(viewModel.isAgeFixed)
 
             // Imperial in, metric stored (US-O04). The two rows step whole inches and whole pounds;

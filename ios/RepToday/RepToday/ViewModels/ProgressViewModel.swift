@@ -35,7 +35,7 @@ final class ProgressViewModel {
     /// tier, which sees a clear, non-nagging upsell in its place.
     private(set) var isPremium = false
 
-    /// Whether Premium may be offered: only to someone known to be 18 or over (ADR-0025). Premium already
+    /// Whether Premium may be offered: only to someone known to be 18 or over (ADR-0026). Premium already
     /// owned shows its layer whatever the age.
     private(set) var offersPremium = false
 

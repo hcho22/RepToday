@@ -28,7 +28,7 @@ protocol AccountSignOutServiceProtocol {
     ///   finishes it.
     func signOut(appState: AppState) async throws
 
-    /// Signs out of an account held back for age (ADR-0025) and keeps the plan and history on this phone,
+    /// Signs out of an account held back for age (ADR-0026) and keeps the plan and history on this phone,
     /// which goes on without an account. Uploads nothing; the account's own data stays as it is.
     func signOutKeepingThisDevice(appState: AppState) async
 }

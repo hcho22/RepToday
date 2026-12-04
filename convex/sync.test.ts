@@ -291,7 +291,7 @@ describe("pull: an ordered cursor over the owner's changes", () => {
   });
 });
 
-describe("accounts are for people 16 and over (ADR-0025)", () => {
+describe("accounts are for people 16 and over (ADR-0026)", () => {
   const aged = (age: unknown, extra: Record<string, unknown> = {}) =>
     JSON.stringify({ displayName: "Riley", profile: { age, sex: "female" }, ...extra });
 
@@ -324,7 +324,11 @@ describe("accounts are for people 16 and over (ADR-0025)", () => {
       vi.useFakeTimers();
       process.env.CLERK_SECRET_KEY = "sk_test_placeholder";
       vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
-      expect(await alice.action(api.accounts.deleteAccount, {})).toEqual({ deleted: true, clerkUserDeleted: true });
+      expect(await alice.action(api.accounts.deleteAccount, {})).toEqual({
+        deleted: true,
+        clerkUserDeleted: true,
+        appleAccessEnded: false,
+      });
       expect(await rows(t, "profiles")).toHaveLength(0);
       vi.unstubAllGlobals();
       vi.useRealTimers();

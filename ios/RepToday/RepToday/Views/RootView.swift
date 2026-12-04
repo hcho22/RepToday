@@ -9,6 +9,7 @@ struct RootView: View {
     /// `RootView` without one still render; the app always provides it.
     @Environment(AccountSyncCoordinator.self) private var syncCoordinator: AccountSyncCoordinator?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
 
     /// Drives the one-time Strength-Phase graduation reveal (US-SP06): the graduating user's fitness
     /// level, which decides what the reveal says opens up, or `nil` while it is not shown. Set once, on
@@ -111,10 +112,9 @@ struct RootView: View {
         // US-AD05: the post-deletion Apple-ID guidance, and (US-AU05) the note that the server is still
         // removing the sign-in when Clerk could not be reached. Hosted here, at the router, because
         // account deletion routes back to onboarding and tears down the Settings screen that triggered
-        // it - so the alert has to live above that transition to survive it. The Apple guidance shows
-        // only when the deleted account used Sign in with Apple (`AccountDeletionViewModel` arms the flag
-        // only in that case, and only on a successful teardown). Option (a): on-device guidance, no
-        // token revoke.
+        // it - so the alert has to live above that transition to survive it. The Apple steps show only
+        // when Apple was used and the server did not confirm its access is ended (ADR-0025), and come back
+        // at the next launch until they are answered.
         .alert(
             Self.deletionNoticeTitle(appleGuidance: appState.showAppleSignOutGuidance),
             isPresented: Binding(
@@ -128,10 +128,9 @@ struct RootView: View {
             )
         ) {
             if appState.showAppleSignOutGuidance {
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
+                // Nothing public opens the Apple Account page in Settings, so this opens Apple's own steps.
+                Button(Self.appleStepsLinkTitle) {
+                    openURL(Self.appleStepsURL)
                     appState.showAppleSignOutGuidance = false
                     appState.showAccountDeletionUnderWay = false
                 }
@@ -148,7 +147,11 @@ struct RootView: View {
         }
     }
 
-    /// Said once, on Today, to someone signed in whose recorded age is under 16 (ADR-0025): their account
+    static let appleStepsLinkTitle = "Apple's Instructions"
+    /// Apple's "Manage your apps with Sign in with Apple", in the reader's language.
+    static let appleStepsURL = URL(string: "https://support.apple.com/102571")!
+
+    /// Said once, on Today, to someone signed in whose recorded age is under 16 (ADR-0026): their account
     /// is held back, and signing out or deleting it is in Settings.
     private var accountAgeNote: some View {
         Color.clear
@@ -177,17 +180,20 @@ struct RootView: View {
 
     /// What the post-deletion alert says: that the data is deleted, or - when the server has not
     /// confirmed the deletion complete - that it is gone from this phone and the account's deletion
-    /// finishes on its own; and the Apple ID step when it applies.
+    /// finishes on its own; and, when they apply, Apple's own steps for removing Rep Today
+    /// (support.apple.com/102571, read 2026-12-03).
     static func deletionNoticeMessage(appleGuidance: Bool, deletionUnderWay: Bool) -> String {
-        var message = deletionUnderWay
-            ? "Your Rep Today data is deleted from this \(DeviceWording.current.phone). Your account is being deleted, and that finishes on its own - there's nothing more you need to do."
-            : "Your Rep Today data is deleted."
-        if appleGuidance {
-            message += " To also stop using your Apple ID with Rep Today, "
-                + "open Settings, tap your name, then Sign-In & Security \u{2192} Sign in with Apple, "
-                + "and choose Rep Today."
+        let device = DeviceWording.current.phone
+        guard appleGuidance else {
+            return deletionUnderWay
+                ? "Your Rep Today data is deleted from this \(device). Your account is being deleted, and that finishes on its own - there's nothing more you need to do."
+                : "Your Rep Today data is deleted."
         }
-        return message
+        let deleted = deletionUnderWay
+            ? "Your Rep Today data is deleted from this \(device). Your account is being deleted, and that finishes on its own."
+            : "Your Rep Today data is deleted."
+        return deleted + " Your Apple Account may still list Rep Today. To remove it, open Settings, tap your name, "
+            + "then Sign in with Apple. Choose Rep Today, then Delete."
     }
 
     /// Reconcile the persisted earned phase before phase-dependent tabs are constructed, then reveal

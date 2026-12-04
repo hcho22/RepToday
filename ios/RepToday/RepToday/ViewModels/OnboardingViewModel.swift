@@ -117,7 +117,7 @@ final class OnboardingViewModel {
     /// The age, or `nil` until it is answered: nobody is recorded as an age they never gave.
     var age: Int?
     /// Whether the age has already decided something - it was asked before signing in, or it was under 16
-    /// at "Save your plan" - so it is not asked a second time (ADR-0025).
+    /// at "Save your plan" - so it is not asked a second time (ADR-0026).
     private(set) var isAgeFixed = false
     var sex: Sex = .female
     /// Height, collected in the units a US user thinks in (US-O04). Defaults sit near the US adult
@@ -184,7 +184,7 @@ final class OnboardingViewModel {
     /// It also anchors the onboarding-funnel `elapsed_seconds` (US-T08), so that measurement is
     /// deterministic under a test clock rather than a raw `Date()` read.
     private let now: () -> Date
-    /// An earlier answer on this phone that was under 16, and where one is kept (ADR-0025).
+    /// An earlier answer on this phone that was under 16, and where one is kept (ADR-0026).
     private let refusedAge: () -> Int?
     private let keepRefusedAge: (Int) -> Void
 
@@ -212,7 +212,7 @@ final class OnboardingViewModel {
         }
     }
 
-    // MARK: - Age (ADR-0025)
+    // MARK: - Age (ADR-0026)
 
     /// The age check in front of signing in here: the answer setup holds, or the one it asks for.
     @MainActor

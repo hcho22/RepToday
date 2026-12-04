@@ -604,7 +604,7 @@ struct CoachNotice: View {
     }
 }
 
-/// What someone under 18 sees on the Coach tab (ADR-0025): that the Coach is for adults, plainly, with
+/// What someone under 18 sees on the Coach tab (ADR-0026): that the Coach is for adults, plainly, with
 /// nothing for sale. Premium already owned can still be restored and managed.
 struct CoachAdultsOnlyView: View {
     let ownsPremium: Bool

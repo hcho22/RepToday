@@ -195,7 +195,7 @@ final class CoachEndToEndUITests: XCTestCase {
         snapshot("b17-today-after-custom-workout")
     }
 
-    // MARK: - C: the Coach is for people 18 and over (ADR-0025)
+    // MARK: - C: the Coach is for people 18 and over (ADR-0026)
 
     func testC1_AnAccountUnder18IsCreated() throws {
         deleteAccountThroughSettings()

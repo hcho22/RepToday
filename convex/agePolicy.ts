@@ -1,5 +1,5 @@
 /**
- * The one age policy (ADR-0025): an account from 16, the Coach from 18. The app's
+ * The one age policy (ADR-0026): an account from 16, the Coach from 18. The app's
  * copy of the same numbers and the same ageing rule is `Utilities/AgePolicy.swift`.
  *
  * The age is always the one in the caller's own synced profile, never anything sent with a request.

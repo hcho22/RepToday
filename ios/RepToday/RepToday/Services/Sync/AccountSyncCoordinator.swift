@@ -37,7 +37,7 @@ final class AccountSyncCoordinator {
         /// The account is being deleted (from another device); nothing more syncs to it, and signing
         /// in to it again could only be refused. It stays so until this phone is erased or unlinked.
         case accountBeingDeleted
-        /// A recorded age is under 16, so nothing syncs (ADR-0025). Signing out or deleting the account is
+        /// A recorded age is under 16, so nothing syncs (ADR-0026). Signing out or deleting the account is
         /// offered; nothing is deleted by itself.
         case ageRestricted
         /// The last attempt failed for another reason; it will try again.
@@ -72,7 +72,7 @@ final class AccountSyncCoordinator {
 
     /// - Parameters:
     ///   - engine: the sync engine, or `nil` when this build has no account backend.
-    ///   - isAgeRestricted: whether the profile's age rules an account out (ADR-0025).
+    ///   - isAgeRestricted: whether the profile's age rules an account out (ADR-0026).
     ///   - onRemoteChangesApplied: called when a pull changed the store, so the screens showing today's
     ///     plan reload.
     init(

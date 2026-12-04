@@ -157,6 +157,26 @@ final class ClerkAccountAuthService: AccountAuthServiceProtocol, AccountProfileI
     }
 
     @MainActor
+    func hasAppleSignIn(forLinkedAccount account: AccountIdentity) async -> Bool {
+        if account.method == .apple { return true }
+        guard mayHaveSession, let cached = try? linkedUser(account.userId) else { return false }
+        if Self.hasApple(cached) { return true }
+        // Apple may have been linked from another device since the account was last read. The wait is
+        // short: someone is waiting for the deletion's confirmation. A reload updates the cached user.
+        await AccountSignOutService.run(for: Self.appleSignInLookupTimeout) {
+            _ = try? await self.reloadedLinkedUser(account.userId)
+        }
+        return (try? linkedUser(account.userId)).map(Self.hasApple) ?? false
+    }
+
+    /// How long `hasAppleSignIn` waits for the account to answer.
+    private static let appleSignInLookupTimeout: Duration = .seconds(3)
+
+    private static func hasApple(_ user: ClerkKit.User) -> Bool {
+        user.externalAccounts.contains { $0.provider.lowercased().contains("apple") }
+    }
+
+    @MainActor
     func signOut() async {
         guard mayHaveSession else { return }
         start()

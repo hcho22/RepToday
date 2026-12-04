@@ -49,7 +49,7 @@ export type AccountErrorCode =
   | "limit_reached"
   /** The Coach model is not configured or did not answer. */
   | "coach_unavailable"
-  /** The recorded age is too low: under 16 for account data, or not known to be 18 for the Coach (ADR-0025). */
+  /** The recorded age is too low: under 16 for account data, or not known to be 18 for the Coach (ADR-0026). */
   | "age_restricted";
 
 export function accountError(code: AccountErrorCode, message: string): ConvexError<{ code: AccountErrorCode; message: string }> {
@@ -73,7 +73,7 @@ export async function findAccount(ctx: QueryCtx, ownerId: string): Promise<Doc<"
     .unique();
 }
 
-/** Refuses account data for a recorded age under 16 (ADR-0025). Deletion never calls it, so it always works. */
+/** Refuses account data for a recorded age under 16 (ADR-0026). Deletion never calls it, so it always works. */
 export function requireAccountAge(payload: string | undefined, now: number): void {
   if (isBelowAccountAge(payloadAge(payload, now))) {
     throw accountError("age_restricted", "Rep Today accounts are for people 16 and over.");

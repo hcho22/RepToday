@@ -11,7 +11,7 @@ extension AccountAgeGate {
     }
 }
 
-/// The age rules (ADR-0025) on the phone: the app from 13, an account from 16, the Coach and any Premium
+/// The age rules (ADR-0026) on the phone: the app from 13, an account from 16, the Coach and any Premium
 /// offer from 18, and an unknown age counted as too young. `convex/sync.test.ts` and `convex/coach.test.ts`
 /// cover the server's half of the same rules.
 @MainActor

@@ -1,4 +1,4 @@
-# ADR-0025: Age rules: the app from 13, an account from 16, the Coach and Premium from 18
+# ADR-0026: Age rules: the app from 13, an account from 16, the Coach and Premium from 18
 
 - Status: Accepted (decided 2026-12-03); implemented 2026-12-03, not deployed.
 - Date: 2026-12-03

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The one age policy (ADR-0025): the app from 13, an account from 16, the Coach and any Premium offer
+/// The one age policy (ADR-0026): the app from 13, an account from 16, the Coach and any Premium offer
 /// from 18. An unknown age (`nil`) is treated as too young for all three account-side rules, never as an
 /// adult. The server enforces the same numbers and the same ageing rule (`convex/agePolicy.ts`).
 enum AgePolicy {

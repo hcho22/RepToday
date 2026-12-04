@@ -51,7 +51,7 @@ final class AccountSignOutViewModel {
     func confirmSignOut() async {
         guard !isBusy else { return }
         // An account held back for age saves nothing more, so there is nothing to upload, and the phone
-        // keeps what is on it (ADR-0025).
+        // keeps what is on it (ADR-0026).
         if appState.isAccountAgeRestricted {
             phase = .signingOut
             await service.signOutKeepingThisDevice(appState: appState)

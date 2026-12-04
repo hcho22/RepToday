@@ -62,14 +62,16 @@ final class AppState {
         }
     }
 
-    /// One-shot, **never-persisted** UI flag set by the account-deletion flow (US-AD05) when the
-    /// deleted account used Sign in with Apple, so `RootView` can surface the "also stop using your
-    /// Apple ID in Settings" guidance *after* the teardown has routed back to onboarding - a point
-    /// where the Settings screen that triggered it has already been torn down, so the alert has to be
-    /// hosted somewhere that survives the transition. Deliberately not written to `UserDefaults` (no
-    /// `didSet`): it is transient guidance, reset to `false` the moment it is dismissed, and it starts
-    /// `false` on every launch. It gates emission of nothing and cohorts nothing.
-    var showAppleSignOutGuidance: Bool = false
+    /// Set by account deletion (US-AD05, ADR-0025) when Apple was used and the server did not confirm that
+    /// Rep Today's Apple access is ended, so `RootView` shows Apple's manual steps over the onboarding
+    /// screen the deletion routed to. Persisted until answered: closing the app while they show must not
+    /// lose them, because nothing else says how to finish. It holds no identity, gates emission of nothing
+    /// and cohorts nothing.
+    var showAppleSignOutGuidance: Bool {
+        didSet {
+            userDefaults.set(showAppleSignOutGuidance, forKey: Keys.showAppleSignOutGuidance)
+        }
+    }
 
     /// One-shot, never-persisted UI flag set by account deletion (US-AU05) when the account's data is
     /// deleted but Clerk has not yet confirmed its sign-in is removed: the server finishes that on its
@@ -278,7 +280,7 @@ final class AppState {
 
     /// The Coach data-disclosure contract in force. Version 4 (M4, US-CA07) covered the Coach agent on
     /// Rep Today's servers: workout and injury history reaching the model provider, and the conversation
-    /// kept with the account. Version 5 (ADR-0025) adds the weekly goal, the usual session length, that the
+    /// kept with the account. Version 5 (ADR-0026) adds the weekly goal, the usual session length, that the
     /// Coach is for adults, and the exceptions to OpenAI's 30 days. An acknowledgement of an earlier version does not cover it.
     static let coachDataSharingDisclosureVersion = 5
 
@@ -376,7 +378,7 @@ final class AppState {
     var needsAccountSignIn: Bool { isOnboarded && account == nil && !hasSkippedAccountSignIn }
 
     /// An answer to the age question that was under 16, kept so the same person cannot go back and give a
-    /// different one (ADR-0025). Cleared with the rest of the device.
+    /// different one (ADR-0026). Cleared with the rest of the device.
     var refusedAccountAge: AgeAnswer? {
         guard let age = userDefaults.object(forKey: Keys.refusedAccountAge) as? Int,
               let givenAt = userDefaults.object(forKey: Keys.refusedAccountAgeGivenAt) as? Date else { return nil }
@@ -389,7 +391,7 @@ final class AppState {
         userDefaults.set(date, forKey: Keys.refusedAccountAgeGivenAt)
     }
 
-    /// Whether the linked account is held back because a recorded age is under 16 (ADR-0025): nothing
+    /// Whether the linked account is held back because a recorded age is under 16 (ADR-0026): nothing
     /// syncs, no photo is uploaded, and the app offers signing out or deleting. Decided again at launch and
     /// on every sync (`AccountSyncCoordinator`), so it is not persisted.
     var isAccountAgeRestricted = false
@@ -698,6 +700,7 @@ final class AppState {
             )
         }
         hasSkippedAccountSignIn = userDefaults.bool(forKey: Keys.hasSkippedAccountSignIn)
+        showAppleSignOutGuidance = userDefaults.bool(forKey: Keys.showAppleSignOutGuidance)
         // An install onboarded with no account starts its one-time move here; `didSet` does not fire
         // during `init`, so a newly resolved stage is written through.
         let stage = LegacyAccountMigrationStage.resolved(in: userDefaults)
@@ -810,6 +813,7 @@ final class AppState {
         static let accountEmail = "AppState.accountEmail"
         static let accountMethod = "AppState.accountMethod"
         static let hasSkippedAccountSignIn = "AppState.hasSkippedAccountSignIn"
+        static let showAppleSignOutGuidance = "AppState.showAppleSignOutGuidance"
         static let linkedAccountBeingDeleted = "AppState.linkedAccountBeingDeleted"
         static let refusedAccountAge = "AppState.refusedAccountAge"
         static let refusedAccountAgeGivenAt = "AppState.refusedAccountAgeGivenAt"

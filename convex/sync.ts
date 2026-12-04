@@ -411,7 +411,7 @@ async function applyProfile(
     return outcome;
   }
   if (outcome === "applied") {
-    // A profile that records an age under 16 is refused, and the whole push with it (ADR-0025).
+    // A profile that records an age under 16 is refused, and the whole push with it (ADR-0026).
     requireAccountAge(change.payload, Date.now());
     const row = { ownerId, ...recordRow(change, content), serverSeq: takeSeq() };
     await (existing === null ? ctx.db.insert("profiles", row) : ctx.db.replace(existing._id, row));

@@ -76,12 +76,20 @@ protocol AccountAuthServiceProtocol: Sendable {
     /// A fresh session token for the account backend, or `nil` when no account is signed in.
     func sessionToken() async throws -> String?
 
+    /// Whether the linked account signs in with Apple, alone or beside another method. Best-effort: asks the
+    /// account when it can, and answers from what the device knows when it cannot.
+    func hasAppleSignIn(forLinkedAccount account: AccountIdentity) async -> Bool
+
     /// Ends the session on this device. Tolerates a session the server already removed (a deleted
     /// account), so it is safe at the end of account deletion.
     func signOut() async
 }
 
 extension AccountAuthServiceProtocol {
+    func hasAppleSignIn(forLinkedAccount account: AccountIdentity) async -> Bool {
+        account.method == .apple
+    }
+
     /// A session token for the account backend, only when it was issued to `linkedUserId`, the Clerk
     /// user this device is linked to. A session for any other account - one signed in moments before it
     /// is refused and signed out, or one a failed sign-out left behind - yields no token, so nothing is

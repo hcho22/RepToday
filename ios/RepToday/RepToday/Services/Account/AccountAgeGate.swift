@@ -1,6 +1,6 @@
 import Foundation
 
-/// Whether the person on this phone may sign in to an account (ADR-0025).
+/// Whether the person on this phone may sign in to an account (ADR-0026).
 enum AccountAgeStanding: Equatable, Sendable {
     /// 16 or over.
     case allowed

@@ -73,7 +73,7 @@ final class PaywallViewModel {
     /// owned never does.
     private let isAccountLinked: () -> Bool
 
-    /// Whether this person may be offered Premium at all (ADR-0025). The places that open the paywall check
+    /// Whether this person may be offered Premium at all (ADR-0026). The places that open the paywall check
     /// it first; this is the second check, before anything is bought.
     private let mayOfferPremium: () async throws -> Bool
 

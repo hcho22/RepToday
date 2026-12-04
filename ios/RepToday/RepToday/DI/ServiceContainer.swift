@@ -76,7 +76,7 @@ struct ServiceContainer {
     /// The account's profile image (Clerk's), or `nil` when this build has no account provider: the
     /// photo then stays on the phone.
     let accountProfileImageService: (any AccountProfileImageServiceProtocol)?
-    /// Whether Premium may be offered for sale: only to someone known to be 18 or over (ADR-0025).
+    /// Whether Premium may be offered for sale: only to someone known to be 18 or over (ADR-0026).
     /// Throws when the profile cannot be read.
     var mayOfferPremium: () async throws -> Bool {
         { [userService] in AgePolicy.mayBeOfferedPremium(try await userService.currentUser()?.age(asOf: Date())) }
@@ -414,6 +414,15 @@ struct ServiceContainer {
         // profile image it is copied to.
         let profilePhotoStore = FileProfilePhotoStore.live()
         let accountProfileImageService = accountAuthService as? any AccountProfileImageServiceProtocol
+        // Deleting an account with Apple linked asks Apple once more (ADR-0025).
+        #if DEBUG
+        let appleStandIn = accountAuthService is StubAccountAuthService ? AppleDeletionStandIn.active : nil
+        let deletionRemote = appleStandIn?.remote ?? syncRemote
+        let appleConfirmation = appleStandIn?.confirmation ?? AppleIDDeletionConfirmation()
+        #else
+        let deletionRemote = syncRemote
+        let appleConfirmation = AppleIDDeletionConfirmation()
+        #endif
         // The telemetry transport keeps its own session and durable outbox in every ordinary build.
         // Debug probe launches use the counting in-process interceptor; an in-process XCTest host uses
         // a silent interceptor. Both pair interception with volatile storage and no UIKit background
@@ -522,12 +531,13 @@ struct ServiceContainer {
                 ),
                 outsideActivityService: outsideActivityService,
                 account: AccountDeletionService.AccountTeardown(
-                    remote: syncRemote,
+                    remote: deletionRemote,
                     auth: accountAuthService,
                     syncStore: syncStore,
                     cursorStore: syncCursorStore,
                     engine: syncEngine,
-                    profileImage: accountProfileImageService
+                    profileImage: accountProfileImageService,
+                    appleConfirmation: appleConfirmation
                 ),
                 profilePhotoStore: profilePhotoStore
             ),

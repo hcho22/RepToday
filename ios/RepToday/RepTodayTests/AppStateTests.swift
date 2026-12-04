@@ -287,7 +287,7 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(appState.legacyMigrationStage, .queuingUpload)
     }
 
-    /// Each change to what the disclosure describes is a new contract (US-CA07, ADR-0025): an
+    /// Each change to what the disclosure describes is a new contract (US-CA07, ADR-0026): an
     /// acknowledgement of an earlier one does not cover it.
     func testAnAcknowledgementOfTheOldCoachDisclosureDoesNotCoverTheAgent() {
         defaults.set(4, forKey: "AppState.hasAcknowledgedCoachDataSharing")

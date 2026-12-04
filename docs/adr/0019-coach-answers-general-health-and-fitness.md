@@ -5,7 +5,7 @@
 - Deciders: captain, via the PRD's decisions 9-12 (2026-11-12) and the go-ahead for Part B (2026-11-13)
 - Spec: `.claude/agent/tasks/prd-health-coach-sizing-signout_261112.md` (Part B)
 - Amends: [ADR-0017](0017-coach-agent-on-convex.md) - its diet scope ("protein, hydration, low carb, low sugar, vegetables" for adults, no meal or weight-loss plans) and its training-only remit. The server-side age rail stays.
-- Amended by: [ADR-0025](0025-age-rules-for-accounts-coach-and-premium.md) (2026-12-03) - the Coach is for people known to be 18 or over. Read "open to every age" below as the original decision; only the crisis redirect still reaches anyone younger.
+- Amended by: [ADR-0026](0026-age-rules-for-accounts-coach-and-premium.md) (2026-12-03) - the Coach is for people known to be 18 or over. Read "open to every age" below as the original decision; only the crisis redirect still reaches anyone younger.
 - Relates to: `CONTEXT.md` -> "Coach"; `artifacts/reports/coach-health-scope/validation.md`.
 
 ## Context

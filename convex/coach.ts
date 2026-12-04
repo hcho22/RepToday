@@ -16,7 +16,7 @@ import { profileAge } from "./agePolicy";
  * A Coach turn is one Convex action, authenticated by the Clerk session token like every account
  * function (`requireOwner`). On the server it reads the user's own records - profile and injury
  * areas, sessions, Outside Activities, Custom Workouts, Focus Areas and the conversation so far -
- * refuses anyone not known to be 18 or over (`convex/agePolicy.ts`, ADR-0025),
+ * refuses anyone not known to be 18 or over (`convex/agePolicy.ts`, ADR-0026),
  * checks the Premium entitlement Apple's signed data keeps (`convex/entitlements.ts`), applies the
  * crisis rail and the diet age rail (`convex/coachSafety.ts`), asks the model once
  * (`convex/coachModel.ts`), turns its tool calls into proposals (`convex/coachTools.ts`), and stores
@@ -110,7 +110,7 @@ export const send = action({
     }
     const group = ageGroup(turn.age);
     if (group !== "adult") {
-      // An app from before ADR-0025 sends this, and so does an adult whose profile has not arrived yet. A
+      // An app from before ADR-0026 sends this, and so does an adult whose profile has not arrived yet. A
       // crisis message still gets its caring redirect at every age (ADR-0019); nothing is stored and the
       // model is never called.
       const support = turn.premium ? supportTopic(message, group) : null;

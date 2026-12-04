@@ -518,7 +518,7 @@ A prominent row rather than a toolbar gear, because a control that has to be *fo
 The onboarding disclosure sits on the **welcome** step, not the last one, because US-T07's `app_install` fires at app entry - a disclosure at the end of the flow would arrive after the thing it discloses.
 Both link to `LegalLinks.privacyPolicy`, lifted out of `PaywallView`'s private static so the App Store Review 3.1.2 link and the consent surfaces cannot drift onto two placeholders.
 That constant now points at the hosted policy `https://reptoday.app/privacy` (authored from the landing-site privacy source, deployed with the landing site), which replaced the `example.com` placeholder; the test that once asserted it was still a placeholder was retired deliberately, per its own instruction, and now pins it to the hosted `reptoday.app/privacy` value.
-The policy page itself is an engineering draft grounded in the app's documented data practices and is flagged, in the page and in its PR, as pending a legal review before go-live.
+The policy page landed as an engineering draft, flagged as pending a legal review; `docs/privacy-manifest.md` ("Privacy Policy") owns its current status.
 The explanation sentence renders as the Privacy section's **footer** rather than as a row of its own, which is iOS's native home for it and also the fix to a real defect: it had been both a row and the toggle's `accessibilityHint`, so VoiceOver read the whole paragraph twice in succession while the screen showed it once.
 The toggle now carries a short action-shaped hint instead of restating it, and the assertion moved with the fix - `AccessibilityTree.spokenStrings(in:)` counts labels **and** hints together, because `labels(in:)` structurally cannot see a sentence that is spoken twice but appears once.
 
@@ -691,6 +691,7 @@ The teardown runs **exactly once even on double-tap** via an `isDeleting` re-ent
 When the teardown **throws**, the view model arms a second, honest failure alert (`isFailureAlertPresented`) instead of silently dismissing the confirmation: a late-step throw may already have deleted some records, so the copy tells the user deletion did not fully complete and that they can retry (the teardown is idempotent). A failure never routes to onboarding and never arms the Apple-ID guidance.
 
 **US-AD05 - Sign in with Apple credential handling, captain's Option (a): on-device guidance, no backend.**
+(Replaced by [ADR-0025](adr/0025-end-apple-access-at-account-deletion.md), 2026-12-03; what follows records what landed.)
 `AppleCredentialStateProviding` wraps `ASAuthorizationAppleIDProvider().getCredentialState(forUserID:)` behind a framework-free `AppleCredentialStatus` enum so the Apple-vs-local decision is unit-testable with a stub.
 Guidance surfaces **only** when a stored Apple identifier exists and Apple still recognizes the pairing (not `.notFound`); the local-UUID user gets none.
 Because the teardown routes to onboarding and tears down the Settings screen that triggered it, the guidance alert is hosted on `RootView` (which survives the transition), armed via a **transient, never-persisted** `AppState.showAppleSignOutGuidance` flag the view model sets only on a successful Apple-account deletion.
@@ -2176,7 +2177,14 @@ ADR-0024 owns the decision, and `CONTEXT.md` ("Account") the vocabulary.
   At the accessibility text sizes the iPad paywall lists its plans first; the iPhone keeps its order.
 - `DeviceWording` supplies "phone", "iPhone" or "iPad" to every sentence that names the device.
 
-## Age rules (ADR-0025)
+## Deleting an account ends its Apple access (ADR-0025, 2026-12-03)
+
+- **What changed.** Deleting an account with Apple linked asks the person to confirm with Apple once more, after they confirm the deletion and before anything is sent. The code Apple returns goes with `accounts:deleteAccount`, and the server ends Rep Today's Apple access before it deletes the Clerk user (`convex/appleAccess.ts`). ADR-0025 owns the contract and `convex/README.md` the configuration.
+- **On the phone.** `AccountDeletionViewModel` resolves `AppleAccessAtDeletion`: Apple linked to the account (asked of Clerk, whichever method was used last), an identifier from before accounts (manual steps only), or nothing. `AccountDeletionService` opens Apple's sheet through `AppleDeletionConfirming` and only when a request will be sent; a retry after the server step, a deletion finished at launch, and an account another device is already deleting open nothing. Whether the manual steps are owed is recorded before the request goes out (`appleStepsOwedKey`), so closing the app cannot lose them.
+- **The manual steps** follow Apple's current page (Settings, your name, Sign in with Apple, Rep Today, Delete). The "Open Settings" button opened Rep Today's own page; it is replaced by a link to Apple's page. The steps now persist until answered.
+- **Walking it without Apple.** `-RepTodayAppleDeletion ended|notEnded|canceled|offline` (`AppleDeletionStandIn`, Debug only, and only with the stand-in sign-in) drives the real screens in the Simulator. The real exchange with Apple needs the owner's key and a phone.
+
+## Age rules (ADR-0026)
 
 The app is for people 13 and over, an account for 16 and over, and the Coach and any Premium offer for 18 and over.
 `Utilities/AgePolicy.swift` and `convex/agePolicy.ts` hold the numbers and the one ageing rule; `AccountAgeGate` stands in front of every sign-in inside `AccountSignInViewModel`.
