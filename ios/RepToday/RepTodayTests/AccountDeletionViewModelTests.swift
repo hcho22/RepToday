@@ -212,6 +212,20 @@ final class AccountDeletionViewModelTests: XCTestCase {
         _ = await deletion.value
     }
 
+    /// The stand-in lets a teardown through when `release()` ran before it began waiting.
+    func testAReleaseBeforeTheTeardownWaitsIsNotLost() async {
+        let spy = SpyAccountDeletionService()
+        spy.block = true
+        spy.release()
+        let finished = expectation(description: "the teardown finished")
+        let appState = makeAppState()
+        Task {
+            try? await spy.deleteAccount(appState: appState, appleAccess: .none)
+            finished.fulfill()
+        }
+        await fulfillment(of: [finished], timeout: 5)
+    }
+
     // MARK: - Factories
 
     private func makeAppState() -> AppState {
@@ -400,19 +414,30 @@ private actor HeldLookup {
 
 /// A teardown spy that counts calls and can block mid-teardown, so the re-entrancy guard (US-AD04)
 /// is provable: a blocked first call keeps `isDeleting` true while a second call is attempted.
+/// The teardown runs off the main actor while the test reads and releases on it, so what both sides
+/// touch is behind the lock, and a release that comes before the wait is remembered.
 private final class SpyAccountDeletionService: AccountDeletionServiceProtocol, @unchecked Sendable {
-    private(set) var callCount = 0
-    private(set) var appleAccess: [AppleAccessAtDeletion] = []
+    var callCount: Int { lock.withLock { requests.count } }
+    var appleAccess: [AppleAccessAtDeletion] { lock.withLock { requests } }
+    // Set by a test before its teardown starts, and only read after that.
     var canEndAppleAccess = true
     var block = false
     var errorToThrow: Error?
-    private var continuation: CheckedContinuation<Void, Never>?
+    private let lock = NSLock()
+    private var requests: [AppleAccessAtDeletion] = []
+    private var isReleased = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
 
     func deleteAccount(appState: AppState, appleAccess: AppleAccessAtDeletion) async throws {
-        callCount += 1
-        self.appleAccess.append(appleAccess)
+        lock.withLock { requests.append(appleAccess) }
         if block {
-            await withCheckedContinuation { continuation = $0 }
+            await withCheckedContinuation { continuation in
+                let alreadyReleased = lock.withLock {
+                    if !isReleased { waiting.append(continuation) }
+                    return isReleased
+                }
+                if alreadyReleased { continuation.resume() }
+            }
         }
         if let errorToThrow {
             throw errorToThrow
@@ -424,8 +449,12 @@ private final class SpyAccountDeletionService: AccountDeletionServiceProtocol, @
     func resumeRequestedDeletion(appState: AppState) async throws {}
 
     func release() {
-        continuation?.resume()
-        continuation = nil
+        let released = lock.withLock {
+            isReleased = true
+            defer { waiting = [] }
+            return waiting
+        }
+        released.forEach { $0.resume() }
     }
 }
 
