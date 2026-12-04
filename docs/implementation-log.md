@@ -2183,3 +2183,12 @@ ADR-0024 owns the decision, and `CONTEXT.md` ("Account") the vocabulary.
 - **On the phone.** `AccountDeletionViewModel` resolves `AppleAccessAtDeletion`: Apple linked to the account (asked of Clerk, whichever method was used last), an identifier from before accounts (manual steps only), or nothing. `AccountDeletionService` opens Apple's sheet through `AppleDeletionConfirming` and only when a request will be sent; a retry after the server step, a deletion finished at launch, and an account another device is already deleting open nothing. Whether the manual steps are owed is recorded before the request goes out (`appleStepsOwedKey`), so closing the app cannot lose them.
 - **The manual steps** follow Apple's current page (Settings, your name, Sign in with Apple, Rep Today, Delete). The "Open Settings" button opened Rep Today's own page; it is replaced by a link to Apple's page. The steps now persist until answered.
 - **Walking it without Apple.** `-RepTodayAppleDeletion ended|notEnded|canceled|offline` (`AppleDeletionStandIn`, Debug only, and only with the stand-in sign-in) drives the real screens in the Simulator. The real exchange with Apple needs the owner's key and a phone.
+
+## Age rules (ADR-0026)
+
+The app is for people 13 and over, an account for 16 and over, and the Coach and any Premium offer for 18 and over.
+`Utilities/AgePolicy.swift` and `convex/agePolicy.ts` hold the numbers and the one ageing rule; `AccountAgeGate` stands in front of every sign-in inside `AccountSignInViewModel`.
+Setup's age row opens with no answer (it used to start at 35).
+An account whose recorded age is under 16 is held: `AccountSyncCoordinator` and `ProfilePhotoModel` stop, `AppState.isAccountAgeRestricted` says so, and signing out keeps the phone's data (`AccountSignOutService.signOutKeepingThisDevice`).
+The server refuses the same things with `age_restricted`.
+The Coach disclosure is version 5: it adds the weekly goal, the usual session length and OpenAI's exceptions to 30 days.

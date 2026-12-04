@@ -29,6 +29,9 @@ struct SettingsView: View {
     /// Whether the sign-in sheet is showing, for someone using Rep Today without an account.
     @State private var isSignInPresented = false
 
+    /// Whether the person here is under 16, so no account is offered (ADR-0026).
+    @State private var isTooYoung = false
+
     /// How many reminders are set (US-CA08), re-read on every appearance.
     @State private var reminderCount = 0
 
@@ -168,7 +171,7 @@ struct SettingsView: View {
                     if appState.account != nil {
                         signOutRow
                         GroupSeparator()
-                    } else {
+                    } else if !isTooYoung {
                         Button { isSignInPresented = true } label: {
                             GroupRow(icon: .profile, title: Self.signInTitle, showsChevron: true)
                                 .contentShape(Rectangle())
@@ -191,7 +194,7 @@ struct SettingsView: View {
                     .accessibilityLabel(deleteTitle)
                     .accessibilityHint("Permanently deletes your profile and workout history")
                 }
-                GroupFooter(appState.account != nil ? Self.signOutFooter + "\n\n" + Self.deleteAccountFooter : Self.deleteDataFooter)
+                GroupFooter(accountFooter)
             }
             .screenColumn()
             .padding(.bottom, Theme.Spacing.mlg)
@@ -200,7 +203,9 @@ struct SettingsView: View {
         // Settings sat open on the Profile tab.
         .task {
             await trainerModel().load()
-            focusAreas = (try? await services.userService.currentUser())?.profile.focusAreas ?? focusAreas
+            let user = try? await services.userService.currentUser()
+            focusAreas = user?.profile.focusAreas ?? focusAreas
+            isTooYoung = AgePolicy.rulesOutAccount(user?.age(asOf: Date()))
             reminderCount = await services.reminders.reminders().count
         }
         .background(Theme.Colors.background)
@@ -237,7 +242,7 @@ struct SettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(Self.signOutConfirmMessage)
+            Text(appState.isAccountAgeRestricted ? AgeRulesCopy.heldSignOutMessage : Self.signOutConfirmMessage)
         }
         // Decision 14: changes the upload could not save are lost only if the user says so. Cancel
         // changes nothing and leaves them signed in.
@@ -294,6 +299,15 @@ struct SettingsView: View {
         appState.account != nil ? Self.deleteAccountTitle : Self.deleteDataTitle
     }
 
+    /// What the Account group says under its rows.
+    private var accountFooter: String {
+        if appState.account != nil {
+            return (appState.isAccountAgeRestricted ? AgeRulesCopy.heldSignOutFooter : Self.signOutFooter)
+                + "\n\n" + Self.deleteAccountFooter
+        }
+        return isTooYoung ? AgeRulesCopy.noAccountNote + "\n\n" + Self.deleteDataFooter : Self.deleteDataFooter
+    }
+
     /// Whether a sign-out or an account deletion - or its Apple lookup - is under way, which holds both Account rows still.
     private var isAccountActionRunning: Bool {
         signOut?.isBusy == true || deletion?.isResolving == true || deletion?.isDeleting == true
@@ -324,7 +338,9 @@ struct SettingsView: View {
         .disabled(isAccountActionRunning)
         .accessibilityLabel(Self.signOutTitle)
         .accessibilityValue(progress ?? "")
-        .accessibilityHint("Signs you out and removes your Rep Today data from this \(DeviceWording.current.iPhone)")
+        .accessibilityHint(appState.isAccountAgeRestricted
+            ? "Signs you out and keeps your Rep Today data on this \(DeviceWording.current.iPhone)"
+            : "Signs you out and removes your Rep Today data from this \(DeviceWording.current.iPhone)")
     }
 
     /// What the Sign Out row says while it works, or `nil` when it is idle.

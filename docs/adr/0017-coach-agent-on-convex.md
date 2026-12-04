@@ -5,6 +5,7 @@
 - Deciders: captain, via the Push/Pull/Legs design grill (2026-11-09 to 2026-11-10)
 - Spec: `.claude/agent/tasks/prd-ppl-rest-accounts-coach-agent_261110.md`
 - Supersedes: the Cloudflare Worker Coach route with per-request App Attest and StoreKit-receipt authentication (`docs/coach-runtime-authentication.md`).
+- Amended by: [ADR-0026](0026-age-rules-for-accounts-coach-and-premium.md) (2026-12-03) - the Coach is for people known to be 18 or over, and the diet age rail is a second line.
 - Relates to: [ADR-0005](0005-two-writer-policy-safety.md) (safety-owned engine moves stay out of the Coach's reach); ADR-0016; `CONTEXT.md` -> "Coach", "Custom Workout".
 
 ## Context

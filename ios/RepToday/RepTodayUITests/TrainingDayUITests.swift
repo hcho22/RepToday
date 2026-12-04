@@ -32,6 +32,7 @@ final class TrainingDayUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Riley\n")
+        chooseAge(in: app)
         finishOnboardingThroughSaveYourPlan(in: app)
         app.answerHealthPromptIfPresented()
 

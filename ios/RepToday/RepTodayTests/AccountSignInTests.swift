@@ -16,7 +16,7 @@ final class AccountSignInTests: XCTestCase {
         context: AccountSignInViewModel.Context = .onboarding,
         recorder: FinishRecorder = FinishRecorder()
     ) -> AccountSignInViewModel {
-        AccountSignInViewModel(auth: auth, context: context) { identity in
+        AccountSignInViewModel(auth: auth, ageGate: .adult, context: context) { identity in
             if recorder.failuresLeft > 0 {
                 recorder.failuresLeft -= 1
                 throw OnboardingViewModel.CompletionError.accountUnreachable
@@ -104,7 +104,7 @@ final class AccountSignInTests: XCTestCase {
     }
 
     func testABuildWithoutSignInSaysSo() async {
-        let vm = AccountSignInViewModel(auth: UnavailableAccountAuthService(), context: .onboarding) { _ in }
+        let vm = AccountSignInViewModel(auth: UnavailableAccountAuthService(), ageGate: .adult, context: .onboarding) { _ in }
         XCTAssertFalse(vm.isConfigured)
         await vm.signInWithGoogle()
         XCTAssertEqual(vm.message, "Sign-in isn't available in this build.")
@@ -221,7 +221,7 @@ final class AccountSignInTests: XCTestCase {
     func testSigningInToAnotherAccountOffersSigningBackInToTheOriginal() async throws {
         let fixture = try await linkedFixture()
         let auth = StubAccountAuthService(isConfigured: true)
-        let vm = AccountSignInViewModel(auth: auth, context: .existingUser, eraseThisDevice: {}) { identity in
+        let vm = AccountSignInViewModel(auth: auth, ageGate: .adult, context: .existingUser, eraseThisDevice: {}) { identity in
             try fixture.coordinator.linkAccount(identity)
         }
 
@@ -268,7 +268,7 @@ final class AccountSignInTests: XCTestCase {
         )
         let auth = StubAccountAuthService(isConfigured: true)
         let vm = AccountSignInViewModel(
-            auth: auth,
+            auth: auth, ageGate: .adult,
             context: .existingUser,
             eraseThisDevice: { try await service.eraseThisDevice(appState: fixture.appState) }
         ) { identity in
@@ -317,7 +317,7 @@ final class AccountSignInTests: XCTestCase {
             sessionPolicyService: DeterministicSessionPolicyService(store: stack.policies, exerciseService: try MockExerciseService(), userService: stack.users),
             accountRestorer: stack.engine(server)
         )
-        let vm = AccountSignInViewModel(auth: StubAccountAuthService(isConfigured: true), context: .onboarding) { identity in
+        let vm = AccountSignInViewModel(auth: StubAccountAuthService(isConfigured: true), ageGate: .adult, context: .onboarding) { identity in
             _ = try await onboarding.completeSignIn(as: identity)
         }
 

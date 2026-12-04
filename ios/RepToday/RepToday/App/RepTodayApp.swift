@@ -69,9 +69,13 @@ struct RepTodayApp: App {
         self.services = services
         // A deletion whose request went out before the app was closed finishes here (US-AU05).
         Task { [appState] in try? await services.accountDeletionService.resumeRequestedDeletion(appState: appState) }
+        // A recorded age under 16 holds the account back before anything is sent (ADR-0026). Signing out
+        // and deleting start Clerk themselves when they are chosen.
+        appState.isAccountAgeRestricted = appState.account != nil
+            && AgePolicy.rulesOutAccount(CoreDataUserService.ageAtLaunch(in: PersistenceController.shared.viewContext))
         // With a linked account, Clerk restores the cached session at launch, before anything asks for a
         // token. Without one it is not started: its SDK contacts Clerk as soon as it is configured.
-        if appState.account != nil {
+        if appState.account != nil, !appState.isAccountAgeRestricted {
             (services.accountAuthService as? ClerkAccountAuthService)?.start()
         }
         _syncCoordinator = State(initialValue: AccountSyncCoordinator(
@@ -88,6 +92,7 @@ struct RepTodayApp: App {
                     consistency: services.consistencyService
                 )
             ),
+            isAgeRestricted: { AgePolicy.rulesOutAccount(try? await services.userService.currentUser()?.age(asOf: Date())) },
             onRemoteChangesApplied: { [appState] in appState.markPlanInputsChanged() }
         ))
         _profilePhoto = State(initialValue: ProfilePhotoModel(services: services, appState: appState))

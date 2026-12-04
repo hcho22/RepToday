@@ -114,7 +114,11 @@ final class OnboardingViewModel {
     // MARK: - Collected answers
 
     var displayName: String = ""
-    var age: Int = 35
+    /// The age, or `nil` until it is answered: nobody is recorded as an age they never gave.
+    var age: Int?
+    /// Whether the age has already decided something - it was asked before signing in, or it was under 16
+    /// at "Save your plan" - so it is not asked a second time (ADR-0026).
+    private(set) var isAgeFixed = false
     var sex: Sex = .female
     /// Height, collected in the units a US user thinks in (US-O04). Defaults sit near the US adult
     /// median so the control opens somewhere plausible rather than at the end of its range.
@@ -180,6 +184,9 @@ final class OnboardingViewModel {
     /// It also anchors the onboarding-funnel `elapsed_seconds` (US-T08), so that measurement is
     /// deterministic under a test clock rather than a raw `Date()` read.
     private let now: () -> Date
+    /// An earlier answer on this phone that was under 16, and where one is kept (ADR-0026).
+    private let refusedAge: () -> Int?
+    private let keepRefusedAge: (Int) -> Void
 
     init(
         userService: any UserServiceProtocol,
@@ -187,7 +194,9 @@ final class OnboardingViewModel {
         accountRestorer: (any AccountRestoring)? = nil,
         analytics: (any AnalyticsServiceProtocol)? = nil,
         userIdentifier: @escaping () -> String = { UUID().uuidString },
-        now: @escaping () -> Date = { Date() }
+        now: @escaping () -> Date = { Date() },
+        refusedAge: @escaping () -> Int? = { nil },
+        keepRefusedAge: @escaping (Int) -> Void = { _ in }
     ) {
         self.userService = userService
         self.sessionPolicyService = sessionPolicyService
@@ -195,6 +204,44 @@ final class OnboardingViewModel {
         self.analytics = analytics
         self.userIdentifier = userIdentifier
         self.now = now
+        self.refusedAge = refusedAge
+        self.keepRefusedAge = keepRefusedAge
+        if let refused = refusedAge() {
+            age = refused
+            isAgeFixed = true
+        }
+    }
+
+    // MARK: - Age (ADR-0026)
+
+    /// The age check in front of signing in here: the answer setup holds, or the one it asks for.
+    @MainActor
+    var ageGate: AccountAgeGate {
+        AccountAgeGate(
+            knownAge: { [self] in age },
+            saveAnswer: { [self] in
+                age = $0
+                fixAge()
+            },
+            refusedAge: refusedAge,
+            keepRefusal: { [self] in
+                keepRefusedAge($0)
+                fixAge()
+            }
+        )
+    }
+
+    /// Keeps the age as it was answered for the rest of this setup.
+    func fixAge() {
+        guard age != nil else { return }
+        isAgeFixed = true
+    }
+
+    /// Someone under 16 who came to sign in from the Welcome step goes on to the questions instead.
+    func continueToQuestions() {
+        guard step == .saveYourPlan, isSigningInFromWelcome else { return }
+        isSigningInFromWelcome = false
+        step = .basics
     }
 
     // MARK: - Onboarding funnel telemetry (US-T08)
@@ -272,7 +319,7 @@ final class OnboardingViewModel {
              .fitnessLevel, .focusAreas, .why, .lifestyle, .duration:
             return true
         case .basics:
-            return !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && age != nil
         case .saveYourPlan:
             return false
         }
@@ -360,6 +407,7 @@ final class OnboardingViewModel {
         if isSigningInFromWelcome {
             isSigningInFromWelcome = false
             signedInIdentity = identity
+            fixAge()
             step = .basics
             return .needsAnswers
         }
@@ -425,7 +473,8 @@ final class OnboardingViewModel {
         let trimmedWhy = whyStatement.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let profile = UserProfile(
-            age: age,
+            // Setup cannot finish without an answer; 0 reads as unknown everywhere.
+            age: age ?? 0,
             sex: sex,
             // The imperial -> metric boundary (US-O04): the UI collects feet/inches and pounds, the
             // persisted profile is metric, and everything downstream - the account, the HealthKit

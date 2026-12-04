@@ -20,6 +20,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
     private func saveYourPlan() -> OnboardingView {
         let viewModel = OnboardingViewModel(userService: MockUserService(), sessionPolicyService: MockSessionPolicyService())
         viewModel.displayName = "Riley"
+        viewModel.age = 34
         while viewModel.step != .saveYourPlan { viewModel.advance() }
         return OnboardingView(viewModel: viewModel, accountAuth: StubAccountAuthService(isConfigured: true))
     }
@@ -108,7 +109,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
 
     func testTheEmailCodeStepsReadClearly() async throws {
         let auth = StubAccountAuthService(isConfigured: true)
-        let viewModel = AccountSignInViewModel(auth: auth, context: .onboarding) { _ in }
+        let viewModel = AccountSignInViewModel(auth: auth, ageGate: .adult, context: .onboarding) { _ in }
         let (host, window) = HostedSurface.host(
             ScrollView { AccountSignInPanel(viewModel: viewModel).padding(Theme.Spacing.lg) }.background(Theme.Colors.background),
             size: phone, style: .dark
@@ -133,7 +134,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
     func testTheOneTimeSignInOfferForAnExistingUser() throws {
         for (style, name) in [(UIUserInterfaceStyle.light, "keep-your-history-light.png"), (.dark, "keep-your-history-dark.png")] {
             let (host, window) = HostedSurface.host(
-                AccountOfferView(auth: StubAccountAuthService(isConfigured: true)) { _ in },
+                AccountOfferView(auth: StubAccountAuthService(isConfigured: true), ageGate: .adult) { _ in },
                 size: phone, style: style
             )
             let root = host.view!
@@ -146,7 +147,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
         }
         let tall = CGSize(width: smallPhone.width, height: 2000)
         let (host, window) = HostedSurface.host(
-            AccountOfferView(auth: StubAccountAuthService(isConfigured: true)) { _ in }.environment(\.dynamicTypeSize, .accessibility5),
+            AccountOfferView(auth: StubAccountAuthService(isConfigured: true), ageGate: .adult) { _ in }.environment(\.dynamicTypeSize, .accessibility5),
             size: tall, style: .light
         )
         waitFor("Continue with email", in: host.view)
@@ -159,7 +160,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
     private func signInSheet(_ reason: AccountSignInSheet.Reason, phase: AccountIdentity? = nil) -> some View {
         AccountSignInSheet(
             reason: reason,
-            signIn: AccountSignInViewModel(auth: StubAccountAuthService(isConfigured: true), context: .existingUser) { _ in }
+            signIn: AccountSignInViewModel(auth: StubAccountAuthService(isConfigured: true), ageGate: .adult, context: .existingUser) { _ in }
         )
         .environment(\.services, ServiceContainer.mock())
     }
@@ -186,7 +187,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
     func testTheAccountAlreadyHasAPlanQuestionSaysWhatIsKeptAndReplaced() async throws {
         let auth = StubAccountAuthService(isConfigured: true)
         for (size, type, name) in [(phone, DynamicTypeSize.large, "combine.png"), (CGSize(width: 375, height: 2600), .accessibility5, "combine-ax5-375.png")] {
-            let viewModel = AccountSignInViewModel(auth: auth, context: .existingUser, combine: { _ in }) { _ in
+            let viewModel = AccountSignInViewModel(auth: auth, ageGate: .adult, context: .existingUser, combine: { _ in }) { _ in
                 throw AccountLinkError.accountHasPlan
             }
             await viewModel.signInWithGoogle()

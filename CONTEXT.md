@@ -259,6 +259,7 @@ The owning code is `Views/Welcome/WelcomePageView.swift` and `AppState.isWelcome
 The user's optional sign-in identity: a Clerk user, signed in with Apple, Google or an email code ([ADR-0016](docs/adr/0016-clerk-accounts-convex-local-first.md)).
 "Save your plan", the last onboarding step, offers it and can be skipped; without one everything on the phone works and nothing is sent to an account ([ADR-0024](docs/adr/0024-sign-in-is-optional.md)).
 It is asked for only to save to an account, to buy Premium and to use the Coach; restoring a purchase already owned needs none.
+An account is for people 16 and over: the age is known before anything is sent to Clerk, and an account whose recorded age is under 16 is **held** - nothing syncs, and signing out (which then keeps the phone's data) or deleting it is offered ([ADR-0026](docs/adr/0026-age-rules-for-accounts-coach-and-premium.md)).
 Signing in later uploads the phone's history once; an account that already has a plan is **combined** only after the user agrees, its plan and settings winning, every session from both kept, injury areas added together and the higher phase kept (`AccountLinker`).
 Someone who already has an account can go there straight from the first onboarding story screen ("Already have an account? Sign in"): an account with a saved plan brings it back and opens on Today, and one without goes on to the onboarding questions.
 Data lives on the device first: Core Data stays the store the app runs on, every change also lands in the sync **outbox** (`CDSyncChange`) in the same save, and the outbox uploads to the account on Rep Today's Convex backend whenever the phone is online, idempotent by record id, with the newer change winning; other devices pull what changed.
@@ -268,18 +269,19 @@ A user who onboarded before accounts is offered sign-in once on their next launc
 Nothing is stored in iCloud: the iCloud mirror those users once had was removed before App Store submission, and a copy left in their iCloud is theirs to remove ([ADR-0023](docs/adr/0023-remove-cloudkit-before-app-store-submission.md)).
 Deleting the account deletes its server data and the Clerk user first, then everything on the device; with no account, deleting clears the device and sends nothing.
 With Apple linked, the person first confirms with Apple once more so the server can end Rep Today's Apple access; the account is deleted whatever Apple does, and Apple's manual steps show when access was not confirmed ended ([ADR-0025](docs/adr/0025-end-apple-access-at-account-deletion.md)).
-A user can sign out; signing out erases the phone's copy and keeps the server's.
+A user can sign out; except for a held account (above), signing out erases the phone's copy and keeps the server's.
 It first tries to upload what is waiting and warns before losing anything it could not (`AccountSignOutService`), and it erases through the same device teardown as account deletion.
 The owning code is `Services/Account/`, `Services/Sync/`, `Persistence/CoreDataSyncStore.swift`, `convex/sync.ts` and `convex/accounts.ts`.
 
 ## Coach
 
 The premium AI agent on its own tab (Today / Coach / Progress / Profile), distinct from the **Trainer** ([ADR-0017](docs/adr/0017-coach-agent-on-convex.md)).
+It is for people known to be 18 or over, and Premium is offered to nobody else ([ADR-0026](docs/adr/0026-age-rules-for-accounts-coach-and-premium.md)).
 A turn runs on Rep Today's Convex backend, authenticated by the **Account**: the server reads the user's own records (sessions, Outside Activities, Custom Workouts, profile and injury areas, Focus Areas) and the conversation so far, checks the Premium entitlement App Store Server Notifications keep current, and asks the model once.
 It remembers: the conversation is kept with the account.
 It acts only through **proposals**: logging an Outside Activity, resting today or training anyway, changing today's length, swapping a movement out of today's session, setting Focus Areas, scheduling a reminder, or writing a **Custom Workout** - each a card the user confirms (and can undo) or declines, applied on the phone through the same paths the user's own controls take; a de-load, a Return, the cold start, the pace, the phase and the injury flags are out of its reach.
 It answers general health and fitness questions - sleep, stress and recovery, hydration, cardio, walking, other training such as the gym, running and sports, energy and everyday habits - as well as questions about Rep Today training ([ADR-0019](docs/adr/0019-coach-answers-general-health-and-fitness.md)).
-Diet guidance is for users the server knows are 18 or over: general published ranges, sample meals, weight-management principles and the evidence on common supplements, never a personal calorie or macro number and never diet for pregnancy or a medical condition; for anyone else the server declines food, diet, supplement and weight questions, while plain water is open to every age.
+Diet guidance is for users the server knows are 18 or over: general published ranges, sample meals, weight-management principles and the evidence on common supplements, never a personal calorie or macro number and never diet for pregnancy or a medical condition; the server's diet rail for anyone else stays as a second line behind the 18 and over rule.
 At every age it redirects diagnosis, treatment, medication and rehab questions to a professional, meets a crisis or disordered eating with a short, caring pointer to professional help, and declines topics unrelated to health.
 Reminders are notifications on the phone, listed and editable in Settings.
 The owning code is `convex/coach.ts`, `convex/coachTools.ts`, `convex/coachSafety.ts`, `convex/entitlements.ts`, `ViewModels/CoachViewModel.swift` and `Services/Coach/`.

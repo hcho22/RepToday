@@ -20,14 +20,20 @@ struct AccountView: View {
     @State private var isEraseConfirmationPresented = false
     @State private var isErasing = false
     @State private var eraseFailed = false
+    /// Whether the person here is under 16, so no account is offered (ADR-0026); `nil` until it is read,
+    /// when nothing is offered yet.
+    @State private var isTooYoung: Bool?
 
     var body: some View {
         let presentation = AccountStatusPresentation(
             account: appState.account,
-            status: syncCoordinator?.status ?? (appState.account == nil ? .signedOut : .localOnly),
+            status: appState.account == nil ? .signedOut
+                : appState.isAccountAgeRestricted ? .ageRestricted
+                : syncCoordinator?.status ?? .localOnly,
             pendingCount: syncCoordinator?.pendingCount ?? 0,
             lastSyncedAt: syncCoordinator?.lastSyncedAt,
             migrationStage: appState.legacyMigrationStage,
+            isTooYoung: isTooYoung == true,
             now: Date()
         )
         ScrollView {
@@ -55,7 +61,7 @@ struct AccountView: View {
                     AccountSignInPanel(viewModel: reSignIn)
                 }
 
-                if presentation.offersFirstSignIn {
+                if presentation.offersFirstSignIn, isTooYoung == false {
                     Button { isSignInPresented = true } label: {
                         Text("Sign in")
                             .font(Theme.Typography.button)
@@ -70,12 +76,25 @@ struct AccountView: View {
                     eraseButton
                 }
 
-                Text(presentation.footer)
-                    .font(Theme.Typography.callout)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Theme.Spacing.xs)
-                    .padding(.top, Theme.Spacing.xs)
+                if presentation.offersSettings {
+                    NavigationLink { SettingsView() } label: {
+                        Text(AgeRulesCopy.heldOpenSettings)
+                            .font(Theme.Typography.button)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: Theme.Spacing.buttonHeight)
+                    }
+                    .accentFilledButtonStyle()
+                    .accessibilityHint("Sign out or delete your account there")
+                }
+
+                if let footer = presentation.footer {
+                    Text(footer)
+                        .font(Theme.Typography.callout)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Theme.Spacing.xs)
+                        .padding(.top, Theme.Spacing.xs)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .screenColumn()
@@ -96,6 +115,7 @@ struct AccountView: View {
                 let deletionService = services.accountDeletionService
                 reSignIn = AccountSignInViewModel(
                     auth: services.accountAuthService,
+                    ageGate: .live(userService: services.userService, appState: appState),
                     context: .existingUser,
                     eraseThisDevice: { [appState] in try await deletionService.eraseThisDevice(appState: appState) }
                 ) { identity in
@@ -107,7 +127,11 @@ struct AccountView: View {
                 }
             }
         }
-        .task { await syncCoordinator?.syncNow() }
+        .task {
+            let age = try? await services.userService.currentUser()?.age(asOf: Date())
+            isTooYoung = AgePolicy.rulesOutAccount(age)
+            await syncCoordinator?.syncNow()
+        }
     }
 
     /// Erasing this phone's data, offered once the account it saves to is being deleted.

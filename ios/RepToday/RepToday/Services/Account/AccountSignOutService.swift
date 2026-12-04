@@ -27,6 +27,10 @@ protocol AccountSignOutServiceProtocol {
     /// - Throws: when a step of the erase fails; the user stays signed in and on Settings, and a retry
     ///   finishes it.
     func signOut(appState: AppState) async throws
+
+    /// Signs out of an account held back for age (ADR-0026) and keeps the plan and history on this phone,
+    /// which goes on without an account. Uploads nothing; the account's own data stays as it is.
+    func signOutKeepingThisDevice(appState: AppState) async
 }
 
 /// The production sign-out, built on the one device teardown Delete Account and the different-account
@@ -45,6 +49,10 @@ struct AccountSignOutService: AccountSignOutServiceProtocol {
     /// slow connection to upload a few sessions, short enough that a phone that will never connect
     /// answers well inside the time someone waits on a spinner; an offline phone answers at once.
     var uploadTimeout: Duration = Self.defaultUploadTimeout
+
+    /// The session and the sync position `signOutKeepingThisDevice` ends.
+    let auth: any AccountAuthServiceProtocol
+    let cursorStore: any SyncCursorStore
 
     static let defaultUploadTimeout: Duration = .seconds(15)
 
@@ -80,6 +88,20 @@ struct AccountSignOutService: AccountSignOutServiceProtocol {
 
     func signOut(appState: AppState) async throws {
         try await eraser.eraseThisDevice(appState: appState)
+    }
+
+    func signOutKeepingThisDevice(appState: AppState) async {
+        // Stops sync first, then waits out a cycle already running, so nothing lands after the sign-out.
+        await MainActor.run { appState.isAccountDeletionInProgress = true }
+        await engine?.waitForIdle()
+        await auth.signOut()
+        cursorStore.reset()
+        await MainActor.run {
+            appState.resetCoachAccountState()
+            appState.unlinkAccount()
+            appState.skipAccountSignIn()
+            appState.isAccountDeletionInProgress = false
+        }
     }
 
     /// Runs `work` for at most `limit`, returning when it finishes or the time is up, whichever is

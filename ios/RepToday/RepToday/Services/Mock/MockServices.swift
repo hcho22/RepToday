@@ -60,13 +60,20 @@ final class MockSessionPolicyService: SessionPolicyServiceProtocol {
 
 actor MockUserService: UserServiceProtocol {
     private var user: User?
+    private var readFailure: (any Error)?
 
     init(user: User? = nil) {
         self.user = user
     }
 
+    /// Makes `currentUser` fail with `error` (or succeed again with `nil`).
+    func setReadFailure(_ error: (any Error)?) {
+        readFailure = error
+    }
+
     func currentUser() async throws -> User? {
-        user
+        if let readFailure { throw readFailure }
+        return user
     }
 
     func save(_ user: User) async throws {

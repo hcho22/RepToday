@@ -102,6 +102,7 @@ The [foundation update decision](docs/adr/0006-foundations-push-pull-legs-core.m
 An account is optional: onboarding ends at **Save your plan**, where you can sign in with Apple, Google or an email code, or skip it.
 Someone who onboarded before accounts is offered sign-in once, and can skip it too.
 Without an account every workout, your plan and your history work on the phone; you need one to save them to Rep Today's servers, to buy Premium and to use the Coach.
+The app is for people 13 and over, an account for 16 and over, and the Coach and buying Premium for 18 and over ([ADR-0026](docs/adr/0026-age-rules-for-accounts-coach-and-premium.md)).
 Your data lives on the phone first and, once you sign in, saves to your account whenever you're connected, so it survives a phone change.
 **Profile → Account** shows who is signed in and what is saved, or offers sign-in.
 Signing in does not unlock Premium.

@@ -10,7 +10,8 @@
  * rather than the diet decline. It matches only unambiguous phrases ("this workout is killing me" is
  * not one); everything subtler is left to the instructions, which carry the same redirect.
  *
- * The diet rail, for anyone not known to be 18 or over:
+ * The diet rail, for anyone not known to be 18 or over. Since ADR-0026 the Coach refuses them before
+ * this point (`coach:send`), so the rail is a second line:
  *
  * - The user's age is read from their own synced profile on the server (`ageGroup`), never from
  *   anything the app sends with the message. A profile with no readable age counts as under 18.
@@ -27,15 +28,8 @@
  * recovery, which is the safe direction.
  */
 
-export type AgeGroup = "adult" | "minor" | "unknown";
-
-/** The age group the profile's onboarding age puts the user in. */
-export function ageGroup(age: unknown): AgeGroup {
-  if (typeof age !== "number" || !Number.isFinite(age) || age <= 0 || age > 120) {
-    return "unknown";
-  }
-  return age >= 18 ? "adult" : "minor";
-}
+export { ageGroup, type AgeGroup } from "./agePolicy";
+import type { AgeGroup } from "./agePolicy";
 
 /** Whether diet guidance may be given to this age group. Only a known adult may receive it. */
 export function mayDiscussDiet(group: AgeGroup): boolean {

@@ -102,6 +102,8 @@ final class TestApp {
     ///   - accountMethod: how the linked account signs in (`apple`, `google`); an email account when `nil`.
     ///   - appleDeletion: stands in for the Apple step of deleting the account (`AppleDeletionStandIn`,
     ///     Debug builds only), which the Simulator cannot run for real.
+    ///   - keepsRefusedAge: keeps an answer under 16 an earlier launch left on the simulator (ADR-0026),
+    ///     for the suite that asserts it is kept. Every other launch starts without one.
     ///   - syncOffline: takes the account backend offline for this launch (Debug builds only), the
     ///     Simulator's stand-in for airplane mode.
     func launch(
@@ -114,7 +116,8 @@ final class TestApp {
         offersSignIn: Bool = false,
         accountMethod: String? = nil,
         appleDeletion: String? = nil,
-        syncOffline: Bool = false
+        syncOffline: Bool = false,
+        keepsRefusedAge: Bool = false
     ) {
         // Sign-in is the on-device stub (`-RepTodayAccountStub YES`): no XCUITest talks to Clerk, and
         // with no session token nothing syncs. An onboarded launch is also linked to an account, so it
@@ -135,6 +138,9 @@ final class TestApp {
         }
         if let appleDeletion {
             arguments += ["-RepTodayAppleDeletion", appleDeletion]
+        }
+        if !keepsRefusedAge {
+            arguments += ["-AppState.refusedAccountAge", "none"]
         }
         if syncOffline {
             arguments += ["-RepTodaySyncOffline", "YES"]

@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { accountError, findAccount, requireOwner, writableAccount } from "./ownership";
+import { accountError, findAccount, requireAccountAge, requireOwner, writableAccount } from "./ownership";
 
 /**
  * Local-first sync for the account data (M3, US-AU03, ADR-0016).
@@ -411,6 +411,8 @@ async function applyProfile(
     return outcome;
   }
   if (outcome === "applied") {
+    // A profile that records an age under 16 is refused, and the whole push with it (ADR-0026).
+    requireAccountAge(change.payload, Date.now());
     const row = { ownerId, ...recordRow(change, content), serverSeq: takeSeq() };
     await (existing === null ? ctx.db.insert("profiles", row) : ctx.db.replace(existing._id, row));
   }

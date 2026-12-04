@@ -436,7 +436,7 @@ final class UsingWithoutAnAccountTests: XCTestCase {
         var combined: [AccountIdentity] = []
         var leftAfterNotNow = 0
         let vm = AccountSignInViewModel(
-            auth: auth,
+            auth: auth, ageGate: .adult,
             context: .existingUser,
             combine: { combined.append($0) },
             onNotNow: { leftAfterNotNow += 1 }
@@ -467,9 +467,11 @@ final class UsingWithoutAnAccountTests: XCTestCase {
 
     /// On a small phone the heading would push the button under the keyboard.
     func testTheHeadingStepsAsideForTypingAndForTheQuestion() async {
-        let vm = AccountSignInViewModel(auth: StubAccountAuthService(isConfigured: true), context: .existingUser) { _ in
+        let vm = AccountSignInViewModel(auth: StubAccountAuthService(isConfigured: true), ageGate: .adult, context: .existingUser) { _ in
             throw AccountLinkError.accountHasPlan
         }
+        XCTAssertFalse(vm.showsScreenHeading, "nothing is said about an account until the age allows one")
+        await vm.load()
         XCTAssertTrue(vm.showsScreenHeading)
         vm.chooseEmail()
         XCTAssertFalse(vm.showsScreenHeading)
@@ -484,7 +486,7 @@ final class UsingWithoutAnAccountTests: XCTestCase {
 
     func testClosingTheScreenEndsASessionNobodyWentOnWith() async {
         let auth = StubAccountAuthService(isConfigured: true, identity: Self.identity, token: "t")
-        let vm = AccountSignInViewModel(auth: auth, context: .existingUser) { _ in throw SyncRemoteError.unreachable }
+        let vm = AccountSignInViewModel(auth: auth, ageGate: .adult, context: .existingUser) { _ in throw SyncRemoteError.unreachable }
         await vm.load()
         await vm.abandon()
         XCTAssertEqual(vm.phase, .choosing)
@@ -499,7 +501,7 @@ final class UsingWithoutAnAccountTests: XCTestCase {
     func testNothingElseRunsWhileNotNowSignsOut() async {
         let auth = HeldSignOutAuthService()
         var combined = 0
-        let vm = AccountSignInViewModel(auth: auth, context: .existingUser, combine: { _ in combined += 1 }) { _ in
+        let vm = AccountSignInViewModel(auth: auth, ageGate: .adult, context: .existingUser, combine: { _ in combined += 1 }) { _ in
             throw AccountLinkError.accountHasPlan
         }
         await vm.signInWithGoogle()

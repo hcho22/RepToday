@@ -4,6 +4,7 @@
 - Date: 2026-12-02
 - Deciders: captain (2026-12-02)
 - Supersedes: the required-sign-in part of [ADR-0016](0016-clerk-accounts-convex-local-first.md). The rest of ADR-0016 stands.
+- Amended by: [ADR-0026](0026-age-rules-for-accounts-coach-and-premium.md) (2026-12-03) - who is offered sign-in and Premium, and what signing out of a held account keeps.
 - Relates to: `CONTEXT.md` -> "Account"; [ADR-0017](0017-coach-agent-on-convex.md); [ADR-0023](0023-remove-cloudkit-before-app-store-submission.md).
 
 ## Context

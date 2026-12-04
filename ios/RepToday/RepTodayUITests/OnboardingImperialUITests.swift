@@ -94,6 +94,7 @@ final class OnboardingImperialUITests: XCTestCase {
         // The keyboard covers the measurement rows entirely, so it is dismissed the way the user
         // does it - otherwise every press below lands on a letter key instead of a step button.
         nameField.typeText("Riley\n")
+        chooseAge(in: app)
         XCTAssertTrue(
             app.keyboards.firstMatch.waitForNonExistence(timeout: 5),
             "the keyboard stayed up over the measurement rows"

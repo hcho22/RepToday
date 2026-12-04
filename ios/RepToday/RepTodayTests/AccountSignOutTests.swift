@@ -38,7 +38,7 @@ final class AccountSignOutServiceTests: XCTestCase {
         let appState: AppState
 
         func service(timeout: Duration = AccountSignOutService.defaultUploadTimeout, engine: SyncEngine?? = nil, eraser: AccountDeletionService) -> AccountSignOutService {
-            AccountSignOutService(engine: engine ?? self.engine, syncStore: stack.store, eraser: eraser, uploadTimeout: timeout)
+            AccountSignOutService(engine: engine ?? self.engine, syncStore: stack.store, eraser: eraser, uploadTimeout: timeout, auth: auth, cursorStore: cursor)
         }
     }
 
@@ -440,7 +440,7 @@ final class AccountDeviceLeftoverTests: XCTestCase {
         let written = Set(Self.accountKeys.keys).filter { defaults.object(forKey: $0) != nil }
         XCTAssertGreaterThanOrEqual(written.count, 12, "the fixture writes the account's keys before the teardown")
 
-        try await AccountSignOutService(engine: nil, syncStore: NoOpSyncStore(), eraser: service).signOut(appState: appState)
+        try await AccountSignOutService(engine: nil, syncStore: NoOpSyncStore(), eraser: service, auth: StubAccountAuthService(), cursorStore: InMemorySyncCursorStore()).signOut(appState: appState)
 
         for (key, expected) in Self.accountKeys {
             let value = defaults.object(forKey: key)
@@ -572,6 +572,12 @@ private final class SpySignOutService: AccountSignOutServiceProtocol {
             await withCheckedContinuation { held = $0 }
         }
         return upload
+    }
+
+    private(set) var keepingSignOuts = 0
+
+    func signOutKeepingThisDevice(appState: AppState) async {
+        keepingSignOuts += 1
     }
 
     func signOut(appState: AppState) async throws {

@@ -21,6 +21,14 @@ struct AccountSignInPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             switch viewModel.phase {
+            case .checkingAge:
+                ProgressView()
+                    .tint(Theme.Colors.text2)
+                    .frame(maxWidth: .infinity, minHeight: Theme.Spacing.buttonHeight)
+            case .askingAge:
+                AgeQuestionView { age in Task { await viewModel.answerAge(age) } }
+            case .tooYoung:
+                AccountTooYoungView()
             case .choosing:
                 choices
             case .email:
@@ -47,7 +55,7 @@ struct AccountSignInPanel: View {
             }
 
             #if DEBUG
-            if !viewModel.isConfigured {
+            if !viewModel.isConfigured && !viewModel.isAboutAge {
                 Text("Development build: sign-in is simulated and nothing leaves this \(DeviceWording.current.phone). On the email code screen, use \(StubAccountAuthService.acceptedCode).")
                     .font(Theme.Typography.footnote)
                     .foregroundStyle(Theme.Colors.text2)

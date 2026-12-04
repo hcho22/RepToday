@@ -81,7 +81,7 @@ final class OnboardingStoryEvidenceTests: XCTestCase {
         XCTAssertTrue(link.accessibilityTraits.contains(.link), "Privacy Policy is read as a link")
     }
 
-    /// "Already have an account? Sign in" goes to the existing sign-in on "Save your plan", and Back
+    /// "Already have an account? Sign in" asks the age, then goes to the existing sign-in on "Save your plan", and Back
     /// from there returns to the first story screen.
     func testSignInFromTheFirstScreenOpensTheExistingSignIn() throws {
         let model = viewModel(at: .welcome)
@@ -94,9 +94,17 @@ final class OnboardingStoryEvidenceTests: XCTestCase {
         let link = try XCTUnwrap(AccessibilityTree.element(labeled: "Already have an account? Sign in", in: root))
         XCTAssertTrue(link.accessibilityTraits.contains(.button))
         _ = link.accessibilityActivate()
-        waitFor("Continue with email", in: root)
+        waitFor(AgeRulesCopy.questionTitle, in: root)
 
         XCTAssertEqual(model.step, .saveYourPlan)
+        // The age is asked first (ADR-0026): the row opens unanswered, and its answer opens the options.
+        let age = try XCTUnwrap(AccessibilityTree.element(labeled: "Age", in: root))
+        XCTAssertEqual(age.accessibilityValue, LabeledStepper.unanswered)
+        XCTAssertNil(AccessibilityTree.element(labeled: "Continue with email", in: root))
+        age.accessibilityIncrement()
+        HostedSurface.pump(for: 0.3)
+        _ = try XCTUnwrap(AccessibilityTree.element(labeled: "Continue", in: root)).accessibilityActivate()
+        waitFor("Continue with email", in: root)
         XCTAssertNotNil(AccessibilityTree.element(labeled: "Continue with email", in: root),
                         "the sign-in choices: \(AccessibilityTree.labels(in: root))")
         model.goBack()

@@ -20,13 +20,15 @@ struct OnboardingView: View {
     /// Tells the router the user finished without an account.
     private let onSkip: () -> Void
 
-    init(services: ServiceContainer, onSkip: @escaping () -> Void = {}, onComplete: @escaping (AccountIdentity) throws -> Void) {
+    init(services: ServiceContainer, appState: AppState, onSkip: @escaping () -> Void = {}, onComplete: @escaping (AccountIdentity) throws -> Void) {
         self.init(
             viewModel: OnboardingViewModel(
                 userService: services.userService,
                 sessionPolicyService: services.sessionPolicyService,
                 accountRestorer: services.syncEngine,
-                analytics: services.analyticsService
+                analytics: services.analyticsService,
+                refusedAge: { appState.refusedAccountAge?.age(asOf: Date()) },
+                keepRefusedAge: { appState.keepRefusedAccountAge($0, at: Date()) }
             ),
             accountAuth: services.accountAuthService,
             onSkip: onSkip,
@@ -46,7 +48,7 @@ struct OnboardingView: View {
         _viewModel = State(initialValue: viewModel)
         self.onComplete = onComplete
         self.onSkip = onSkip
-        _signIn = State(initialValue: AccountSignInViewModel(auth: accountAuth, context: .onboarding) { identity in
+        _signIn = State(initialValue: AccountSignInViewModel(auth: accountAuth, ageGate: viewModel.ageGate, context: .onboarding) { identity in
             // An account with no plan, signed in to from the Welcome step, answers the questions first
             // and finishes from the last of them.
             guard try await viewModel.completeSignIn(as: identity) != .needsAnswers else { return }
@@ -76,6 +78,9 @@ struct OnboardingView: View {
                             .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: isRoomy ? .center : .topLeading)
                     }
                     .scrollDismissesKeyboard(.interactively)
+                    // Every screen opens at its top: one scroll view carried the last one's position over,
+                    // which at the largest text sizes hid the next one's title.
+                    .id(ScreenIdentity(step: viewModel.step, isTooYoung: signIn.phase == .tooYoung))
                 }
 
                 // The sign-in panel explains its own outcome on the last step.
@@ -108,6 +113,11 @@ struct OnboardingView: View {
             // sink enforces consent, so an opted-out install produces no durable/network work.
             viewModel.onboardingStarted()
         }
+    }
+
+    private struct ScreenIdentity: Hashable {
+        let step: OnboardingViewModel.Step
+        let isTooYoung: Bool
     }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -166,12 +176,14 @@ struct OnboardingView: View {
         return layout {
             if viewModel.step == .saveYourPlan {
                 // Signing in has its own buttons above; the way on without it stands beside Back.
-                if viewModel.offersSkip && dynamicTypeSize.isAccessibilitySize {
+                if signIn.phase == .checkingAge {
+                    backButton
+                } else if offersWayOn && dynamicTypeSize.isAccessibilitySize {
                     skipButton
                     backButton
                 } else {
                     backButton
-                    if viewModel.offersSkip {
+                    if offersWayOn {
                         skipButton
                     }
                 }
@@ -190,7 +202,7 @@ struct OnboardingView: View {
         if !viewModel.isFirstStep {
             // Its own width beside the primary action or Skip; the full width when it stands alone (signing
             // in from the Welcome step) or stacks under it at the accessibility text sizes.
-            let fills = (viewModel.step == .saveYourPlan && !viewModel.offersSkip) || dynamicTypeSize.isAccessibilitySize
+            let fills = (viewModel.step == .saveYourPlan && (!offersWayOn || signIn.phase == .checkingAge)) || dynamicTypeSize.isAccessibilitySize
             // Back keeps the question screens' size on the story screens too, beside their taller Continue.
             Button(action: viewModel.goBack) {
                 Text("Back")
@@ -204,15 +216,29 @@ struct OnboardingView: View {
         }
     }
 
+    /// Whether "Save your plan" has a way on without an account: skipping, or - for someone under 16,
+    /// wherever they came from - going on.
+    private var offersWayOn: Bool { viewModel.offersSkip || signIn.phase == .tooYoung }
+
+    @ViewBuilder
     private var skipButton: some View {
-        AccountSkipButton(isWorking: signIn.activity == .leaving, action: skip)
-            .disabled(isBusy)
+        if signIn.phase == .tooYoung {
+            ContinueWithoutAccountButton(isWorking: signIn.activity == .leaving || viewModel.isFinishing, action: skip)
+                .disabled(isBusy)
+        } else {
+            AccountSkipButton(isWorking: signIn.activity == .leaving, action: skip)
+                .disabled(isBusy)
+        }
     }
 
     private func skip() {
         Task {
             // A session the user signed in to without going on does not stay behind.
             await signIn.abandon {
+                if viewModel.isSigningInFromWelcome {
+                    viewModel.continueToQuestions()
+                    return
+                }
                 guard await viewModel.skipSignIn() else { return }
                 onSkip()
             }
@@ -406,13 +432,9 @@ private struct BasicsStep: View {
 
             VStack(spacing: 0) {
 
-            LabeledStepper(
-                label: "Age",
-                value: $viewModel.age,
-                range: 13...100,
-                display: { "\($0) years" },
-                spoken: { "\($0) years" }
-            )
+            AgeStepper(age: $viewModel.age)
+                // An answer that has already decided something is not asked again (ADR-0026).
+                .disabled(viewModel.isAgeFixed)
 
             // Imperial in, metric stored (US-O04). The two rows step whole inches and whole pounds;
             // `OnboardingViewModel` converts once, in `buildUser`.
@@ -474,13 +496,45 @@ private struct SexPicker: View {
 /// under the app's 44pt floor in the dimension a thumb is least accurate in. The row is one
 /// *adjustable* accessibility element rather than two buttons, which is the idiom VoiceOver already
 /// knows for a value control: it reads "Height, 5 feet 8 inches" and swipe up/down moves it.
-private struct LabeledStepper: View {
+struct LabeledStepper: View {
     let label: String
-    @Binding var value: Int
+    /// `nil` until the row is first pressed, for a question that opens with no answer.
+    @Binding var value: Int?
+    /// Where the first press of an unanswered row lands.
+    let start: Int
     let range: ClosedRange<Int>
     var step: Int = 1
     let display: (Int) -> String
     let spoken: (Int) -> String
+
+    /// A row that always has a value.
+    init(
+        label: String, value: Binding<Int>, range: ClosedRange<Int>, step: Int = 1,
+        display: @escaping (Int) -> String, spoken: @escaping (Int) -> String
+    ) {
+        self.init(
+            label: label,
+            value: Binding(get: { value.wrappedValue }, set: { if let new = $0 { value.wrappedValue = new } }),
+            start: value.wrappedValue, range: range, step: step, display: display, spoken: spoken
+        )
+    }
+
+    /// A row that opens with no answer.
+    init(
+        label: String, value: Binding<Int?>, start: Int, range: ClosedRange<Int>, step: Int = 1,
+        display: @escaping (Int) -> String, spoken: @escaping (Int) -> String
+    ) {
+        self.label = label
+        _value = value
+        self.start = start
+        self.range = range
+        self.step = step
+        self.display = display
+        self.spoken = spoken
+    }
+
+    /// What an unanswered row reads.
+    static let unanswered = "Not set"
 
     /// At an accessibility type size the name, the value, and the buttons no longer share a line
     /// without the value wrapping mid-row, so the row stacks instead of squeezing.
@@ -513,7 +567,7 @@ private struct LabeledStepper: View {
         .frame(minHeight: Theme.Spacing.rowHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(spoken(value))
+        .accessibilityValue(value.map(spoken) ?? Self.unanswered)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: _ = adjust(by: step)
@@ -534,7 +588,7 @@ private struct LabeledStepper: View {
     private var readOut: some View {
         let number = Theme.Typography.stepperValue.font(for: legibilityWeight).monospacedDigit()
         let unit = Theme.Typography.calloutMedium.font(for: legibilityWeight)
-        let words = display(value).split(separator: " ").map(String.init)
+        let words = (value.map(display) ?? Self.unanswered).split(separator: " ").map(String.init)
         return words.enumerated().reduce(Text("")) { text, item in
             let (index, word) = item
             let isNumber = word.allSatisfy(\.isNumber)
@@ -549,10 +603,10 @@ private struct LabeledStepper: View {
 
     private var buttons: some View {
         HStack(spacing: Theme.Spacing.sm) {
-            StepButton(icon: .minus, isEnabled: value > range.lowerBound) {
+            StepButton(icon: .minus, isEnabled: value.map { $0 > range.lowerBound } ?? true) {
                 adjust(by: -step)
             }
-            StepButton(icon: .plus, isEnabled: value < range.upperBound) {
+            StepButton(icon: .plus, isEnabled: value.map { $0 < range.upperBound } ?? true) {
                 adjust(by: step)
             }
         }
@@ -563,7 +617,7 @@ private struct LabeledStepper: View {
     /// button it has reached the end of the range and can stop.
     @discardableResult
     private func adjust(by delta: Int) -> Bool {
-        let adjusted = min(range.upperBound, max(range.lowerBound, value + delta))
+        let adjusted = value.map { min(range.upperBound, max(range.lowerBound, $0 + delta)) } ?? start
         guard adjusted != value else { return false }
         value = adjusted
         return true
@@ -850,14 +904,16 @@ private struct SaveYourPlanStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.mlg) {
-            StepHeader(
-                title: "Save your plan",
-                subtitle: "Sign in to keep your plan and every session you finish, on this \(DeviceWording.current.phone) and the next. Rep Today still works offline - it saves to your account whenever you're connected."
-            )
+            if !signIn.isAboutAge {
+                StepHeader(
+                    title: "Save your plan",
+                    subtitle: "Sign in to keep your plan and every session you finish, on this \(DeviceWording.current.phone) and the next. Rep Today still works offline - it saves to your account whenever you're connected."
+                )
+            }
 
             AccountSignInPanel(viewModel: signIn)
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            if !signIn.isAboutAge { VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text("Already have an account? Sign in and your plan comes back.")
                     .font(Theme.Typography.fieldLabel.weight(.regular))
                     .foregroundStyle(Theme.Colors.text2)
@@ -872,7 +928,7 @@ private struct SaveYourPlanStep: View {
                     InlineLinkLabel(title: "Privacy Policy", font: Theme.Typography.fieldLabel)
                 }
                 .accessibilityLabel("Privacy Policy")
-            }
+            } }
         }
     }
 }
@@ -983,5 +1039,5 @@ private extension FitnessLevel {
 }
 
 #Preview {
-    OnboardingView(services: .mock(), onComplete: { _ in })
+    OnboardingView(services: .mock(), appState: .preview(), onComplete: { _ in })
 }

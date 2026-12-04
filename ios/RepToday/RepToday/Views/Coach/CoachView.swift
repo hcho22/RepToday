@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// The Coach tab (M4, US-CA06, decision 28): the fourth tab, full screen, with the persistent
@@ -66,7 +67,8 @@ struct CoachTabView: View {
                 analyticsService: services.analyticsService,
                 entryPoint: .coachUpsell,
                 entitlements: services.premiumEntitlements,
-                isAccountLinked: services.isAccountLinked
+                isAccountLinked: services.isAccountLinked,
+                mayOfferPremium: services.mayOfferPremium
             ) { _ in
                 Task { await viewModel.load() }
             }
@@ -115,6 +117,27 @@ struct CoachTabView: View {
                     .tint(Theme.Colors.textSecondary)
                     .accessibilityLabel("Loading the coach")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        case let .adultsOnly(ownsPremium):
+            titledNotice {
+                CoachAdultsOnlyView(
+                    ownsPremium: ownsPremium,
+                    note: viewModel.restoreNote,
+                    onRestore: { Task { await viewModel.restorePurchases() } }
+                )
+            }
+        case .needsAge:
+            titledNotice {
+                AgeQuestionView(text: AgeRulesCopy.coachQuestionText) { age in Task { await viewModel.answerAge(age) } }
+                    .screenColumn()
+                    .padding(.vertical, Theme.Spacing.lg)
+                    .frame(maxHeight: .infinity)
+            }
+        case .profileUnreadable:
+            titledNotice {
+                CoachNotice(text: CoachCopy.profileUnreadable, actionTitle: CoachCopy.retry) {
+                    Task { await viewModel.load() }
+                }
             }
         case .unavailable:
             titledNotice { CoachNotice(text: CoachCopy.unavailable) }
@@ -578,6 +601,71 @@ struct CoachNotice: View {
         .screenColumn(alignment: .center)
         .padding(.vertical, Theme.Spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// What someone under 18 sees on the Coach tab (ADR-0026): that the Coach is for adults, plainly, with
+/// nothing for sale. Premium already owned can still be restored and managed.
+struct CoachAdultsOnlyView: View {
+    let ownsPremium: Bool
+    /// The answer to a Restore.
+    var note: String?
+    let onRestore: () -> Void
+
+    @State private var isManagingSubscription = false
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.md) {
+            DayMarkView(mark: .bubble, filled: false, color: Theme.Colors.textSecondary, size: 44)
+                .accessibilityHidden(true)
+            Text(AgeRulesCopy.coachTitle)
+                .font(Theme.Typography.title)
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            paragraph(AgeRulesCopy.coachText)
+            if ownsPremium {
+                paragraph(AgeRulesCopy.coachPremiumKept)
+            }
+            if let note {
+                Text(note)
+                    .font(Theme.Typography.callout)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onAppear { AccessibilityNotification.Announcement(note).post() }
+            }
+            VStack(spacing: 0) {
+                if ownsPremium {
+                    textButton(AgeRulesCopy.manageSubscription) { isManagingSubscription = true }
+                }
+                textButton(CoachCopy.restore, action: onRestore)
+            }
+        }
+        .screenColumn(alignment: .center)
+        .padding(.vertical, Theme.Spacing.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .manageSubscriptionsSheet(isPresented: $isManagingSubscription)
+    }
+
+    private func paragraph(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.Typography.body)
+            .foregroundStyle(Theme.Colors.textSecondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func textButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Theme.Typography.callout.weight(.bold))
+                .capsuleLabelInset(title)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: Theme.Spacing.minTouchTarget)
+        }
+        .ghostButtonStyle()
     }
 }
 

@@ -22,7 +22,9 @@ struct AccountStatusPresentation: Equatable {
     /// Whether the screen offers signing in for the first time: the app is used without an account.
     let offersFirstSignIn: Bool
     /// The lines under the cards: where the data lives, and whose the purchases are.
-    let footer: String
+    let footer: String?
+    /// Whether the screen leads to Settings, where a held-back account is signed out or deleted.
+    let offersSettings: Bool
     /// Whether the screen offers erasing this phone's data, the only way on from an account being
     /// deleted.
     let offersErase: Bool
@@ -33,16 +35,18 @@ struct AccountStatusPresentation: Equatable {
         pendingCount: Int,
         lastSyncedAt: Date?,
         migrationStage: LegacyAccountMigrationStage?,
+        isTooYoung: Bool = false,
         now: Date
     ) {
         accountLine = account.map { Self.methodLine($0.method) } ?? "Not signed in"
         accountDetail = account?.email.flatMap { $0.isEmpty ? nil : $0 }
         offersSignIn = status == .needsSignIn
-        offersFirstSignIn = account == nil
-        footer = account == nil
+        offersFirstSignIn = account == nil && !isTooYoung
+        footer = status == .ageRestricted || (account == nil && isTooYoung) ? nil : account == nil
             ? "Your plan, workouts and progress work on this \(DeviceWording.current.phone) without an account. Buying Premium and using the coach need one; restoring a purchase uses your App Store account."
             : "Your plan and sessions live on this \(DeviceWording.current.phone) first and save to your account whenever you're connected. Premium purchases and restores use your App Store account."
         offersErase = status == .accountBeingDeleted
+        offersSettings = status == .ageRestricted
 
         let moving = migrationStage == .queuingUpload || migrationStage == .uploading
         let waiting = Self.waitingPhrase(pendingCount)
@@ -71,13 +75,19 @@ struct AccountStatusPresentation: Equatable {
             headline = "This account is being deleted."
             detail = "That finishes on its own. This \(DeviceWording.current.phone) keeps its plan and sessions until you erase them. Erasing them lets you set up with another account, starting fresh on this \(DeviceWording.current.phone)."
             icon = .trash
+        case .ageRestricted:
+            headline = AgeRulesCopy.heldTitle
+            detail = AgeRulesCopy.heldText + " " + AgeRulesCopy.heldChoice
+            icon = .lock
         case .localOnly:
             headline = "This build keeps your data on this \(DeviceWording.current.phone) only."
             detail = nil
             icon = .lock
         case .signedOut:
             headline = "Your plan and sessions are on this \(DeviceWording.current.phone) only."
-            detail = "Sign in to save them to an account, so they're there on your next \(DeviceWording.current.phone)."
+            detail = isTooYoung
+                ? AgeRulesCopy.noAccountNote
+                : "Sign in to save them to an account, so they're there on your next \(DeviceWording.current.phone)."
             icon = .lock
         }
     }
