@@ -108,6 +108,7 @@ It is the owner's own policy and no lawyer has reviewed it.
 - [x] The profile photo Clerk stores when the user sets one, or copies from a Google sign-in: section 3, "Your profile photo", and section 4; published.
 - [ ] The finished text of 2026-12-03, with no draft wording: in the repository; publishing it needs the captain's approval.
   It states the age rules (13 without an account, 16 for an account, 18 for Premium and the Coach), so publish it with the app and server release that enforces them, not earlier.
+  It also describes the Apple confirmation at account deletion (ADR-0025), so that step must be in the same or an earlier app and server release.
 
 Not confirmed, so the policy does not state it: how long Clerk keeps these records and images, and what it keeps after a user is deleted.
 Clerk's data processing terms, which the policy links, say it may store data anywhere it or its sub-processors have facilities.
