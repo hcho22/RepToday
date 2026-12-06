@@ -18,7 +18,7 @@ Most fitness apps assume you have an hour to spare and the mental bandwidth to p
 Rep Today assumes the opposite:
 
 - **Zero-decision workouts** - a deterministic on-device engine builds a complete session the moment you select a duration.
-- **Time-flexible by design** - every session is 5-60 minutes, generated to land within ±1 minute of the time you asked for.
+- **Time-flexible by design** - every session is 5-60 minutes, generated to fit the time you asked for, and when it cannot fill that time it runs short and says so.
 - **Discipline first, strength earned** - consistency is the entry promise; strength is earned over time, never the headline.
 - **Forgiving, not fragile** - a rolling Consistency Score replaces the brittle streak, so a single miss dents but never zeroes your progress.
 
