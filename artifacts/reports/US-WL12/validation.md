@@ -34,11 +34,16 @@ The browser session sent every host except reptoday.app to a dead proxy, so no v
   `launchctl print` reports `runs = 20` (these 19 plus the update's kickstart) and `last exit code = 0`, and the log holds no `@`.
   The wake case is still unobserved: `pmset -g log` shows no sleep since the 2026-10-21 09:56 PDT wake, before the update, so no run fell while the Mac slept.
   It stays open until a sleep-spanning run is seen.
+- **Later note (2026-10-29):** an hourly run that falls while the Mac sleeps does not start on wake; the hourly timer counts only awake time.
+- **Later note (2026-12-06), the wake question answered:** a 06:30 calendar run the Mac slept through starts on wake.
+  The Mac slept from 06:20:59 to 07:12:20 PST on 2026-11-29, across the 06:30 run, and a run started at the wake, 07:12:19 PST (15:12:19Z).
+  It failed all 4 steps because the Kit API key could not be read from the still-locked Keychain, and changed nothing; the next hourly run, at 08:12 PST, ended "daily: all 4 steps ok".
+  That failure printed "the Kit API key (service com.reptoday.waitlist.kit, account api-key) could not be read (security exit 152)" rather than the locked message a locked-Keychain failure printed on 2026-11-15; `wl_store.read_api_key` now reports exit 152 as the locked case.
 
 ## A morning run while the Keychain is locked
 
 This Mac idle-sleeps after 1 minute (`pmset`: `sleep 1`, Power Nap off) and its login Keychain is set to `lock-on-sleep`.
-A 06:30 calendar run that launchd fires on wake, before the captain unlocks, therefore meets a locked Keychain. From the code (`wl_store.read_api_key`, `waitlist.locked_run`, `waitlist.command_daily`), not from a live lock (locking the captain's Keychain, or a test keychain whose unlock dialog would appear on his screen, was not safe to do):
+A 06:30 calendar run that launchd fires on wake (observed on 2026-11-29, above), before the captain unlocks, therefore meets a locked Keychain. From the code (`wl_store.read_api_key`, `waitlist.locked_run`, `waitlist.command_daily`), not from a live lock (locking the captain's Keychain, or a test keychain whose unlock dialog would appear on his screen, was not safe to do):
 
 - **Loud, no partial work.** Each step reads the key before it takes the run lock or reads or writes anything (only the owner-only state folder is ensured). `security find-generic-password` either fails or, if it waits on an unlock dialog, is cut off after 60 seconds; either way the step raises "no Kit API key in the Keychain (service com.reptoday.waitlist.kit, account api-key)", is reported `FAILED (exit 1)`, and the job exits 1. Nothing is erased, no identifier is written and the view is not replaced, so the view's `generated_at` simply ages (which gr0wthlab's reader reports). The message says "no key" where the real cause is a locked Keychain.
 - **Catch-up.** A failed morning is not retried that day: the next attempt is the next 06:30 (or the next wake after it). Every run reads Kit's whole state, so the next run that can read the key erases everything due (every unsubscribed or complained sign-up not yet erased, and on or after the retention date every remaining one); nothing depends on the missed run.

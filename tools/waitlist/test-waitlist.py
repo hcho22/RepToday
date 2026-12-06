@@ -1067,6 +1067,7 @@ case "$WAITLIST_FAKE_SECURITY" in
   found) printf '%s\\n' "$WAITLIST_FAKE_KEY"; exit 0 ;;
   missing) echo 'security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.' >&2; exit 44 ;;
   locked) echo 'security: SecKeychainSearchCopyNext: User interaction is not allowed.' >&2; exit 36 ;;
+  locked-at-wake) exit 152 ;;
   hang) sleep 30 ;;
   *) echo 'security: something else' >&2; exit 9 ;;
 esac
@@ -1125,6 +1126,12 @@ class KeychainRead(unittest.TestCase):
         text = self.failure('locked')
         self.assertIn('the Keychain is locked', text)
         self.assertNotIn('no Kit API key', text)
+
+    def test_exit_152_seen_at_wake_before_the_unlock_says_it_is_locked(self):
+        text = self.failure('locked-at-wake')
+        self.assertIn('the Keychain is locked', text)
+        self.assertNotIn('no Kit API key', text)
+        self.assertNotIn('security exit', text)
 
     def test_a_read_that_waits_on_an_unlock_dialog_ends_and_says_locked(self):
         original = wl_store.NETWORK_TIMEOUT_SECONDS

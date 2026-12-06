@@ -100,8 +100,11 @@ def fields_of(item):
 # What `security find-generic-password` answers when the item is not there (errSecItemNotFound), and what it
 # answers when the Keychain is locked and it may not ask for the password (errSecInteractionNotAllowed: this Mac's
 # login Keychain locks on sleep, so a scheduled run that starts on wake, before the founder unlocks, meets it).
+# 152 is what the run launchd started at wake on 2026-11-29, before the unlock, got. `security` exits with the low
+# byte of the error code and no documented Keychain error maps to 152, so it is the locked case by observation
+# only; the next run, after the unlock, read the key.
 SECURITY_ITEM_NOT_FOUND = 44
-SECURITY_LOCKED_EXITS = (36, 51, 128)
+SECURITY_LOCKED_EXITS = (36, 51, 128, 152)
 
 
 def read_api_key(service=None):
