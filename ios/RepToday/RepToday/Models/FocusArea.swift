@@ -56,14 +56,14 @@ enum FocusArea: String, Codable, CaseIterable, Identifiable, Hashable {
     ]
 
     /// Whether this area covers `exercise` (decision 20): Chest the horizontal push ladder, Shoulders the
-    /// vertical push ladder, Arms the diamond push-up, dips and rows, Back both pull ladders, Abs every core
+    /// vertical push ladder, Arms the diamond push-up, dips and rows, Back every Pull Day movement, Abs every core
     /// movement, Legs the squat and lunge ladders, Glutes the bridge and hip-hinge ladders.
     func covers(_ exercise: Exercise) -> Bool {
         switch self {
         case .chest: return exercise.progressionChainId == "push_horizontal"
         case .shoulders: return exercise.progressionChainId == "push_vertical"
         case .arms: return Self.armsMovementIds.contains(exercise.id)
-        case .back: return ["pull_horizontal", "pull_postural"].contains(exercise.progressionChainId)
+        case .back: return exercise.movementPattern == .pull
         case .abs: return exercise.movementPattern == .core
         case .legs: return ["squat", "lunge"].contains(exercise.progressionChainId)
         case .glutes: return ["hinge_bridge", "hinge_hip"].contains(exercise.progressionChainId)

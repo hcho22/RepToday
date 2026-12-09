@@ -190,13 +190,13 @@ final class PushLegsLadderTests: XCTestCase {
         XCTAssertEqual(ladder("push_horizontal_retired", in: file).map(\.id), removedPush)
         XCTAssertEqual(ladder("hinge_nordic", in: file).map(\.id), removedNordic)
         XCTAssertEqual(ladder("push_side_to_side_retired", in: file).map(\.id), removedSideToSide)
-        XCTAssertEqual(file.count, 83)
+        XCTAssertEqual(file.count, 85)
     }
 
     func testTheServiceNeverServesARemovedMovement() async throws {
         let service = try MockExerciseService()
         let offered = Set(try await service.exercises().map(\.id))
-        XCTAssertEqual(offered.count, 69)
+        XCTAssertEqual(offered.count, 72)
         XCTAssertTrue(offered.isDisjoint(with: removed))
         XCTAssertTrue(offered.isSuperset(of: added))
         for id in removed {
@@ -412,7 +412,10 @@ final class PushLegsLadderTests: XCTestCase {
         let library = try await offeredLibrary()
         let cue = try XCTUnwrap(library.first { $0.id == "push_standard" }?.cue)
         XCTAssertEqual(cue, "Can't do a full push-up yet? Do it against a wall, on an incline or on your knees.")
-        XCTAssertEqual(library.filter { $0.cue != nil }.map(\.id), ["push_standard"])
+        XCTAssertEqual(
+            library.filter { $0.cue != nil }.map(\.id), ["push_standard", "pull_ytw", "pull_scapula_push_up"],
+            "the Standard card, and the two Pull movements ADR-0028 added a line to"
+        )
     }
 
     func testTheNewMovementsHaveBothTrainersStartAndEndArt() async throws {

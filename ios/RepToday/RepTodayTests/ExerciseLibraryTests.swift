@@ -34,10 +34,11 @@ final class ExerciseLibraryTests: XCTestCase {
 
     /// The exact count is pinned so an accidental add/drop is caught and has to be made
     /// deliberately. It grew from the original 42 when the Start Seed band (US-O02) needed harder
-    /// Discipline-Phase tiers to rotate over - see `testAdvancedStartBandHasRoomToRotate` - and to 83 when
-    /// ADR-0020 added seven push and squat movements while retiring five it keeps for history.
+    /// Discipline-Phase tiers to rotate over - see `testAdvancedStartBandHasRoomToRotate` - to 83 when
+    /// ADR-0020 added seven push and squat movements while retiring five it keeps for history, and to 85
+    /// when ADR-0028 added the Pull Day stability ladder (Bird Dog, Scapula Push-Up).
     func testLibrarySizeIsAuthored() {
-        XCTAssertEqual(exercises.count, 83, "expected the authored 83-movement library")
+        XCTAssertEqual(exercises.count, 85, "expected the authored 85-movement library")
     }
 
     /// The shipping catalog loads through the service's integrity check with the Variation rules gone
@@ -65,7 +66,7 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertEqual(counts[.squat], 10, "squat group")
         XCTAssertEqual(counts[.hinge], 8, "hinge group, two retired by ADR-0020")
         XCTAssertEqual(counts[.core], 10, "core group")
-        XCTAssertEqual(counts[.pull], 6, "pull/postural group")
+        XCTAssertEqual(counts[.pull], 8, "pull group: the row, posture and stability ladders (ADR-0028)")
         XCTAssertEqual(counts[.mobility], 26, "mobility group (warm-up + cooldown bookends)")
         XCTAssertEqual(counts[.locomotion], 7, "primal group, retired but kept in the file")
     }
@@ -74,7 +75,7 @@ final class ExerciseLibraryTests: XCTestCase {
     /// in the file so logged history still resolves (ADR-0014), as do the strength movements ADR-0020 retired.
     func testPillarCoverage() {
         let counts = Dictionary(grouping: exercises, by: \.pillar).mapValues(\.count)
-        XCTAssertEqual(counts[.strength], 50)
+        XCTAssertEqual(counts[.strength], 52)
         XCTAssertEqual(counts[.mobility], 26)
         XCTAssertEqual(counts[.primal], 7)
     }
@@ -95,9 +96,9 @@ final class ExerciseLibraryTests: XCTestCase {
 
     /// Every primal movement is retired with its pillar (ADR-0014), Wall, Incline and Knee Push-Up and
     /// both Nordic curls left their ladders (ADR-0020) and Side-to-Side Push-Up left its ladder (ADR-0021),
-    /// each in its own retired chain so no live ladder links to one. Nothing else is retired, and the one movement held for version 2 - Prone Y-T-W Raises - is
-    /// the withdrawn tail at the top of the postural chain.
-    func testWithdrawnMovementsAreThePrimalPillarTheRemovedRungsAndProneYTWRaises() throws {
+    /// each in its own retired chain so no live ladder links to one. Nothing else is retired, and nothing is
+    /// held for version 2 since Prone Y-T-W Raises came back as the postural chain's top rung (ADR-0028).
+    func testWithdrawnMovementsAreThePrimalPillarAndTheRemovedRungs() throws {
         let retired = Set(exercises.filter { $0.audience == .retired }.map(\.id))
         let removedRungs: Set<String> = ["push_wall", "push_incline", "push_knee", "hinge_nordic_assisted", "hinge_nordic", "push_side_to_side"]
         XCTAssertEqual(retired, Set(exercises.filter { $0.pillar == .primal }.map(\.id)).union(removedRungs))
@@ -107,12 +108,12 @@ final class ExerciseLibraryTests: XCTestCase {
             XCTAssertTrue(exercises.filter { $0.progressionChainId == chain }.allSatisfy(MovementAccess.isWithdrawn),
                           "\(id) sits in a chain withdrawn whole")
         }
-        XCTAssertEqual(exercises.filter { $0.audience == .version2 }.map(\.id), ["pull_ytw"])
+        XCTAssertEqual(exercises.filter { $0.audience == .version2 }.map(\.id), [])
 
         let postural = exercises.filter { $0.progressionChainId == "pull_postural" }
             .sorted { $0.progressionOrder < $1.progressionOrder }
         XCTAssertEqual(postural.map(\.id), ["pull_superman", "pull_reverse_snow_angel", "pull_ytw"])
-        XCTAssertEqual(postural.last.map(MovementAccess.isWithdrawn), true, "the withdrawn rung is the chain's top")
+        XCTAssertFalse(postural.contains(where: MovementAccess.isWithdrawn), "every postural rung is served again")
     }
 
     // MARK: - Zero-Equipment Floor
@@ -283,11 +284,11 @@ final class ExerciseLibraryTests: XCTestCase {
         }
     }
 
-    /// Bands the catalog cannot fill with two chains today. The postural pull chain tops out at
-    /// difficulty 2 once Prone Y-T-W Raises (difficulty 3) is withdrawn, so an advanced user's [3, 4]
-    /// band reaches only the horizontal pull chain. Listed rather than skipped so the gap stays visible,
-    /// and asserted so the entry has to go once the catalog closes it.
-    private let knownSingleChainBands: Set<String> = ["advanced/pull"]
+    /// Bands the catalog cannot fill with two chains today, listed rather than skipped so a gap stays
+    /// visible, and asserted so an entry has to go once the catalog closes it. None since Prone Y-T-W Raises
+    /// (difficulty 3) came back on the postural pull chain (ADR-0028), which gave an advanced user's [3, 4]
+    /// band a second pull chain beside the horizontal one.
+    private let knownSingleChainBands: Set<String> = []
 
     /// Every movement pattern that catalog reaches. The band's guarantees are asserted over all of
     /// these, so a pattern the band empties fails rather than silently disappearing from the check.

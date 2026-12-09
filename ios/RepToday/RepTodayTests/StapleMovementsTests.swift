@@ -2,10 +2,11 @@ import XCTest
 @testable import RepToday
 
 /// ADR-0007: beginner and intermediate users get staple movements only while in the Discipline Phase,
-/// advanced users keep today's variety, and the Strength Phase opens everything. Two kinds of movement
-/// are withdrawn for everyone: retired movements - the whole primal pillar with its block (ADR-0014), and
-/// Wall, Incline and Knee Push-Up and both Nordic curls, which left their ladders (ADR-0020) - and Prone
-/// Y-T-W Raises, held until version 2 as the withdrawn top of the postural pull chain.
+/// advanced users keep today's variety, and the Strength Phase opens everything. Retired movements are
+/// withdrawn for everyone: the whole primal pillar with its block (ADR-0014), and Wall, Incline and Knee
+/// Push-Up and both Nordic curls, which left their ladders (ADR-0020). Prone Y-T-W Raises, held for version
+/// 2 until its Trainer art existed, is served again (ADR-0028), and Pull is the one exception to "familiar
+/// only": its posture rungs and its stability ladder are staples too.
 ///
 /// Everything here runs over the real bundled `Exercises.json`, so the lists below are the captain's
 /// decision as shipped data: the per-level pool contents are pinned exactly, not by a rule that could
@@ -18,7 +19,7 @@ final class StapleMovementsTests: XCTestCase {
     /// Training staples for beginner and intermediate users.
     private let beginnerTraining: Set<String> = [
         "push_standard", "push_wide", "push_one_leg", "push_floor_dips",
-        "pull_superman", "pull_wall_scapular_pull",
+        "pull_superman", "pull_wall_scapular_pull", "pull_bird_dog", "pull_scapula_push_up",
         "squat_wall_sit", "squat_bodyweight", "lunge_reverse",
         "hinge_glute_bridge", "hinge_single_leg_bridge", "hinge_good_morning",
         "core_forearm_plank", "core_bird_dog",
@@ -26,13 +27,13 @@ final class StapleMovementsTests: XCTestCase {
     /// Training staples for intermediate users only.
     private let intermediateTraining: Set<String> = [
         "push_diamond", "push_spider", "push_explosive", "push_burpee",
-        "pull_floor_row", "squat_sumo", "squat_burpee", "lunge_split_squat",
+        "pull_floor_row", "pull_reverse_snow_angel", "pull_ytw", "squat_sumo", "squat_burpee", "lunge_split_squat",
         "hinge_bridge_march", "hinge_single_leg_rdl", "core_side_plank", "core_dead_bug",
     ]
     /// Training movements for advanced users only (Strength-Phase skills excluded).
     private let advancedTraining: Set<String> = [
         "push_pike", "push_archer",
-        "pull_reverse_snow_angel", "pull_floor_row_single_arm",
+        "pull_floor_row_single_arm",
         "squat_cossack", "squat_shrimp",
         "hinge_long_lever_bridge",
         "core_bear_hold", "core_hollow_hold", "core_hollow_rock", "core_tuck_l_sit",
@@ -67,8 +68,8 @@ final class StapleMovementsTests: XCTestCase {
     ]
     /// Every retired movement.
     private var retired: Set<String> { retiredPrimal.union(retiredRungs) }
-    /// Held back for everyone until version 2.
-    private let versionTwo: Set<String> = ["pull_ytw"]
+    /// Held back for everyone until version 2: nothing since Prone Y-T-W Raises returned (ADR-0028).
+    private let versionTwo: Set<String> = []
     /// Every movement no user is offered.
     private var withdrawn: Set<String> { retired.union(versionTwo) }
 
@@ -179,7 +180,7 @@ final class StapleMovementsTests: XCTestCase {
                          stapleStretches, advancedStretches, retired, versionTwo]
         XCTAssertEqual(all.count, partition.reduce(0) { $0 + $1.count }, "every movement is on exactly one list")
         XCTAssertEqual(Set(all.map(\.id)), partition.reduce(into: Set<String>()) { $0.formUnion($1) })
-        XCTAssertEqual(all.count, 83)
+        XCTAssertEqual(all.count, 85)
     }
 
     func testEachAudienceFieldMatchesItsList() throws {
@@ -214,11 +215,11 @@ final class StapleMovementsTests: XCTestCase {
             ExercisePoolFilter.eligiblePool(from: library, user: user(level: level), recentLogs: [])
                 .filter { ($0.pillar != .mobility) == training }.count
         }
-        XCTAssertEqual(count(.beginner, training: true), 14)
+        XCTAssertEqual(count(.beginner, training: true), 16)
         XCTAssertEqual(count(.beginner, training: false), 16)
-        XCTAssertEqual(count(.intermediate, training: true), 26)
+        XCTAssertEqual(count(.intermediate, training: true), 30)
         XCTAssertEqual(count(.intermediate, training: false), 16)
-        XCTAssertEqual(count(.advanced, training: true), 37)
+        XCTAssertEqual(count(.advanced, training: true), 40)
         XCTAssertEqual(count(.advanced, training: false), 26)
     }
 
@@ -244,7 +245,7 @@ final class StapleMovementsTests: XCTestCase {
         let service = try MockExerciseService()
         let offered = ids(try await service.exercises())
         XCTAssertTrue(offered.isDisjoint(with: withdrawn), "the service never serves a withdrawn movement")
-        XCTAssertEqual(offered.count, 69)
+        XCTAssertEqual(offered.count, 72)
         for pillar in Pillar.allCases {
             let byPillar = try await service.exercises(for: pillar)
             XCTAssertTrue(ids(byPillar).isDisjoint(with: withdrawn))
@@ -257,8 +258,8 @@ final class StapleMovementsTests: XCTestCase {
             let found = try await service.exercise(id: id)
             XCTAssertNil(found, "\(id) is not resolvable as an offered movement")
         }
-        // Recoverable: both primal chains are still in the file whole and retired, and Prone Y-T-W Raises
-        // is the withdrawn top of the postural chain, above the live ladder.
+        // Recoverable: both primal chains are still in the file whole and retired. Prone Y-T-W Raises, once
+        // the withdrawn top of the postural chain, is its served top rung again (ADR-0028).
         let file = try fullFileLibrary()
         let primal = file.filter { $0.pillar == .primal }
         XCTAssertEqual(ids(primal), retiredPrimal)
@@ -266,47 +267,47 @@ final class StapleMovementsTests: XCTestCase {
         XCTAssertTrue(primal.allSatisfy { $0.audience == .retired })
         let postural = file.filter { $0.progressionChainId == "pull_postural" }.sorted { $0.progressionOrder < $1.progressionOrder }
         XCTAssertEqual(postural.map(\.id), ["pull_superman", "pull_reverse_snow_angel", "pull_ytw"])
-        XCTAssertEqual(postural.last?.audience, .version2)
+        XCTAssertEqual(postural.last?.audience, .intermediate)
     }
 
-    /// Prone Y-T-W Raises is the withdrawn top of the postural chain, so the live chain a user is offered
-    /// tops out at Reverse Snow Angel. A user who climbed through Reverse Snow Angel to Y-T-W keeps that
-    /// history and is served Reverse Snow Angel, the closest rung they get; history on Y-T-W alone places
-    /// no one on the offered chain, so such a user enters it at its entry, as ADR-0007 records for history
-    /// on a movement no surface can name.
-    func testProneYTWHistoryIsServedTheClosestPosturalRung() async throws {
+    /// Prone Y-T-W Raises is served again as the top of the postural chain (ADR-0028), for intermediate users
+    /// and up. A user who climbed through Reverse Snow Angel to Y-T-W before it was withdrawn is placed on it
+    /// again by that history, and a session on Y-T-W alone places the user on it too, since the frontier is
+    /// the highest rung worked. The history counts as it always did.
+    func testProneYTWRaisesIsServedAgainAtTheTopOfThePosturalChain() async throws {
         let library = try await offeredLibrary()
         let postural = library.filter { $0.progressionChainId == "pull_postural" }
             .sorted { $0.progressionOrder < $1.progressionOrder }
-        XCTAssertEqual(postural.map(\.id), ["pull_superman", "pull_reverse_snow_angel"])
+        XCTAssertEqual(postural.map(\.id), ["pull_superman", "pull_reverse_snow_angel", "pull_ytw"])
         let next = try await MockExerciseService().nextInChain(after: "pull_reverse_snow_angel")
-        XCTAssertNil(next, "Reverse Snow Angel is the offered chain's top rung")
+        XCTAssertEqual(next?.id, "pull_ytw", "Reverse Snow Angel leads to Prone Y-T-W Raises again")
 
         let climbed = [
             workLog("pull_reverse_snow_angel", pattern: .pull, reps: 15, daysAgo: 6),
             workLog("pull_ytw", pattern: .pull, reps: 12, daysAgo: 2),
         ]
         let eligible = Set(ExercisePoolFilter.eligiblePool(
-            from: library, user: user(level: .advanced, phase: .discipline), recentLogs: climbed
+            from: library, user: user(level: .intermediate, phase: .discipline), recentLogs: climbed
         ).map(\.id))
-        XCTAssertFalse(eligible.contains("pull_ytw"))
-        let served = ProgressionChainSelection.selectInChain(postural, eligibleIds: eligible, recentLogs: climbed, level: .advanced)
-        XCTAssertEqual(served?.exercise.id, "pull_reverse_snow_angel")
+        XCTAssertTrue(eligible.contains("pull_ytw"))
+        let served = ProgressionChainSelection.selectInChain(postural, eligibleIds: eligible, recentLogs: climbed, level: .intermediate)
+        XCTAssertEqual(served?.exercise.id, "pull_ytw")
 
         let ytwOnly = [workLog("pull_ytw", pattern: .pull, reps: 12, daysAgo: 2)]
-        let reentry = ProgressionChainSelection.selectInChain(postural, eligibleIds: eligible, recentLogs: ytwOnly, level: .advanced)
-        XCTAssertEqual(reentry?.exercise.id, "pull_superman", "Y-T-W-only history enters the offered chain at its entry")
+        let placed = ProgressionChainSelection.selectInChain(postural, eligibleIds: eligible, recentLogs: ytwOnly, level: .intermediate)
+        XCTAssertEqual(placed?.exercise.id, "pull_ytw", "Y-T-W-only history places the user on Y-T-W")
 
-        for phase in [Phase.discipline, .strength] {
-            let analytics = ProgressAnalytics.from(
-                logs: climbed, library: library, level: .advanced, phase: phase, asOf: asOf, calendar: calendar
-            )
-            let named = analytics.progressionMap.ladders.flatMap { $0.rungs.map(\.exerciseId) }
-                + analytics.chainPositions.compactMap { $0.currentExercise?.id }
-                + analytics.deep.strengthJourney.chains.flatMap { $0.milestones.map(\.exerciseId) }
-            XCTAssertFalse(named.contains("pull_ytw"), "\(phase): a Progress surface named Prone Y-T-W Raises")
-            XCTAssertEqual(analytics.personalBests.totalSessions, 2, "the Y-T-W session still counts")
-        }
+        let beginnerPool = Set(ExercisePoolFilter.eligiblePool(
+            from: library, user: user(level: .beginner, phase: .discipline), recentLogs: climbed
+        ).map(\.id))
+        XCTAssertFalse(beginnerPool.contains("pull_ytw"), "a beginner in the Discipline Phase is not offered it")
+        let beginnerServed = ProgressionChainSelection.selectInChain(postural, eligibleIds: beginnerPool, recentLogs: climbed, level: .beginner)
+        XCTAssertEqual(beginnerServed?.exercise.id, "pull_superman", "the closest rung a beginner gets")
+
+        let analytics = ProgressAnalytics.from(
+            logs: climbed, library: library, level: .intermediate, phase: .discipline, asOf: asOf, calendar: calendar
+        )
+        XCTAssertEqual(analytics.personalBests.totalSessions, 2, "the Y-T-W session still counts")
     }
 
     /// No session serves a withdrawn movement, for any user, length or Training Day - not even to a
@@ -317,7 +318,7 @@ final class StapleMovementsTests: XCTestCase {
         XCTAssertTrue(ids(library).isSuperset(of: withdrawn))
         let logs = retiredPrimal.sorted().enumerated().map { index, id in
             workLog(id, pillar: .primal, pattern: .locomotion, reps: 20, daysAgo: 10 - index)
-        } + [workLog("pull_ytw", pattern: .pull, reps: 15, daysAgo: 2)]
+        } + [workLog("hinge_nordic", pattern: .hinge, reps: 15, daysAgo: 2)]
         for level in FitnessLevel.allCases {
             for phase in [Phase.discipline, .strength] {
                 for day in TrainingDay.rotation {

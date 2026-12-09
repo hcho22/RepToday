@@ -2234,3 +2234,16 @@ Before this, `SessionAssembly.fit` took the closest landing and dropped a statio
 Now the cut runs while the session is over, a pad or round-rest step is taken only if the session still fits, and a session still over at its floors gives up the Abs extra Core Sprinkle, then a Practice Movement - never a ladder's rung or the base Core Sprinkle (`SessionAssembly.isOverOnlyByItsLaddersFloor` names the case that may stay over).
 A throwaway probe over the harness grid (1,215 sessions) priced the stricter rule first: dropping whatever it takes would have cost 117 sessions a ladder, every 10-minute Push Day among them, and still left 173 five-minute sessions over; the captain chose to keep the ladders.
 On the shipped catalog the remaining overrun is at most 90 seconds (5 minutes, and some 10-15 minute Push and Legs Days), pinned by `SessionCapGuardTests` and `TrainingDayFitHarnessTests`; Today's headline keeps showing the length picked (the display cap, a separate change).
+
+## Pull Day back-accessory rotation (ADR-0028, 2026-12-09)
+
+A Pull Day now trains the row ladder and **today's back accessory**, taking turns between a posture ladder and a new stability ladder, so consecutive Pull Days differ ([ADR-0028](adr/0028-pull-day-back-accessory-rotation.md)).
+- **Catalog.** `pull_stability` is new: Bird Dog (`pull_bird_dog`, a pull-pattern copy of the core rung, beginner, 10 per side) then Scapula Push-Up (`pull_scapula_push_up`, beginner, difficulty 2, 35 s per 10 reps, with a cue).
+  Prone Y-T-W Raises leaves `version2` as an intermediate staple at the top of the posture ladder, counted per lift at 35 s per 10 reps with a cue that says so, and Reverse Snow Angel becomes an intermediate staple too.
+  The catalog has 85 movements, 72 served.
+- **Engine.** `TrainingDay.pull.ladders` is the row ladder (`pullRowLadder`, the Pull foundation's counting chain) plus `pullAccessoryLadders`; `SessionAssembly` `ladderSelections` takes the row ladder and the more due accessory ladder (at 5 minutes the most due of the three), ordered by `isDue`, so a press can hand the accessory turn to the other ladder.
+  `practiceItem` offers nothing on a Return and never falls back to a rung the Start Seed band withheld.
+  `FocusArea.back` covers every pull movement.
+- **Art.** `tools/import-trainer-art.py` maps `scapula-push-up` and `prone-y-t-w-raise` and copies the core Bird Dog drawing to `pull_bird_dog` too (`ALSO_SHOWN_AS`); the new pairs were aligned with `tools/align-trainer-art.py` from copies of the captain's files.
+- **Timing.** Counted per Y-T-W cycle at 45 s per 10, Prone Y-T-W Raises made an advanced 15-minute Pull Day plan 138 s over its length; counted per lift it costs what Reverse Snow Angel did at the floor, so no Pull Day runs further past its length than before (`PullDayRotationTests`).
+- **Evidence.** A 150-day simulation of new users at every level and length (a throwaway test, not committed) is summarised in the ADR's context and the PR.

@@ -72,8 +72,8 @@ final class ExerciseServiceTests: XCTestCase {
         let service = try MockExerciseService()
         let all = try await service.exercises()
         XCTAssertEqual(
-            all.count, 69,
-            "the offered library is the bundled 83 minus the 13 retired movements (7 primal, 5 ADR-0020 rungs, Side-to-Side Push-Up) and Prone Y-T-W Raises (version 2)"
+            all.count, 72,
+            "the offered library is the bundled 85 minus the 13 retired movements (7 primal, 5 ADR-0020 rungs, Side-to-Side Push-Up)"
         )
         XCTAssertFalse(all.contains(where: MovementAccess.isWithdrawn), "no withdrawn movement is ever served")
     }
@@ -124,7 +124,7 @@ final class ExerciseServiceTests: XCTestCase {
             "core_one_leg_l_sit", "core_l_sit",
         ], "the retired Nordic curls are never served (ADR-0020)")
         let discipline = try await service.exercises(for: Phase.discipline)
-        XCTAssertEqual(discipline.count, 63, "75 discipline movements minus the 12 withdrawn (11 retired, 1 version 2)")
+        XCTAssertEqual(discipline.count, 66, "77 discipline movements minus the 11 retired")
     }
 
     func testExercisesByDifficultyRange() async throws {
@@ -152,14 +152,28 @@ final class ExerciseServiceTests: XCTestCase {
         XCTAssertNil(next)
     }
 
-    /// Reverse Snow Angel is the live top of the postural chain: the rung above it, Prone Y-T-W Raises, is
-    /// withdrawn until version 2, so nothing is offered past it.
+    /// A live rung below a withdrawn tail is its chain's offered top: the file keeps the link, but nothing is
+    /// offered past it. (The shipped catalog has no withdrawn tail since ADR-0028 brought Prone Y-T-W Raises
+    /// back, so a fixture holds the shape the loader still accepts.)
     func testNextInChainReturnsNilBelowAWithdrawnTail() async throws {
-        let service = try MockExerciseService()
-        let angel = try await service.exercise(id: "pull_reverse_snow_angel")
-        XCTAssertEqual(angel?.progressionId, "pull_ytw", "the file keeps the link to the withdrawn tail")
-        let next = try await service.nextInChain(after: "pull_reverse_snow_angel")
+        let service = try MockExerciseService(library: [
+            makeExercise(id: "a", progressionChainId: "c", progressionOrder: 0, progressionId: "top"),
+            makeExercise(id: "top", progressionChainId: "c", progressionOrder: 1, regressionId: "a", progressionId: "held"),
+            makeExercise(id: "held", audience: .version2, progressionChainId: "c", progressionOrder: 2, regressionId: "top"),
+        ])
+        let top = try await service.exercise(id: "top")
+        XCTAssertEqual(top?.progressionId, "held", "the file keeps the link to the withdrawn tail")
+        let next = try await service.nextInChain(after: "top")
         XCTAssertNil(next)
+    }
+
+    /// Reverse Snow Angel leads to Prone Y-T-W Raises again, the postural chain's served top (ADR-0028).
+    func testNextInChainAfterReverseSnowAngelIsProneYTWRaises() async throws {
+        let service = try MockExerciseService()
+        let next = try await service.nextInChain(after: "pull_reverse_snow_angel")
+        XCTAssertEqual(next?.id, "pull_ytw")
+        let top = try await service.nextInChain(after: "pull_ytw")
+        XCTAssertNil(top)
     }
 
     func testNextInChainReturnsNilForUnknownId() async throws {

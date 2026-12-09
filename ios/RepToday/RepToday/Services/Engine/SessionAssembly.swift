@@ -6,11 +6,14 @@ import Foundation
 ///
 /// - **Slots** (decisions 7-11, resized by ADR-0018 and ADR-0027). Up to two warm-up stretches, then one
 ///   circuit block: the main slots for the length (5 min 1, 10-15 min 2, 20-30 min 3) plus the Core
-///   Sprinkle (none at 5-10 min, one at 15-30), then up to two cooldown stretches. A Push or Pull Day has
-///   two ladders, so its third main slot is a Practice Movement of a ladder's next harder rung. A Legs Day
-///   trains the squat ladder, the lunge ladder and **today's hinge** - the bridge ladder one Legs Day, the
-///   hip-hinge ladder the next, whichever was worked longer ago (ADR-0027); a shorter Legs Day takes the
-///   stalest squat-side ladder plus today's hinge, or one of them at 5 minutes. Each ladder contributes
+///   Sprinkle (none at 5-10 min, one at 15-30), then up to two cooldown stretches. A Push Day has two
+///   ladders, so its third main slot is a Practice Movement of a ladder's next harder rung. A Pull Day
+///   trains the row ladder and **today's back accessory** - the posture ladder one Pull Day, the stability
+///   ladder the next, whichever is more due (ADR-0028) - with a Practice Movement in the third slot, or at
+///   5 minutes whichever of the three is most due. A Legs Day trains the squat ladder, the lunge ladder and
+///   **today's hinge** - the bridge ladder one Legs Day, the hip-hinge ladder the next, whichever was worked
+///   longer ago (ADR-0027); a shorter Legs Day takes the stalest squat-side ladder plus today's hinge, or
+///   one of them at 5 minutes. Each ladder contributes
 ///   its current rung, unchanged until earned. A session never mixes groups: only the Core Sprinkle
 ///   crosses days, and every bookend stretch complements the day's group while the catalog has enough
 ///   that do.
@@ -1129,8 +1132,8 @@ private struct Builder {
 
     // MARK: Main stations
 
-    /// The main and Practice stations (decisions 8-11, ADR-0018, ADR-0027): each due ladder's current
-    /// rung, in slot order, then - on a Push or Pull Day, for the slots its two ladders cannot fill - a
+    /// The main and Practice stations (decisions 8-11, ADR-0018, ADR-0027, ADR-0028): each due ladder's
+    /// current rung, in slot order, then - on a Push or Pull Day, for the slots its ladders do not fill - a
     /// Practice Movement for the first ladder, then the second. A Legs Day takes no Practice Movement: its
     /// slots are its ladders' current rungs (`ladderSelections`), and a slot no eligible ladder fills stays
     /// empty for the fit to fill with reps and rest. A ladder with no eligible rung (movement access, an
@@ -1178,7 +1181,12 @@ private struct Builder {
     /// The current rungs of the ladders the day trains at this length, in slot order, before Focus Areas
     /// reorder them.
     ///
-    /// A Push or Pull Day takes both its ladders, least recently worked first. A Legs Day trains **today's
+    /// A Push Day takes both its ladders, least recently worked first. A Pull Day takes the row ladder and
+    /// **today's back accessory**, the more due of the posture and stability ladders (ADR-0028), the more due
+    /// of the two first - which is today's accessory whenever the row ladder trained last Pull Day - so the
+    /// accessory ladders take turns; at 5 minutes whichever of the three is most due takes the one slot. A
+    /// Different workout press may hand the accessory turn to the other ladder (a press puts the ladder it
+    /// showed behind), never drop the row ladder. A Legs Day trains **today's
     /// hinge** (`todaysHinge`) and the squat-side ladders (ADR-0027): at 20-30 minutes the stalest
     /// squat-side ladder and today's hinge lead - the side worked longer ago first - and the other
     /// squat-side ladder follows; at 10-15 minutes the stalest squat-side ladder and today's hinge, nothing
@@ -1211,6 +1219,13 @@ private struct Builder {
         let selected = Dictionary(uniqueKeysWithValues: canonical.compactMap { ladder in
             selection(ladder).map { (ladder, $0) }
         })
+        if day == .pull {
+            let accessories = TrainingDay.pullAccessoryLadders.filter { selected[$0] != nil }.sorted(by: isDue)
+            let row = selected[TrainingDay.pullRowLadder] == nil ? [] : [TrainingDay.pullRowLadder]
+            let leads = (row + accessories.prefix(1)).sorted(by: isDue)
+            let ladders = slots <= 1 ? (leads + accessories.dropFirst()).sorted(by: isDue) : leads
+            return ladders.compactMap { selected[$0] }
+        }
         guard day == .legs else {
             return canonical.filter { selected[$0] != nil }.sorted(by: isDue).compactMap { selected[$0] }
         }
@@ -1295,13 +1310,16 @@ private struct Builder {
 
     /// The Practice Movement for `main` (decisions 9-10, ADR-0015): the next harder rung at Practice
     /// reps. It bypasses the staple gate but never an injury, a Strength-Phase lock, a withdrawn rung or
-    /// the cold-start difficulty cap, and is not offered on a Return. With no such rung, the rung below at volume reps; with neither,
-    /// no station. A Fixed Target rung previews at its level's target (`RepGrammar.practiceValue(for:
+    /// the cold-start difficulty cap. With no such rung, the rung below at volume reps - never one the Start
+    /// Seed band held out of reach, so a cold-start week (and the sessions after it) never trains below the
+    /// band through its Practice slot; with neither, no station. A Return offers no Practice Movement at all.
+    /// A Fixed Target rung previews at its level's target (`RepGrammar.practiceValue(for:
     /// level:)`, ADR-0022), which a short session may cut toward the short-session floor like any station;
     /// the fit leaves every other Practice value where it is, as it always has.
     private mutating func practiceItem(for main: ChainSelection) -> PlannedItem? {
+        guard !isReturn else { return nil }
         let chain = library.filter { $0.progressionChainId == main.chainId }
-        if !isReturn, let harder = chain.first(where: { $0.progressionOrder == main.order + 1 }),
+        if let harder = chain.first(where: { $0.progressionOrder == main.order + 1 }),
            isPracticeEligible(harder), !usedIds.contains(harder.id) {
             usedIds.insert(harder.id)
             let value = RepGrammar.practiceValue(for: harder, level: level)
@@ -1320,6 +1338,7 @@ private struct Builder {
         }
         guard let lower = chain.first(where: { $0.progressionOrder == main.order - 1 }),
               isPracticeEligible(lower),
+              !withheldByStartSeed.contains(lower.id),
               let item = mainItem(for: lower, role: .practice) else { return nil }
         return PlannedItem(
             exercise: item.exercise,

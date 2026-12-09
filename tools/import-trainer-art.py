@@ -14,6 +14,8 @@ What it does, every run, from scratch:
   `Trainer/<male|female>/<exercise_id>-<start|end>`. The 600x600 canvas is never trimmed or scaled.
 - Maps a file to an exercise id through the explicit `SLUG_TO_ID` table below, keyed by family
   folder *and* slug, so the two "Cossack Squat" entries (leg vs mobility) cannot collide.
+- Copies the same drawing to every id in `ALSO_SHOWN_AS` too: one movement the catalog lists under two
+  patterns (the pull Bird Dog, ADR-0028) shows the same Trainer art under both ids.
 - Skips, and names, every file it does not bundle: art that maps to no catalog movement (the
   Prone Y/T/W variants today), art for a `version2` movement (withheld until version 2), art for a
   movement in `NEVER_BUNDLED`, and any file whose name it cannot read.
@@ -57,7 +59,8 @@ SLUG_TO_ID = {
     ('push', 'burpee-with-push-up'): 'push_burpee',
     ('back', 'superman-hold'): 'pull_superman',
     ('back', 'reverse-snow-angel'): 'pull_reverse_snow_angel',
-    ('back', 'prone-y-t-w-raises'): 'pull_ytw',
+    ('back', 'prone-y-t-w-raise'): 'pull_ytw',
+    ('back', 'scapula-push-up'): 'pull_scapula_push_up',
     ('back', 'wall-scapular-pull'): 'pull_wall_scapular_pull',
     ('back', 'supine-floor-row'): 'pull_floor_row',
     ('back', 'single-arm-supine-floor-row'): 'pull_floor_row_single_arm',
@@ -124,6 +127,10 @@ SLUG_TO_ID = {
     ('mobility', 'arm-circles'): 'mobility_arm_circles',
 }
 
+# A movement the catalog lists under a second id and pattern, which shows the same drawing (ADR-0028): Bird
+# Dog is a core rung and, as `pull_bird_dog`, the entry of the Pull Day stability ladder.
+ALSO_SHOWN_AS = {'core_bird_dog': ('pull_bird_dog',)}
+
 # Withdrawn before their art ever shipped (version 2 under ADR-0007, then retired with the primal
 # pillar under ADR-0014): the files stay in the art folder, but no build has bundled them.
 NEVER_BUNDLED = {'primal_gorilla_walk', 'primal_lizard_crawl', 'primal_underswitch'}
@@ -157,7 +164,8 @@ def main(argv):
     args = parser.parse_args(argv)
 
     catalog = load_catalog(args.catalog)
-    unknown_ids = sorted({i for i in SLUG_TO_ID.values() if i not in catalog})
+    mapped = set(SLUG_TO_ID.values()) | {alias for aliases in ALSO_SHOWN_AS.values() for alias in aliases}
+    unknown_ids = sorted({i for i in mapped if i not in catalog})
     if unknown_ids:
         print(f'error: SLUG_TO_ID names ids missing from the catalog: {", ".join(unknown_ids)}', file=sys.stderr)
         return 1
@@ -199,16 +207,17 @@ def main(argv):
                 if catalog[exercise_id].get('audience') == 'version2':
                     skipped.append((label, f'{exercise_id} is a version2 movement (not served)'))
                     continue
-                name = f'{exercise_id}-{match["pose"]}'
-                image_set = trainer_root / trainer / f'{name}.imageset'
-                if image_set.exists():
-                    skipped.append((label, f'duplicate art for {trainer}/{name}'))
-                    continue
-                image_set.mkdir()
-                shutil.copyfile(png, image_set / f'{name}.png')
-                write_json(image_set / 'Contents.json', image_set_contents(f'{name}.png'))
-                imported += 1
-                total_bytes += png.stat().st_size
+                for shown_as in (exercise_id,) + ALSO_SHOWN_AS.get(exercise_id, ()):
+                    name = f'{shown_as}-{match["pose"]}'
+                    image_set = trainer_root / trainer / f'{name}.imageset'
+                    if image_set.exists():
+                        skipped.append((label, f'duplicate art for {trainer}/{name}'))
+                        continue
+                    image_set.mkdir()
+                    shutil.copyfile(png, image_set / f'{name}.png')
+                    write_json(image_set / 'Contents.json', image_set_contents(f'{name}.png'))
+                    imported += 1
+                    total_bytes += png.stat().st_size
 
     print(f'imported {imported} image sets ({total_bytes} bytes of PNG)')
     for label, reason in skipped:

@@ -66,7 +66,7 @@ class TrainerArtGapReportTests(unittest.TestCase):
 
     def test_withdrawn_movements_are_never_reported(self):
         withheld = [entry['id'] for entry in json.loads(CATALOG.read_text()) if entry.get('audience') in ('version2', 'retired')]
-        self.assertIn('pull_ytw', withheld)
+        self.assertIn('push_wall', withheld)
         self.assertIn('primal_bear_crawl', withheld)
         for line in run(CATALOG, self.assets).stdout.splitlines():
             for exercise_id in withheld:

@@ -71,6 +71,7 @@ Each press ranks the moves the earlier presses of the same sequence already show
 When nothing new is left the default session comes back and the presses start over, so the same history and the same number of presses always give the same workout.
 A length change starts over, a paused session waiting to be resumed is untouched, and nothing is logged until the session is started, so a press never counts toward variety, progression or the Consistency Score.
 Starting a session, fresh or resumed, ends the sequence, so the next Ready Screen shows the default session for the history that session leaves.
+On a Pull Day a press may hand the back-accessory turn to the other accessory ladder.
 It is unrelated to the in-session **Swap**, which replaces one move while a session runs.
 The owning code is `Models/SessionVariation.swift`, `SessionAssembly.assemble(variation:)` and `ReadyViewModel.showDifferentWorkout()`.
 
@@ -79,11 +80,11 @@ The owning code is `Models/SessionVariation.swift`, `SessionAssembly.assemble(va
 A movement most people already know by name - a push-up, a squat, a plank, a glute bridge - and the only kind a beginner or intermediate user is offered while they are in the **Discipline Phase**.
 Every catalog movement says who it is a staple for: beginners and up, intermediates and up, or advanced users only.
 An advanced user keeps the full variety; earning the **Strength Phase** lifts the restriction for everyone, so every movement opens at once.
-A few movements are withdrawn until version 2, and a few are retired for good (the primal crawls, and Wall, Incline and Knee Push-Up and both Nordic curls, [ADR-0020](docs/adr/0020-push-ladder-from-standard-burpee-no-nordic.md)); neither is offered to anybody.
+A movement may be withdrawn until version 2 (none is today: Prone Y-T-W Raises came back once its Trainer art existed, [ADR-0028](docs/adr/0028-pull-day-back-accessory-rotation.md)), and a few are retired for good (the primal crawls, and Wall, Incline and Knee Push-Up and both Nordic curls, [ADR-0020](docs/adr/0020-push-ladder-from-standard-burpee-no-nordic.md)); neither is offered to anybody.
 The gate is the self-reported fitness level picked at onboarding, there is no setting to change it, and it is decided in one place for every session, swap, progression map and Coach surface.
 A user partway up a progression on a movement they no longer get is served the closest movement they do get on the same progression; their logged history is never rewritten.
 It supersedes the **Effective Difficulty Cap** (US-SP01), which gated the pool by a difficulty band from the same fitness level; that term is retired.
-Pull is the one exception to "familiar only": it keeps its current equipment-free movements.
+Pull is the one exception to "familiar only": it keeps its equipment-free movements, and since [ADR-0028](docs/adr/0028-pull-day-back-accessory-rotation.md) Bird Dog and Scapula Push-Up are Pull staples for beginners and Reverse Snow Angel and Prone Y-T-W Raises for intermediates.
 The decision is recorded as [ADR-0007](docs/adr/0007-staple-movements-for-beginner-and-intermediate.md).
 
 **The one exception ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md)):** a **Practice Movement** may sit above the user's staple level; injury exclusions, Strength-Phase locks and withdrawals still apply.
@@ -102,8 +103,8 @@ Each foundation's counting ladder:
 
 - **Push** - either push chain: the horizontal chain from Standard Push-Up, or the vertical chain from Floor Tricep Dips.
   Wall, Incline and Knee Push-Up left the ladder ([ADR-0020](docs/adr/0020-push-ladder-from-standard-burpee-no-nordic.md)) and appear only on the Standard Push-Up's card, as easier ways to do it until a full push-up comes.
-- **Pull** - the **horizontal chain only** (Wall Scapular Pull, Supine Floor Row, Single-Arm Supine Floor Row).
-  The postural chain (Superman Hold, Reverse Snow Angel) stays in sessions as accessory and prehab work but never counts toward clearing Pull.
+- **Pull** - the **horizontal chain only** (Wall Scapular Pull, Supine Floor Row, Single-Arm Supine Floor Row), the row ladder every Pull Day trains.
+  The posture ladder (Superman Hold, Reverse Snow Angel, Prone Y-T-W Raises) and the stability ladder (Bird Dog, Scapula Push-Up) take turns in sessions as accessory work but never count toward clearing Pull ([ADR-0028](docs/adr/0028-pull-day-back-accessory-rotation.md)).
 - **Legs** - Squat side: either squat-family chain (squat or lunge).
   Hinge side: either hinge-family chain (bridge or hip).
 - **Core** - any core chain.
@@ -160,7 +161,10 @@ A session dedicated to one group: a **Push Day** (push), a **Pull Day** (pull), 
 A Training Day never mixes groups; its only extras are the **Core Sprinkle** and the warm-up and cooldown bookends.
 Sessions are 5, 10, 15, 20 or 30 minutes; nothing builds a longer one ([ADR-0027](docs/adr/0027-thirty-minute-session-cap.md)).
 A session never runs past the length picked, except by the floor of the day's ladders: to fit, it cuts reps to the short-session floor and then gives up the Abs extra Core Sprinkle and a Practice Movement, never a ladder's rung or the base Core Sprinkle, so a session whose ladders alone run past the length at their floors stays over by that much (at most 90 seconds).
-Its main slots by length are 1 (5 min), 2 (10-15) and 3 (20-30); a Push or Pull Day has two ladders, so its third slot is a **Practice Movement**.
+Its main slots by length are 1 (5 min), 2 (10-15) and 3 (20-30); a Push Day has two ladders, so its third slot is a **Practice Movement**.
+**The back-accessory rotation** ([ADR-0028](docs/adr/0028-pull-day-back-accessory-rotation.md)): a Pull Day has three ladders - the row ladder, the posture ladder and the stability ladder - and from 10 minutes trains the row ladder and **today's back accessory**, the posture ladder one Pull Day and the stability ladder the next, whichever is more due; its third slot at 20-30 minutes is a Practice Movement, usually from today's accessory, and at 5 minutes the one slot cycles row, posture, stability.
+A Different workout press may hand the accessory turn to the other ladder; it never drops the row ladder.
+Bird Dog on a Pull Day is its own pull entry, sharing the core Bird Dog's art and never in the same session as it.
 A Legs Day has four ladders - squat, lunge, bridge and hip hinge - and trains at most three, with no Practice Movement.
 **The hinge rotation**: a 20-30 minute Legs Day trains the squat ladder, the lunge ladder and **today's hinge**, the bridge ladder one Legs Day and the hip-hinge ladder the next, per Legs Day completed - today's hinge is the hinge ladder worked longer ago (never worked first, the bridge ladder on a tie).
 A 10-15 minute Legs Day trains the stalest squat-side ladder and today's hinge; a 5-minute one, whichever of those three is most due (a **Focus Area** gives the slot to its side).
@@ -193,7 +197,8 @@ The core movement added to a Training Day: one at 15-30 minutes (none at 5-10), 
 
 The next harder rung of a ladder, prescribed at low reps beside the current rung on longer sessions.
 It runs at 4 x 10 (per side 4 x 5, holds 15 seconds) - a **Fixed Target** movement at its level's target instead ([ADR-0022](docs/adr/0022-fixed-targets-for-forearm-plank-and-dead-bug.md)) - previews progression but never advances it (`LoggedExercise.countsForProgression`), and may sit above the user's staple level ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md)).
-With no harder rung the slot takes the rung below at volume reps; with neither, the session has one fewer movement.
+With no harder rung the slot takes the rung below at volume reps - never one the cold-start Start Seed band held out of reach; with neither, the session has one fewer movement.
+A Return offers no Practice Movement ([ADR-0028](docs/adr/0028-pull-day-back-accessory-rotation.md)).
 
 ## Variation (retired)
 
@@ -254,7 +259,7 @@ A body part the user wants to improve: Chest, Shoulders, Arms, Back, Abs, Legs, 
 It replaced the never-read goal list (`primaryGoal`, whose key profiles still carry so older builds can read them).
 It changes emphasis within Training Days, never the Rotation: a movement it covers is ordered first among its kind of station, padded first (and cut last) by the fit, and given the Practice slot first; Abs adds one more Core Sprinkle.
 On a Legs Day, Glutes and Legs only order and pad the ladders the day trains anyway and never choose them ([ADR-0027](docs/adr/0027-thirty-minute-session-cap.md)): Glutes puts today's hinge first and never adds the other hinge ladder, Legs puts the squat-side ladders first and never drops the hinge, and at 5 minutes the focused side takes the one slot.
-Chest covers the horizontal push ladder, Shoulders the vertical push ladder, Arms the diamond push-up, dips and rows, Back both pull ladders, Abs core, Legs the squat and lunge ladders, Glutes the bridge and hip-hinge ladders.
+Chest covers the horizontal push ladder, Shoulders the vertical push ladder, Arms the diamond push-up, dips and rows, Back every Pull Day movement, Abs core, Legs the squat and lunge ladders, Glutes the bridge and hip-hinge ladders.
 The owning code is `Models/FocusArea.swift` and `Services/Engine/SessionAssembly.swift`.
 
 ## Welcome Page
