@@ -2,7 +2,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import schema from "./schema";
 import { api } from "./_generated/api";
-import { COACH_TOOL_NAMES } from "./coachTools";
+import { asksForLongerSession, COACH_TOOL_NAMES, COACH_TOOLS, LENGTH_CHOICES, proposalReply } from "./coachTools";
 import { CRISIS_SUPPORT_REPLY, DIET_DECLINE_REPLY, EATING_SUPPORT_REPLY } from "./coachSafety";
 import { DEFAULT_COACH_MODEL } from "./coachModel";
 import type { SyncChange } from "./sync";
@@ -326,6 +326,70 @@ describe("tools become proposals; safety-owned moves are unreachable", () => {
       "schedule_reminder",
       "propose_custom_workout",
     ]);
+  });
+
+  test("today's length is 5 to 30 minutes: 45, 60 and any other number become no proposal (US-SC07)", async () => {
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE);
+    expect(LENGTH_CHOICES).toEqual([5, 10, 15, 20, 30]);
+    const lengthTool = COACH_TOOLS.find((tool) => tool.name === "change_today_length");
+    expect(lengthTool?.parameters.properties).toEqual({ minutes: { type: "integer", enum: LENGTH_CHOICES } });
+    for (const minutes of [45, 60, 7]) {
+      nextResponse = () => modelReply("Here you go.", [{ name: "change_today_length", arguments: { minutes } }]);
+      const result = await send(t, ALICE, `make today ${minutes} minutes`);
+      expect(result.coach.proposals).toEqual([]);
+    }
+    nextResponse = () => modelReply("Here you go.", [{ name: "change_today_length", arguments: { minutes: 30 } }]);
+    const kept = await send(t, ALICE, "make today 30 minutes");
+    expect(kept.coach.proposals).toEqual([expect.objectContaining({ kind: "todayLength", minutes: 30, status: "proposed" })]);
+  });
+
+  test("asked for more than 30 minutes, the server's line for a silent length or workout card says sessions top out at 30 (US-SC07)", async () => {
+    for (const message of ["I've got a full hour today, make it 60 minutes.", "Can we do 45 minutes today?", "an hour please", "Write me a 60-minute workout", "90 min"]) {
+      expect(asksForLongerSession(message)).toBe(true);
+    }
+    for (const message of ["I only have 10 minutes today.", "Half an hour is plenty", "make it 30 minutes", "I ran for 25 min", "shorter please"]) {
+      expect(asksForLongerSession(message)).toBe(false);
+    }
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE);
+    nextResponse = () => modelReply("", [{ name: "change_today_length", arguments: { minutes: 30 } }]);
+    expect((await send(t, ALICE, "I've got a full hour today, make it 60 minutes.")).coach.text).toBe(
+      "Rep Today sessions top out at 30 minutes. Confirm below to make today's session 30 minutes.",
+    );
+    expect((await send(t, ALICE, "make it 30 minutes")).coach.text).toBe("Confirm below to make today's session 30 minutes.");
+    nextResponse = () => modelReply("", [{ name: "change_today_length", arguments: { minutes: 15 } }]);
+    expect((await send(t, ALICE, "I ran for an hour yesterday, just 15 minutes today")).coach.text).toBe(
+      "Confirm below to make today's session 15 minutes.",
+    );
+    nextResponse = () => modelReply("", [{ name: "change_today_length", arguments: { minutes: 20 } }]);
+    expect((await send(t, ALICE, "I have 2 hours free but want 20 minutes")).coach.text).toBe(
+      "Confirm below to make today's session 20 minutes.",
+    );
+    nextResponse = () => modelReply("", [{ name: "change_today_length", arguments: { minutes: 30 } }]);
+    const capped = await send(t, ALICE, "make it 60 minutes");
+    expect(capped.coach.text).toBe("Rep Today sessions top out at 30 minutes. Confirm below to make today's session 30 minutes.");
+    expect(capped.coach.proposals).toEqual([expect.objectContaining({ kind: "todayLength", minutes: 30, status: "proposed" })]);
+    const workout = { id: "w", kind: "customWorkout" as const, status: "proposed" as const, workout: { title: "T", note: "", steps: [] } };
+    expect(proposalReply([workout], "Write me a 60 minute workout for today.")).toMatch(/^Rep Today sessions top out at 30 minutes\. Here's a workout/);
+    expect(proposalReply([workout], "Write me a 15 minute workout.")).toMatch(/^Here's a workout/);
+    // A model that wrote its own words keeps them.
+    nextResponse = () => modelReply("Sessions top out at 30, so here's 30.", [{ name: "change_today_length", arguments: { minutes: 30 } }]);
+    expect((await send(t, ALICE, "an hour please")).coach.text).toBe("Sessions top out at 30, so here's 30.");
+  });
+
+  test("the stub answers a request for an hour, 60 or 45 minutes plainly and offers 30 (US-SC07)", async () => {
+    process.env.COACH_MODEL_STUB = "1";
+    const t = convexTest(schema, modules);
+    await seedUser(t, ALICE);
+    for (const message of ["I have an hour today", "Make it 60 minutes", "Can I do 45 minutes?"]) {
+      const result = await send(t, ALICE, message);
+      expect(result.coach.text).toContain("top out at 30 minutes");
+      expect(result.coach.proposals).toEqual([expect.objectContaining({ kind: "todayLength", minutes: 30 })]);
+    }
+    const short = await send(t, ALICE, "I only have 10 minutes");
+    expect(short.coach.proposals).toEqual([expect.objectContaining({ kind: "todayLength", minutes: 10 })]);
+    expect(modelCalls).toHaveLength(0);
   });
 
   test("a Custom Workout is clamped, resolves served catalog ids, and keeps others as text-only steps", async () => {

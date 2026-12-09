@@ -173,7 +173,7 @@ export const send = action({
           () => crypto.randomUUID().toLowerCase(),
           profileFitnessLevel(turn.profile),
         );
-        reply = outcome.text.length > 0 ? houseStyle(outcome.text) : proposals.length > 0 ? proposalReply(proposals) : "";
+        reply = outcome.text.length > 0 ? houseStyle(outcome.text) : proposals.length > 0 ? proposalReply(proposals, message) : "";
         if (reply.length === 0) {
           throw accountError("coach_unavailable", "The Coach couldn't answer just now.");
         }

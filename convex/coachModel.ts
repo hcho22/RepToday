@@ -148,8 +148,16 @@ export function stubCoachModel(request: ModelRequest): ModelOutcome {
   if (/\brest\b/.test(last)) {
     return { kind: "reply", text: "Resting today is a fine call. Confirm below and today becomes a rest day.", toolCalls: [call("set_rest_choice", { choice: "rest_today" })] };
   }
-  if (/\b(shorter|less time|only have|minutes)\b/.test(last)) {
-    const minutes = Number(/\b(5|10|15|20|30|45|60)\b/.exec(last)?.[1] ?? 10);
+  if (/\b(shorter|less time|only have|minutes|hours?)\b/.test(last)) {
+    // Rep Today sessions top out at 30 minutes: asked for longer, the plain answer and a 30 offer.
+    if (/\b(45|60|90|hours?)\b/.test(last)) {
+      return {
+        kind: "reply",
+        text: "Rep Today sessions top out at 30 minutes, and 30 minutes is a full session. Confirm below to make today 30 minutes.",
+        toolCalls: [call("change_today_length", { minutes: 30 })],
+      };
+    }
+    const minutes = Number(/\b(5|10|15|20|30)\b/.exec(last)?.[1] ?? 10);
     return { kind: "reply", text: `A ${minutes}-minute session still counts. Confirm below to change today's length.`, toolCalls: [call("change_today_length", { minutes })] };
   }
   if (/\bswap\b/.test(last) && firstMovement !== undefined) {
