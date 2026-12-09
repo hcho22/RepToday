@@ -2209,3 +2209,22 @@ Every place a length enters snaps or clamps through it, silently:
 The 45 and 60 minute engine paths (the 4th and 5th main slots, the Variation slot, the long-session rest and pause caps, the 45-60 Core Sprinkle tier) stay in the code, unreachable, until M2 deletes them; tests that pinned their behavior through the engine entry were moved to the 30-minute equivalent or removed, and those that call the slot and cap functions directly still pin them.
 A session saved at 45 or 60 before the cap resumes and plays as built, because the player reads each block's own pause and each station's own rest; `SessionAssembly.maxRestSeconds` stays 120 for that reason (and for Custom Workout rests).
 On `main` a 45-minute beginner Push Day fills with reps and stores 0:20 round rests, so the two-minute beginner rest is pinned by a second committed snapshot, a 60-minute beginner Pull Day.
+
+## The 30-minute session cap: engine, Variation retirement and the hinge rotation (M2, US-SC04...US-SC06, 2026-12-08)
+
+The engine now holds only what a 5-30 minute session uses ([ADR-0027](adr/0027-thirty-minute-session-cap.md)).
+- `SessionShapeTemplate.blendExtended` is deleted; `supportedRange` is `SessionLength.range` (5...30) and `blendFull` covers 21-30.
+- `SessionAssembly.mainSlotCount` is 1/2/3 and `coreSprinkleCount` 0/1 (plus one with Abs), with no 45/60 branch.
+- `maxTransitionSeconds`, `shortSessionMaxMinutes`, `roundRestCap(for:requestedMinutes:)` and `SessionPlan.transitionCap`/`roundRestCap`/`transitionSeconds` are deleted: the fit grows only the round rest, up to `maxRoundRestSeconds` (60, renamed from `shortSessionMaxRoundRestSeconds`), and every circuit block stores the fixed 15-second pause.
+- `WorkoutBlock.transitionSeconds`, `.primal` circuits and `maxRestSeconds = 120` stay so a session saved at 45 or 60 still resumes as built (`SavedLongSessionResumeTests` is unchanged and passes).
+
+The never-shipped **Variation** is retired: `StationRole.variation`, `Exercise.variationOf`, the slot (`variationStations`, `variationItem`, the `variationSlots` arithmetic), the `hasTrainerArt` parameter chain and `hasBundledTrainerArt`, the loader's two Variation rules and `ExerciseLibraryError` cases, and the swap's Variation exclusion are deleted, with `VariationSlotTests`.
+Synthesized decoding ignores an unknown key, so an exercise persisted with `variationOf` still decodes (pinned in `ModelsTests`).
+`git grep -n -i 'variationOf\|StationRole.variation\|\.variation\b' ios/` now returns only `ReadyViewModel.variation` (the Different workout press, `SessionVariation`) and the two decode pins (`artifacts/reports/US-SC05/validation.md`).
+
+**The Legs Day hinge rotation** (`SessionAssembly` `ladderSelections`/`todaysHinge`, `TrainingDay.squatSideLadders`/`hingeLadders`).
+Today's hinge is the hinge ladder with an eligible rung that was worked longer ago (never worked first, the bridge ladder on a tie), read off the logs before Focus Areas or a press.
+A 20-30 minute Legs Day trains the stalest squat-side ladder and today's hinge (the side worked longer ago first), then the other squat-side ladder; a 10-15 minute one only the first two; a 5-minute one whichever of the three is most due, so a Focus Area can still give its side the slot.
+Focus Areas and a press then only order those ladders, so Glutes never brings in the second hinge and Legs never drops the hinge, and a Legs Day takes no Practice Movement: a slot no eligible ladder fills (a lower-back flag removes both hinges) stays empty for the fit.
+Before this, the staleness order gave squat, lunge and an alternating hinge only through a tie-break on a uniform history: after a 5-minute squat-only Legs Day the next 20-minute one was lunge and both hinges, and Glutes or Legs at 10-15 minutes could never train both sides of the Legs Foundation.
+`LegsHingeRotationTests` folds Legs Days through `assemble` to pin it; `SessionCapGuardTests` is the standing literal guard on the capped shape.
