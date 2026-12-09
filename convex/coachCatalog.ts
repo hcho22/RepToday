@@ -34,6 +34,8 @@ export type CatalogMovement = {
   strengthPhase: boolean;
   /** Set for a movement served at a Fixed Target. */
   fixedTarget?: FixedTarget;
+  /** The served movements it never shares a workout with (the app's `excludes`, declared on both). */
+  excludes?: string[];
 };
 
 type RawExercise = {
@@ -46,11 +48,15 @@ type RawExercise = {
   isPerSide?: boolean;
   phase: string;
   fixedTarget?: FixedTarget;
+  excludes?: string[];
 };
 
-export const SERVED_CATALOG: readonly CatalogMovement[] = (exercises as RawExercise[])
-  .filter((exercise) => exercise.audience !== "version2" && exercise.audience !== "retired")
-  .map((exercise) => ({
+const SERVED_RAW = (exercises as RawExercise[]).filter(
+  (exercise) => exercise.audience !== "version2" && exercise.audience !== "retired",
+);
+const SERVED_IDS = new Set(SERVED_RAW.map((exercise) => exercise.id));
+
+export const SERVED_CATALOG: readonly CatalogMovement[] = SERVED_RAW.map((exercise) => ({
     id: exercise.id,
     name: exercise.displayName,
     pattern: exercise.movementPattern,
@@ -59,7 +65,14 @@ export const SERVED_CATALOG: readonly CatalogMovement[] = (exercises as RawExerc
     isPerSide: exercise.isPerSide === true,
     strengthPhase: exercise.phase === "strength",
     ...(exercise.fixedTarget === undefined ? {} : { fixedTarget: exercise.fixedTarget }),
+    ...servedExclusions(exercise),
   }));
+
+/** `{ excludes }` naming the served movements `exercise` never shares a workout with, or nothing. */
+function servedExclusions(exercise: RawExercise): { excludes?: string[] } {
+  const excludes = (exercise.excludes ?? []).filter((id) => SERVED_IDS.has(id));
+  return excludes.length === 0 ? {} : { excludes };
+}
 
 const BY_ID = new Map(SERVED_CATALOG.map((movement) => [movement.id, movement]));
 const ALL_BY_ID = new Map((exercises as RawExercise[]).map((exercise) => [exercise.id, exercise]));
@@ -67,6 +80,18 @@ const ALL_BY_ID = new Map((exercises as RawExercise[]).map((exercise) => [exerci
 /** A served catalog movement by id, or `undefined`. */
 export function servedMovement(id: string): CatalogMovement | undefined {
   return BY_ID.get(id);
+}
+
+const BY_NAME = new Map(SERVED_CATALOG.map((movement) => [movement.name.toLowerCase(), movement]));
+
+/** The served catalog movement whose name is `name` (ignoring case), or `undefined`. */
+export function servedMovementNamed(name: string): CatalogMovement | undefined {
+  return BY_NAME.get(name.trim().toLowerCase());
+}
+
+/** Whether catalog movements `a` and `b` may never share a workout (either names the other). */
+export function excludesEachOther(a: CatalogMovement, b: CatalogMovement): boolean {
+  return a.excludes?.includes(b.id) === true || b.excludes?.includes(a.id) === true;
 }
 
 /** Any catalog movement's display name, served or not (for reading history). */

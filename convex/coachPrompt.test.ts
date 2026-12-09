@@ -135,6 +135,15 @@ describe("contextMessage", () => {
     expect(SERVED_CATALOG.length).toBe(69);
   });
 
+  test("the catalog tells the model the two floor rows never share a workout, and no other movement says so", () => {
+    const catalog = catalogMessage();
+    expect(catalog).toContain("- pull_floor_row: Supine Floor Row (pull, difficulty 3, never in the same workout as Single-Arm Supine Floor Row)");
+    expect(catalog).toContain(
+      "- pull_floor_row_single_arm: Single-Arm Supine Floor Row (pull, per side, difficulty 4, never in the same workout as Supine Floor Row)",
+    );
+    expect(catalog.split("\n").filter((line) => line.includes("never in the same workout"))).toHaveLength(2);
+  });
+
   test("the catalog gives Forearm Plank and Dead Bug their target at each level, and no other movement one (US-FT08)", () => {
     const catalog = catalogMessage();
     expect(catalog).toContain(

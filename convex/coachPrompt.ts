@@ -1,4 +1,4 @@
-import { fitnessLevel, fixedTargetText, movementName, movementPattern, SERVED_CATALOG, type FitnessLevel, type FixedTarget } from "./coachCatalog";
+import { fitnessLevel, fixedTargetText, movementName, movementPattern, SERVED_CATALOG, servedMovement, type FitnessLevel, type FixedTarget } from "./coachCatalog";
 import type { AgeGroup } from "./coachSafety";
 import { LENGTH_CHOICES } from "./coachTools";
 
@@ -126,9 +126,15 @@ export function houseStyle(reply: string): string {
 export function catalogMessage(): string {
   const lines = SERVED_CATALOG.map(
     (movement) =>
-      `- ${movement.id}: ${movement.name} (${movement.pattern}${movement.isHold ? ", hold" : ""}${movement.isPerSide ? ", per side" : ""}, difficulty ${movement.difficulty}${movement.strengthPhase ? ", Strength Phase" : ""}${targetsByLevel(movement.fixedTarget)})`,
+      `- ${movement.id}: ${movement.name} (${movement.pattern}${movement.isHold ? ", hold" : ""}${movement.isPerSide ? ", per side" : ""}, difficulty ${movement.difficulty}${movement.strengthPhase ? ", Strength Phase" : ""}${targetsByLevel(movement.fixedTarget)}${neverWith(movement.excludes)})`,
   );
   return ["Catalog movements for Custom Workouts (catalog_id: name):", ...lines].join("\n");
+}
+
+/** ", never in the same workout as Single-Arm Supine Floor Row" for a movement with exclusions, else nothing. */
+function neverWith(excludes: string[] | undefined): string {
+  const names = (excludes ?? []).flatMap((id) => servedMovement(id)?.name ?? []);
+  return names.length === 0 ? "" : `, never in the same workout as ${names.join(" or ")}`;
 }
 
 /** ", target by fitness level: beginner 0:30 per hold, ..." for a Fixed Target movement, else nothing. */

@@ -1,4 +1,4 @@
-import { servedMovement, type FitnessLevel } from "./coachCatalog";
+import { excludesEachOther, servedMovement, servedMovementNamed, type CatalogMovement, type FitnessLevel } from "./coachCatalog";
 
 /**
  * The Coach agent's tools (M4, US-CA03/US-CA04, decision 26/27, ADR-0017).
@@ -292,19 +292,25 @@ function toProposal(
 /**
  * Validates and clamps a Custom Workout draft; catalog ids that are not served become text-only steps. A
  * catalog movement with a Fixed Target starts at the target for `level`, whatever the model sent
- * (ADR-0022); the user can still edit it before accepting.
+ * (ADR-0022); the user can still edit it before accepting. A catalog step that an earlier kept step never
+ * shares a workout with (`excludes`, such as the two floor rows) is dropped, so the draft never holds both.
  */
 export function customWorkout(args: Record<string, unknown>, level?: FitnessLevel): CustomWorkoutDraft | null {
   const title = text(args.title, 40);
   if (title === undefined || !Array.isArray(args.steps)) return null;
   const note = text(args.note, 280) ?? "";
   const steps: CustomWorkoutStep[] = [];
+  const kept: CatalogMovement[] = [];
   for (const raw of args.steps.slice(0, MAX_CUSTOM_STEPS)) {
     if (raw === null || typeof raw !== "object") continue;
     const step = raw as Record<string, unknown>;
     const catalog = typeof step.catalog_id === "string" ? servedMovement(step.catalog_id) : undefined;
     const name = catalog?.name ?? text(step.name, 60);
     if (name === undefined) continue;
+    // A step without a served catalog id still counts as the catalog movement it names.
+    const movement = catalog ?? servedMovementNamed(name);
+    if (movement !== undefined && kept.some((earlier) => excludesEachOther(earlier, movement))) continue;
+    if (movement !== undefined) kept.push(movement);
     const sets = clamp(integer(step.sets) ?? 3, 1, 6);
     const rest = clamp(integer(step.rest_seconds) ?? 30, 0, 180);
     const target = catalog?.fixedTarget !== undefined && level !== undefined ? catalog.fixedTarget[level] : undefined;

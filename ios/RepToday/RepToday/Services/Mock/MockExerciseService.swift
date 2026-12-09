@@ -41,6 +41,10 @@ enum ExerciseLibraryError: Error, Equatable, LocalizedError {
     /// fives or under the short-session floor, its unit is not how the movement counts, or it sits on a
     /// movement that is not a strength rung (a stretch), which no Fixed Target path reads.
     case fixedTargetInvalid(exerciseId: String, reason: String)
+    /// A movement's `excludes` (the movements it never shares a session with) names itself, an id absent
+    /// from the library, or a movement that does not name it back - so whether the pair may share a
+    /// session would depend on which of the two was claimed first.
+    case exclusionInvalid(exerciseId: String, excludedId: String)
 
     var errorDescription: String? {
         switch self {
@@ -68,6 +72,8 @@ enum ExerciseLibraryError: Error, Equatable, LocalizedError {
             return "Exercise '\(id)' replaces '\(replacedId)', which must be a withdrawn movement of the same pattern that no other rung replaces, on an offered rung (ADR-0020)."
         case .fixedTargetInvalid(let id, let reason):
             return "Exercise '\(id)' has an invalid fixedTarget (ADR-0022): \(reason)."
+        case .exclusionInvalid(let id, let excludedId):
+            return "Exercise '\(id)' excludes '\(excludedId)', which must be another movement in the library that excludes '\(id)' back."
         }
     }
 }
@@ -265,6 +271,18 @@ final class MockExerciseService: ExerciseServiceProtocol {
                       replaced.movementPattern == exercise.movementPattern,
                       replacedBy.updateValue(exercise.id, forKey: replacedId) == nil else {
                     throw ExerciseLibraryError.replacementInvalid(exerciseId: exercise.id, replacedId: replacedId)
+                }
+            }
+        }
+
+        // A pair that never shares a session is declared on both movements, so the rule cannot depend on
+        // which one a session claims first.
+        for exercise in library.sorted(by: { $0.id < $1.id }) {
+            for excludedId in exercise.excludes ?? [] {
+                guard excludedId != exercise.id,
+                      let excluded = byId[excludedId],
+                      excluded.excludes?.contains(exercise.id) == true else {
+                    throw ExerciseLibraryError.exclusionInvalid(exerciseId: exercise.id, excludedId: excludedId)
                 }
             }
         }

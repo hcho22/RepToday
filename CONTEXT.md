@@ -193,7 +193,8 @@ The core movement added to a Training Day: one at 15-30 minutes (none at 5-10), 
 
 The next harder rung of a ladder, prescribed at low reps beside the current rung on longer sessions.
 It runs at 4 x 10 (per side 4 x 5, holds 15 seconds) - a **Fixed Target** movement at its level's target instead ([ADR-0022](docs/adr/0022-fixed-targets-for-forearm-plank-and-dead-bug.md)) - previews progression but never advances it (`LoggedExercise.countsForProgression`), and may sit above the user's staple level ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md)).
-With no harder rung the slot takes the rung below at volume reps; with neither, the session has one fewer movement.
+Every ladder is asked for its harder rung before any ladder's rung below is taken at volume reps; with neither, the session has one fewer movement.
+A Practice Movement is never one the session must not hold beside a movement already in it (`Exercise.excludes`: Supine Floor Row and Single-Arm Supine Floor Row never share a session), and a Return offers none ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md), amendment).
 
 ## Variation (retired)
 

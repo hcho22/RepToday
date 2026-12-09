@@ -90,6 +90,14 @@ struct Exercise: Codable, Equatable, Identifiable {
     /// movement is taken over twice (load-validated). `nil` for every other movement; optional so the
     /// catalog and an already-persisted `Exercise` decode unchanged.
     var replaces: [String]? = nil
+    /// The movements this one never shares a session with: Supine Floor Row and Single-Arm Supine Floor
+    /// Row, adjacent rungs of one ladder that are the same pull done two ways. The catalog says it, not
+    /// the engine: no engine code names either movement, and every place that puts a movement into a
+    /// session (the Builder's claim, the swap filter, the Coach's Custom Workout) reads this field. Every
+    /// id must resolve and name this movement back (load-validated). `nil` for every other movement;
+    /// optional so the catalog and an already-persisted `Exercise` decode unchanged. Read through
+    /// `excludes(_:)`.
+    var excludes: [String]? = nil
     /// One short coaching line the exercise card shows under the movement's name and target, such as the
     /// easier options for someone who cannot yet do the full movement. `nil` for most movements; optional
     /// so an already-persisted `Exercise` decodes unchanged.
@@ -124,6 +132,18 @@ struct Exercise: Codable, Equatable, Identifiable {
     /// takes the place of (`replaces`, ADR-0020). Only "where does the user stand" reads it; what clears
     /// the rung reads this rung's own logs.
     var placementIds: [String] { [id] + (replaces ?? []) }
+
+    /// Whether this movement and `other` may never share a session (`excludes`). Symmetric by load
+    /// validation; read both ways so a hand-built library that names the pair once still holds it apart.
+    func excludes(_ other: Exercise) -> Bool {
+        excludes?.contains(other.id) == true || other.excludes?.contains(id) == true
+    }
+
+    /// Whether this movement may join a session that already holds `claimed`: it is not one of them and
+    /// none of them excludes it.
+    func canJoin<Claimed: Sequence>(_ claimed: Claimed) -> Bool where Claimed.Element == Exercise {
+        !claimed.contains { $0.id == id || excludes($0) }
+    }
 }
 
 // MARK: - FixedTarget

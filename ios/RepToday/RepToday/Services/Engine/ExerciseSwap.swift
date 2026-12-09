@@ -156,6 +156,10 @@ enum ExerciseSwap {
         // is harmless.
         let inSessionIds = Set(workout.blocks.flatMap(\.exercises).map(\.exercise.id))
 
+        // The movements staying beside the substitute, so it is never one the session must not hold
+        // alongside them (`Exercise.excludes`). The slot being replaced leaves, so it does not count.
+        let staying = workout.blocks.flatMap(\.exercises).map(\.exercise).filter { $0.id != target.id }
+
         // The Start Seed in force for this session (US-O02), so a substitute for a cold-start user
         // opens at the same volume the rest of their lineup did.
         let startVolume = ColdStartOverride.volumeSeed(
@@ -186,7 +190,7 @@ enum ExerciseSwap {
         let tolerance = slotTolerance(workSeconds: prescription.sets * originalWorkPerSet)
 
         // Same pillar + pattern, within the difficulty band, not the original, not already in the
-        // session, and reachable inside the slot's budget at some permitted set count. Both sides of
+        // session nor excluded by a movement staying in it, and reachable inside the slot's budget at some permitted set count. Both sides of
         // that budget check are priced at the target they actually carry - the original at the reps or
         // hold seconds it was prescribed, the candidate at the target Step 6 would give it here - so
         // the tolerance bounds the session's real wall-clock rather than two movements' default-sized
@@ -197,7 +201,8 @@ enum ExerciseSwap {
                 candidate.pillar == target.pillar,
                 candidate.movementPattern == target.movementPattern,
                 abs(candidate.difficulty - target.difficulty) <= difficultyBandWidth,
-                !inSessionIds.contains(candidate.id)
+                !inSessionIds.contains(candidate.id),
+                candidate.canJoin(staying)
             else { return nil }
 
             let overload = overloadTarget(
