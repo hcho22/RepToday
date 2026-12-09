@@ -103,9 +103,14 @@ final class ReadyViewModel {
     /// The session's honest length in whole minutes (decision 17): what it was planned to take, which is
     /// shorter than the request when even the top of the user's rep range and the longest rests cannot
     /// fill it. Falls back to the request before a session exists.
+    ///
+    /// Never above the request: the fit may land up to `SessionAssembly.toleranceSeconds` over the
+    /// length the user picked, and that session still fits the time they have, so it reads as the pick
+    /// rather than a minute more.
     var plannedMinutes: Int {
         guard let workout else { return selectedMinutes }
-        return max(1, Int((Double(SessionAssembly.plannedSeconds(of: workout)) / 60).rounded()))
+        let rounded = max(1, Int((Double(SessionAssembly.plannedSeconds(of: workout)) / 60).rounded()))
+        return min(rounded, selectedMinutes)
     }
 
     /// The duration today's session is currently generated at. Starts at the user's learned Default

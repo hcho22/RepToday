@@ -130,6 +130,40 @@ final class ReadyRestDayTests: XCTestCase {
         let vm = try makeViewModel(logs: [])
         await vm.load()
         let workout = try XCTUnwrap(vm.workout)
-        XCTAssertEqual(vm.plannedMinutes, Int((Double(SessionAssembly.plannedSeconds(of: workout)) / 60).rounded()))
+        let rounded = Int((Double(SessionAssembly.plannedSeconds(of: workout)) / 60).rounded())
+        XCTAssertEqual(vm.plannedMinutes, min(rounded, vm.requestedMinutes))
+    }
+
+    /// The headline never reads above the length the user picked: on every chip and every Training Day,
+    /// a session the fit lands up to its tolerance over the pick reads as the pick, one that runs short
+    /// reads its honest shorter length (so the "Runs N of your M minutes" line still shows), and one that
+    /// lands on the pick reads exact.
+    func testTheHeaderNeverReadsAboveThePickedLengthOnAnyChipOrDay() async throws {
+        let histories: [TrainingDay: [WorkoutLog]] = [
+            .push: [],
+            .pull: [TrainingDayFixtures.trainingLog(.push, completedAt: TrainingDayFixtures.date(daysAgo: 1, hour: 18))],
+            .legs: [
+                TrainingDayFixtures.trainingLog(.push, completedAt: TrainingDayFixtures.date(daysAgo: 2, hour: 18)),
+                TrainingDayFixtures.trainingLog(.pull, completedAt: TrainingDayFixtures.date(daysAgo: 1, hour: 18)),
+            ],
+        ]
+        var sawOver = false
+        for day in TrainingDay.allCases {
+            let vm = try makeViewModel(logs: try XCTUnwrap(histories[day]))
+            await vm.load()
+            XCTAssertEqual(vm.trainingDay, day)
+            for minutes in vm.durationChips {
+                await vm.selectDuration(minutes)
+                XCTAssertEqual(vm.requestedMinutes, minutes)
+                let workout = try XCTUnwrap(vm.workout, "\(day) \(minutes) min built no session")
+                let planned = SessionAssembly.plannedSeconds(of: workout)
+                let rounded = max(1, Int((Double(planned) / 60).rounded()))
+                if rounded > minutes { sawOver = true }
+                XCTAssertLessThanOrEqual(vm.plannedMinutes, minutes, "\(day) at \(minutes) min reads \(vm.plannedMinutes)")
+                XCTAssertEqual(vm.plannedMinutes, min(rounded, minutes), "\(day) at \(minutes) min")
+            }
+        }
+        // The Push Day sessions that once read 6, 21 and 31 minutes are what this guards.
+        XCTAssertTrue(sawOver, "no session landed over its pick, so the cap was never exercised")
     }
 }
