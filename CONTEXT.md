@@ -6,7 +6,7 @@ This is a glossary of settled terms, not a spec - each entry points to the autho
 
 ## Pillar
 
-The training families a session draws from - `strength`, `mobility`, `primal` (`Models/Enums.swift`, `Pillar`).
+The training families - `strength`, `mobility`, and the retired `primal` (`Models/Enums.swift`, `Pillar`); `Pillar.trainable` lists the ones a session draws from today, and a surface showing the user's training mix lists only those.
 
 **Strength is the primary pillar of every session.**
 Single-focus, blend, cold-start, and Return sessions all lead with strength; mobility is **supporting** - the structural warm-up and the cooldown bookends only, never a training block and never the lead.

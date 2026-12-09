@@ -25,14 +25,18 @@ import Foundation
 /// never a training block and never the lead (US-001..US-006). Since US-M01 the mobility *training*
 /// block (Movement Practice) is retired: mobility is bookend-only, and its freed minutes went to
 /// strength.
-/// `primal` (bear crawl, crab walk, ground-to-standing) is a first-class pillar that earns
-/// its own block in extended (41-60 min) sessions and folds into strength in shorter blends (US-E02).
+/// `primal` (bear crawl, crab walk, ground-to-standing) is retired as a training family (ADR-0014):
+/// no session draws from it, and the case stays only so logs and paused sessions from before M1 decode.
 enum Pillar: String, Codable, CaseIterable, Identifiable, Hashable {
     case strength
     case mobility
     case primal
 
     var id: String { rawValue }
+
+    /// The pillars a session can draw from today, in display order. A surface presenting the user's
+    /// training mix lists these and never the retired `primal` (ADR-0014).
+    static let trainable: [Pillar] = [.strength, .mobility]
 }
 
 // MARK: - Phase
