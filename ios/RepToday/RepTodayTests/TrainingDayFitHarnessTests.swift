@@ -6,7 +6,7 @@ import XCTest
 /// here before a user sees it.
 ///
 /// Decision 17: a session lands within about three minutes of the request, or - when even the top of the
-/// range and the longest rests cannot fill it - runs short and says so (an honest shortfall). It never
+/// range and the longest rest cannot fill it - runs short and says so (an honest shortfall). It never
 /// plans past the tolerance: a session still over with every rep at the short-session floor drops a
 /// station and runs short instead (ADR-0018).
 ///
@@ -57,23 +57,23 @@ final class TrainingDayFitHarnessTests: XCTestCase {
                             let planned = plan.totalSeconds
                             let gap = planned - minutes * 60
                             let status: String
-                            if abs(gap) <= SessionAssembly.toleranceSeconds {
+                            if gap > SessionAssembly.toleranceSeconds {
+                                status = "overrun"
+                                XCTFail("\(focusLabel) \(history) \(level) \(day) \(minutes) min plans \(gap)s past its length, beyond the tolerance")
+                            } else if -gap <= SessionAssembly.toleranceSeconds {
                                 status = "ok"
-                            } else if gap < 0 {
+                            } else {
                                 status = "honest shortfall"
                                 XCTAssertTrue(
                                     plan.isSaturated,
                                     "\(focusLabel) \(history) \(level) \(day) \(minutes) min lands \(gap)s short with levers left"
                                 )
-                            } else {
-                                status = "overrun"
-                                XCTFail("\(focusLabel) \(history) \(level) \(day) \(minutes) min plans \(gap)s past its length, beyond the tolerance")
                             }
                             let line = String(
                                 format: "FIT HARNESS focus:%@ %@ %@ %@ %2d min: planned %5.1f min (%+4ds) stations %d rest %ds pause %ds - %@",
                                 focusLabel, history.rawValue, level.rawValue, day.rawValue, minutes,
                                 Double(planned) / 60, gap, plan.stations.count, plan.roundRestSeconds,
-                                plan.transitionSeconds, status
+                                SessionAssembly.transitionSeconds, status
                             )
                             transcript.append(line)
                             // The materialized session prices exactly as the plan did.

@@ -44,9 +44,10 @@ struct WorkoutBlock: Codable, Equatable, Identifiable {
     /// The role this block plays in the session structure.
     var category: ExerciseCategory
     var exercises: [PrescribedExercise]
-    /// Seconds of the pause between two stations of this circuit block (ADR-0013): 15 seconds, grown
-    /// toward 60 on a 45 or 60 minute session the reps alone cannot fill. `nil` - a bookend, and every
-    /// session saved before the pause could grow - means `SessionAssembly.transitionSeconds`.
+    /// Seconds of the pause between two stations of this circuit block (ADR-0013): always 15 seconds
+    /// since the 30-minute cap (ADR-0027). It stays stored and decodable because a 45 or 60 minute
+    /// session saved before the cap carries a longer pause and plays it as built. `nil` - a bookend, and
+    /// every session saved before the pause was stored - means `SessionAssembly.transitionSeconds`.
     var transitionSeconds: Int? = nil
 }
 

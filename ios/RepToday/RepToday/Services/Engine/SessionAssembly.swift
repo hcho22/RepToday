@@ -4,19 +4,20 @@ import Foundation
 /// ADR-0012, ADR-0013): turn today's Training Day into a complete, playable `Workout` of a few movements
 /// done well, filled to the requested length by reps and rest.
 ///
-/// - **Slots** (decisions 7-11, resized by ADR-0018). Up to two warm-up stretches, then one circuit
-///   block: the main slots for the length (5 min 1, 10-15 min 2, 20-30 min 3, 45 min 4, 60 min 5) plus
-///   the Core Sprinkles (none at 5-10 min, one at 15-30, two at 45-60), then up to two cooldown
-///   stretches. A Push or Pull Day has two ladders, so its third and fourth main slots are Practice
-///   Movements of the first and second ladder's next harder rung and its fifth is a **Variation** of a
-///   current rung, left empty until one with Trainer art exists; a Legs Day fills its slots from the
-///   squat, lunge, bridge and hip ladders, one squat-side and one hinge-side ladder first, and its fifth
-///   slot is its first ladder's Practice Movement. Each ladder contributes its current rung, unchanged
-///   until earned. A session never mixes groups: only the Core Sprinkle crosses days, and every bookend
-///   stretch complements the day's group while the catalog has enough that do.
+/// - **Slots** (decisions 7-11, resized by ADR-0018 and ADR-0027). Up to two warm-up stretches, then one
+///   circuit block: the main slots for the length (5 min 1, 10-15 min 2, 20-30 min 3) plus the Core
+///   Sprinkle (none at 5-10 min, one at 15-30), then up to two cooldown stretches. A Push or Pull Day has
+///   two ladders, so its third main slot is a Practice Movement of a ladder's next harder rung. A Legs Day
+///   trains the squat ladder, the lunge ladder and **today's hinge** - the bridge ladder one Legs Day, the
+///   hip-hinge ladder the next, whichever was worked longer ago (ADR-0027); a shorter Legs Day takes the
+///   stalest squat-side ladder plus today's hinge, or one of them at 5 minutes. Each ladder contributes
+///   its current rung, unchanged until earned. A session never mixes groups: only the Core Sprinkle
+///   crosses days, and every bookend stretch complements the day's group while the catalog has enough
+///   that do.
 /// - **Focus Areas** (decision 20, M2). A movement a Focus Area covers (`FocusArea.covers`) is ordered
-///   first among its kind of station - so on a short session it takes the slot - is given the Practice
-///   slot first, and is padded first (and cut last) by the fit. Abs adds a Core Sprinkle wherever core
+///   first among its kind of station - so on a 5-minute session it takes the slot - is given the Practice
+///   slot first, and is padded first (and cut last) by the fit. On a Legs Day it only orders and pads the
+///   ladders the day trains anyway, never chooses them (ADR-0027). Abs adds a Core Sprinkle wherever core
 ///   appears. The Rotation never changes.
 /// - **Sets and reps** (decisions 13-16). Every main, Practice and core station runs
 ///   `RepGrammar.setsPerStation` (4) rounds. Main and core stations start at the user's served Earned
@@ -26,12 +27,11 @@ import Foundation
 /// - **Fit** (decisions 16-17). Reps are the fit lever: a session over its length cuts main and core
 ///   reps below Earned Reps, never under the short-session floor; a session under it **Pads** them up
 ///   to the top of the level's range. Padding never moves Earned Reps or a rung - the prescription
-///   records the Earned Reps it was built from. Only then does rest grow: the rest after a round up to
-///   60 seconds on a session of 30 minutes or less, and on a 45 or 60 minute session the pause between
-///   movements up to 60 seconds and the rest after a round up to the level cap (beginner 2:00,
-///   intermediate 1:30, advanced 1:00). A session that still cannot fill runs short, honestly
-///   (`plannedSeconds`). The tolerance is `toleranceSeconds` (about three minutes), and a session never
-///   plans past it: one still over with every rep at the floor drops a station and runs short (ADR-0018).
+///   records the Earned Reps it was built from. Only then does the rest after a round grow, up to
+///   `maxRoundRestSeconds` (60); the pause between movements stays `transitionSeconds`. A session that
+///   still cannot fill runs short, honestly (`plannedSeconds`). The tolerance is `toleranceSeconds`
+///   (about three minutes), and a session never plans past it: one still over with every rep at the
+///   floor drops a station and runs short (ADR-0018).
 ///
 /// Identity and the reference clock enter here: ids are fresh `UUID`s and `createdAt` is the
 /// caller-supplied `asOf`. The *content* of the session is a pure, deterministic function of the inputs,
@@ -41,38 +41,20 @@ enum SessionAssembly {
     // MARK: - Tuning constants
 
     /// Seconds of the pause between two stations of a circuit round, and between two blocks: the short
-    /// "Next: <exercise>, get ready" beat. On a 45 or 60 minute session the timing fit may grow a
-    /// circuit's pause toward `maxTransitionSeconds` (stored on the block, `WorkoutBlock
-    /// .transitionSeconds`); everywhere else it is this.
+    /// "Next: <exercise>, get ready" beat. The fit never grows it (ADR-0027); the block still stores its
+    /// own pause (`WorkoutBlock.transitionSeconds`) so a session saved with a longer one plays as built.
     static let transitionSeconds = 15
-
-    /// The longest a circuit's pause between movements may grow on a 45 or 60 minute session.
-    static let maxTransitionSeconds = 60
 
     /// The rest after a round before the fit grows it, and a bookend's (uncharged) between-set rest.
     static let baseRoundRestSeconds = 15
     static let mobilityRestSeconds = baseRoundRestSeconds
 
-    /// The longest rest after a round on a session of `shortSessionMaxMinutes` or less.
-    static let shortSessionMaxRoundRestSeconds = 60
-
-    /// Sessions this long or shorter keep the pause between movements at `transitionSeconds` and the
-    /// rest after a round at most `shortSessionMaxRoundRestSeconds`.
-    static let shortSessionMaxMinutes = 30
-
-    /// The longest rest after a round on a 45 or 60 minute session, by level (decision 17).
-    static func roundRestCap(for level: FitnessLevel, requestedMinutes: Int) -> Int {
-        guard requestedMinutes > shortSessionMaxMinutes else { return shortSessionMaxRoundRestSeconds }
-        switch level {
-        case .beginner: return 120
-        case .intermediate: return 90
-        case .advanced: return 60
-        }
-    }
+    /// The longest the fit grows the rest after a round, at every length and level (ADR-0027).
+    static let maxRoundRestSeconds = 60
 
     /// The longest any rest the player opens may run. It is the player's ceiling, not a cap the engine
     /// plans to: since the 30-minute cap (US-SC03) the engine never plans a round rest past
-    /// `shortSessionMaxRoundRestSeconds`, but a 45 or 60 minute session saved before it carries the
+    /// `maxRoundRestSeconds`, but a 45 or 60 minute session saved before it carries the
     /// beginner's two-minute round rest and must play it in full, and a Custom Workout's rests
     /// (`CustomWorkout.restRange`, up to 180) are held to it. Keep it at 120; lowering it would cut a
     /// saved session's rests short. A session saved before Training Days carries shorter rests and plays
@@ -108,24 +90,20 @@ enum SessionAssembly {
     /// Sessions longer than this many minutes close with a cooldown.
     static let cooldownThresholdMinutes = 10
 
-    /// Main slots by length (ADR-0018): 5 min 1, 10-15 min 2, 20-30 min 3, 45 min 4, 60 min 5.
+    /// Main slots by length (ADR-0018, ADR-0027): 5 min 1, 10-15 min 2, 20-30 min 3.
     static func mainSlotCount(forRequestedMinutes minutes: Int) -> Int {
         switch minutes {
         case ...5: return 1
         case ...15: return 2
-        case ...30: return 3
-        case ...45: return 4
-        default: return 5
+        default: return 3
         }
     }
 
-    /// Core Sprinkles by length (ADR-0018): none up to 10 minutes, one at 15-30, two at 45-60 - and one
-    /// more wherever core appears with an Abs Focus Area (decision 20), which at 45-60 minutes is one from
-    /// each core ladder.
+    /// Core Sprinkles by length (ADR-0018, ADR-0027): none up to 10 minutes, one at 15-30 - and one more
+    /// wherever core appears with an Abs Focus Area (decision 20).
     static func coreSprinkleCount(forRequestedMinutes minutes: Int, focusAreas: [FocusArea] = []) -> Int {
         guard minutes > cooldownThresholdMinutes else { return 0 }
-        let base = minutes > shortSessionMaxMinutes ? 2 : 1
-        return base + (focusAreas.contains(.abs) ? 1 : 0)
+        return 1 + (focusAreas.contains(.abs) ? 1 : 0)
     }
 
     /// The core ladders in canonical order, the Core Sprinkle's tie-break.
@@ -238,9 +216,6 @@ enum SessionAssembly {
     ///
     /// `activities` are the logged Outside Activities the Rotation reads (decision 21), for today's group
     /// and the Cycle the Core Sprinkle rotates on.
-    ///
-    /// `hasTrainerArt` answers whether both Trainers have a movement's full pose pair; a Variation is
-    /// offered only when it does (ADR-0018). It defaults to the app's own asset catalog.
     static func assemble(
         requestedMinutes: Int,
         user: User,
@@ -251,7 +226,6 @@ enum SessionAssembly {
         trainingDay: TrainingDay? = nil,
         history: [WorkoutLog]? = nil,
         activities: [OutsideActivity] = [],
-        hasTrainerArt: @escaping (Exercise) -> Bool = SessionAssembly.hasBundledTrainerArt,
         asOf: Date,
         calendar: Calendar = .current
     ) -> Workout {
@@ -275,7 +249,6 @@ enum SessionAssembly {
                     trainingDay: day,
                     history: history,
                     activities: activities,
-                    hasTrainerArt: hasTrainerArt,
                     asOf: asOf,
                     calendar: calendar
                 )
@@ -295,16 +268,9 @@ enum SessionAssembly {
             trainingDay: day,
             history: history,
             activities: activities,
-            hasTrainerArt: hasTrainerArt,
             asOf: asOf,
             calendar: calendar
         )
-    }
-
-    /// Whether both Trainers have the full start/end pose pair for `exercise` in the app's asset catalog,
-    /// asked through the same resolver every Trainer surface uses (`TrainerPoseResolver`).
-    static func hasBundledTrainerArt(_ exercise: Exercise) -> Bool {
-        TrainerPoseResolver.bundled.hasFullArt(exerciseId: exercise.id)
     }
 
     /// One assembly pass, with `offered` (a `SessionVariation`'s moves) ranked behind their
@@ -321,7 +287,6 @@ enum SessionAssembly {
         trainingDay: TrainingDay,
         history: [WorkoutLog]?,
         activities: [OutsideActivity],
-        hasTrainerArt: @escaping (Exercise) -> Bool,
         asOf: Date,
         calendar: Calendar
     ) -> Workout {
@@ -336,7 +301,6 @@ enum SessionAssembly {
             trainingDay: trainingDay,
             history: history,
             activities: activities,
-            hasTrainerArt: hasTrainerArt,
             asOf: asOf,
             calendar: calendar
         )
@@ -391,7 +355,6 @@ enum SessionAssembly {
             focusAreas: [],
             offered: [],
             unmatchedStretchAllowance: 0,
-            hasTrainerArt: { _ in false },
             asOf: asOf,
             calendar: .current
         )
@@ -498,7 +461,6 @@ enum SessionAssembly {
         trainingDay: TrainingDay,
         history: [WorkoutLog]? = nil,
         activities: [OutsideActivity] = [],
-        hasTrainerArt: @escaping (Exercise) -> Bool = SessionAssembly.hasBundledTrainerArt,
         asOf: Date,
         calendar: Calendar = .current
     ) -> SessionPlan {
@@ -552,7 +514,6 @@ enum SessionAssembly {
             focusAreas: user.profile.focusAreas,
             offered: offered,
             unmatchedStretchAllowance: unmatchedStretchAllowance,
-            hasTrainerArt: hasTrainerArt,
             asOf: asOf,
             calendar: calendar
         )
@@ -769,14 +730,13 @@ enum SessionAssembly {
     /// 2. **Pad** - while it runs short, add a step to the main or core station padded least so far (the
     ///    earlier station on a tie), up to the top of the level's range - the stations a Focus Area covers
     ///    first (decision 20), the others once those are at the top.
-    /// 3. **Rest** - then grow the rest after a round, and on a 45 or 60 minute session the pause between
-    ///    movements, five seconds at a time up to their caps.
+    /// 3. **Rest** - then grow the rest after a round, five seconds at a time up to `maxRoundRestSeconds`.
     /// Each step is taken only if it brings the session closer to the target, so the loop ends at the
     /// closest landing its levers allow; whatever gap is left is the session's honest shortfall.
     /// 4. **Drop** - a session still past the tolerance once every station is at its short-session floor
     ///    would overrun, which a session never does (ADR-0018): it drops a station and fits again, so it
     ///    runs short instead - the Abs Focus Area's extra Core Sprinkle first, then the last main slot
-    ///    (a Variation, then a Practice Movement, then a ladder's rung), never the last main station.
+    ///    (a Practice Movement, then a ladder's rung), never the last main station.
     static func fit(_ plan: inout SessionPlan, targetSeconds: Int) {
         fitLevers(&plan, targetSeconds: targetSeconds)
         let baseCore = coreSprinkleCount(forRequestedMinutes: targetSeconds / 60)
@@ -794,7 +754,7 @@ enum SessionAssembly {
         }
     }
 
-    /// Steps 1-3 of `fit`: cut, pad, then grow rest.
+    /// Steps 1-3 of `fit`: cut, pad, then grow the round rest.
     private static func fitLevers(_ plan: inout SessionPlan, targetSeconds: Int) {
         func distance(_ candidate: SessionPlan) -> Int { abs(candidate.totalSeconds - targetSeconds) }
 
@@ -841,22 +801,12 @@ enum SessionAssembly {
             if !improved { break }
         }
 
-        // 3. Grow rest: the pause between movements first (long sessions only), then the rest after a round.
-        while plan.totalSeconds < targetSeconds {
-            var candidates: [SessionPlan] = []
-            if plan.transitionSeconds + RepGrammar.step <= plan.transitionCap, plan.stations.count > 1 {
-                var trial = plan
-                trial.transitionSeconds += RepGrammar.step
-                candidates.append(trial)
-            }
-            if plan.roundRestSeconds + RepGrammar.step <= plan.roundRestCap {
-                var trial = plan
-                trial.roundRestSeconds += RepGrammar.step
-                candidates.append(trial)
-            }
-            guard let best = candidates.min(by: { distance($0) < distance($1) }),
-                  distance(best) < distance(plan) else { break }
-            plan = best
+        // 3. Grow the rest after a round.
+        while plan.totalSeconds < targetSeconds, plan.roundRestSeconds + RepGrammar.step <= SessionAssembly.maxRoundRestSeconds {
+            var trial = plan
+            trial.roundRestSeconds += RepGrammar.step
+            guard distance(trial) < distance(plan) else { break }
+            plan = trial
         }
     }
 
@@ -945,8 +895,8 @@ struct PlannedItem: Equatable {
 
 // MARK: - SessionPlan
 
-/// A Training Day as it is being sized: the warm-up, the circuit's stations with its pause and round
-/// rest (and their caps), and the cooldown.
+/// A Training Day as it is being sized: the warm-up, the circuit's stations with their round rest, and
+/// the cooldown. The pause between stations is always `SessionAssembly.transitionSeconds` (ADR-0027).
 struct SessionPlan: Equatable {
     var trainingDay: TrainingDay
     /// The length the plan was built for, inside `SessionLength.range`; the fit's target.
@@ -954,10 +904,7 @@ struct SessionPlan: Equatable {
     var warmup: [PlannedItem]
     var stations: [PlannedItem]
     var cooldown: [PlannedItem]
-    var transitionSeconds: Int
     var roundRestSeconds: Int
-    let transitionCap: Int
-    let roundRestCap: Int
 
     /// The planned wall-clock, priced exactly as `SessionAssembly.plannedSeconds(of:)` prices the
     /// materialized session.
@@ -971,19 +918,18 @@ struct SessionPlan: Equatable {
         if !stations.isEmpty {
             let rounds = RepGrammar.setsPerStation
             let perRound = stations.reduce(0) { $0 + $1.workSecondsPerSet }
-            blocks.append(rounds * perRound + rounds * (stations.count - 1) * transitionSeconds + (rounds - 1) * roundRestSeconds)
+            blocks.append(rounds * perRound + rounds * (stations.count - 1) * gap + (rounds - 1) * roundRestSeconds)
         }
         if !cooldown.isEmpty { blocks.append(linear(cooldown)) }
         return blocks.reduce(0, +) + max(0, blocks.count - 1) * gap
     }
 
     /// Whether the fit has no lever left to lengthen the session: every station at the top of its range
-    /// and both rests at their caps. A session short of its length in this state is an honest shortfall.
+    /// and the round rest at its cap. A session short of its length in this state is an honest shortfall.
     var isSaturated: Bool {
         guard !stations.isEmpty else { return true }
         return stations.allSatisfy { $0.value + RepGrammar.step > $0.ceiling }
-            && roundRestSeconds + RepGrammar.step > roundRestCap
-            && (stations.count <= 1 || transitionSeconds + RepGrammar.step > transitionCap)
+            && roundRestSeconds + RepGrammar.step > SessionAssembly.maxRoundRestSeconds
     }
 
     /// The playable blocks; an empty block never reaches the player.
@@ -1003,7 +949,7 @@ struct SessionPlan: Equatable {
                 title: trainingDay.displayName,
                 category: .strength,
                 exercises: stations.map { $0.materialize(restSeconds: roundRestSeconds) },
-                transitionSeconds: transitionSeconds
+                transitionSeconds: SessionAssembly.transitionSeconds
             ))
         }
         if !cooldown.isEmpty {
@@ -1064,8 +1010,6 @@ private struct Builder {
     /// How many unshown unmatched stretches a **Different workout** press may still rank ahead of the
     /// matches it already showed: one on the press's second pass, spent as the bookends take it (ADR-0018).
     var unmatchedStretchAllowance: Int
-    /// Whether both Trainers have a movement's full pose pair: a Variation is offered only when they do.
-    let hasTrainerArt: (Exercise) -> Bool
     let asOf: Date
     let calendar: Calendar
     /// Movements already claimed by an earlier slot.
@@ -1092,7 +1036,6 @@ private struct Builder {
         focusAreas: [FocusArea],
         offered: Set<String>,
         unmatchedStretchAllowance: Int,
-        hasTrainerArt: @escaping (Exercise) -> Bool,
         asOf: Date,
         calendar: Calendar
     ) {
@@ -1116,7 +1059,6 @@ private struct Builder {
         self.focusAreas = focusAreas
         self.offered = offered
         self.unmatchedStretchAllowance = unmatchedStretchAllowance
-        self.hasTrainerArt = hasTrainerArt
         self.asOf = asOf
         self.calendar = calendar
     }
@@ -1144,17 +1086,13 @@ private struct Builder {
                 focusAreas: focusAreas
             ))
 
-        let isLong = requestedMinutes > SessionAssembly.shortSessionMaxMinutes
         return SessionPlan(
             trainingDay: day,
             requestedMinutes: requestedMinutes,
             warmup: warmup,
             stations: stations,
             cooldown: cooldown,
-            transitionSeconds: SessionAssembly.transitionSeconds,
-            roundRestSeconds: SessionAssembly.baseRoundRestSeconds,
-            transitionCap: isLong ? SessionAssembly.maxTransitionSeconds : SessionAssembly.transitionSeconds,
-            roundRestCap: SessionAssembly.roundRestCap(for: level, requestedMinutes: requestedMinutes)
+            roundRestSeconds: SessionAssembly.baseRoundRestSeconds
         )
     }
 
@@ -1177,107 +1115,31 @@ private struct Builder {
 
     // MARK: Main stations
 
-    /// The main, Practice and Variation stations (decisions 8-11, ADR-0018): each due ladder's current
-    /// rung, in slot order, then - for the slots the day's ladders cannot fill - a Practice Movement for
-    /// the first ladder, then the second, then - on the slots beyond a rung and a Practice Movement for
-    /// every ladder (a Push or Pull Day's fifth) - a Variation of a current rung, or nothing. A ladder
-    /// with no eligible rung (movement access, an injury) contributes nothing.
+    /// The main and Practice stations (decisions 8-11, ADR-0018, ADR-0027): each due ladder's current
+    /// rung, in slot order, then - on a Push or Pull Day, for the slots its two ladders cannot fill - a
+    /// Practice Movement for the first ladder, then the second. A Legs Day takes no Practice Movement: its
+    /// slots are its ladders' current rungs (`ladderSelections`), and a slot no eligible ladder fills stays
+    /// empty for the fit to fill with reps and rest. A ladder with no eligible rung (movement access, an
+    /// injury) contributes nothing.
     ///
     /// Focus Areas (decision 20): a ladder whose current rung a Focus Area covers goes ahead of the others
     /// (behind only a Different workout press, which asks for other moves), and the Practice slot goes
-    /// first to a ladder a Focus Area covers - by its current rung or by the rung above it.
+    /// first to a ladder a Focus Area covers - by its current rung or by the rung above it. On a Legs Day
+    /// that only orders the ladders the day trains anyway; it never chooses them (ADR-0027).
     private mutating func mainStations(day: TrainingDay, slots: Int) -> [PlannedItem] {
-        let eligibleIds = Set(pool.map(\.id))
-        let selections = orderedLadders(for: day).compactMap { ladder -> ChainSelection? in
-            ProgressionChainSelection.selectInChain(
-                library.filter { $0.progressionChainId == ladder },
-                eligibleIds: eligibleIds,
-                recentLogs: recentLogs,
-                level: level,
-                withheldByStartSeed: withheldByStartSeed
-            )
-        }
-        let ladders = focusFirst(selections) { selection in
+        let ladders = focusFirst(ladderSelections(for: day, slots: slots)) { selection in
             offered.contains(selection.exercise.id) ? nil : focusAreas.covers(selection.exercise)
         }
         let mains = Array(ladders.prefix(slots))
         var items = mains.compactMap { mainItem(for: $0.exercise, role: .main) }
+        guard day != .legs else { return items }
         let practiceOrder = focusFirst(mains) { main in
             focusAreas.covers(main.exercise) || nextRung(above: main).map(focusAreas.covers) == true
         }
         for main in practiceOrder.prefix(max(0, slots - mains.count)) {
             if let practice = practiceItem(for: main) { items.append(practice) }
         }
-        let variationSlots = max(0, slots - 2 * day.ladders.count)
-        return items + variationStations(count: variationSlots, mains: items.filter { $0.role == .main })
-    }
-
-    /// The Variation slots (ADR-0018): Variations of the day's current rungs (`Exercise.variationOf`) that
-    /// the eligible pool offers - so every movement-access, injury and skip rule applies - and that both
-    /// Trainers have art for, least recently done first. A rung's Variations rotate that way; with none
-    /// eligible the slot stays empty and the fit fills the time with reps and rest.
-    private mutating func variationStations(count: Int, mains: [PlannedItem]) -> [PlannedItem] {
-        guard count > 0 else { return [] }
-        let parentOrder = Dictionary(mains.enumerated().map { ($1.exercise.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let lastDone = lastDoneDates()
-        let candidates = pool
-            .filter { variation in
-                variation.variationOf.map { parentOrder[$0] != nil } == true
-                    && !usedIds.contains(variation.id)
-                    && hasTrainerArt(variation)
-            }
-            .sorted { lhs, rhs in
-                // A Variation a Different workout press already showed goes behind the others.
-                let lOffered = offered.contains(lhs.id)
-                let rOffered = offered.contains(rhs.id)
-                if lOffered != rOffered { return !lOffered }
-                let l = lastDone[lhs.id]
-                let r = lastDone[rhs.id]
-                if (l == nil) != (r == nil) { return l == nil }
-                if let l, let r, l != r { return l < r }
-                let lParent = lhs.variationOf.flatMap { parentOrder[$0] } ?? 0
-                let rParent = rhs.variationOf.flatMap { parentOrder[$0] } ?? 0
-                return lParent != rParent ? lParent < rParent : lhs.id < rhs.id
-            }
-        var items: [PlannedItem] = []
-        for variation in candidates where items.count < count {
-            guard let parent = mains.first(where: { $0.exercise.id == variation.variationOf }) else { continue }
-            items.append(variationItem(for: variation, parent: parent))
-        }
         return items
-    }
-
-    /// A Variation station: four sets at its parent rung's number when the two are counted alike (reps,
-    /// reps per side, or a hold), else at the opening number of its own range, cut and padded like a main
-    /// station. It records no Earned Reps, so nothing it logs moves a rung or the Rep Ramp.
-    private mutating func variationItem(for variation: Exercise, parent: PlannedItem) -> PlannedItem {
-        usedIds.insert(variation.id)
-        let kind = RepGrammar.kind(of: variation)
-        let isHeld = reentryScale < AdaptiveOverload.neutralReentryScale
-        let value: Int
-        if kind == RepGrammar.kind(of: parent.exercise) {
-            value = parent.start
-        } else {
-            value = AdaptiveOverload.target(
-                for: variation,
-                level: level,
-                recentLogs: [],
-                progressionRate: progressionRate,
-                reentryScale: reentryScale,
-                steppedDownSince: nil,
-                startingRepMultiplier: startingRepMultiplier
-            ).value
-        }
-        return PlannedItem(
-            exercise: variation,
-            role: .variation,
-            value: value,
-            earned: nil,
-            sets: RepGrammar.setsPerStation,
-            floor: RepGrammar.shortSessionFloor(for: kind),
-            ceiling: isHeld ? value : RepGrammar.earnedRange(for: variation, level: level).upperBound,
-            isFocused: parent.isFocused
-        )
     }
 
     /// `items` with the focused ones first, each group keeping its incoming order. `isFocused` returns
@@ -1299,39 +1161,87 @@ private struct Builder {
         library.first { $0.progressionChainId == main.chainId && $0.progressionOrder == main.order + 1 }
     }
 
-    /// The day's ladders in slot order: least recently worked first (never worked ahead of worked, then
-    /// the canonical order). A Legs Day leads with one squat-side and one hinge-side ladder - the side
-    /// worked longest ago first - before the remaining two. A ladder whose current rung a Different
-    /// workout press already showed goes behind the others.
-    private func orderedLadders(for day: TrainingDay) -> [String] {
+    /// The current rungs of the ladders the day trains at this length, in slot order, before Focus Areas
+    /// reorder them.
+    ///
+    /// A Push or Pull Day takes both its ladders, least recently worked first. A Legs Day trains **today's
+    /// hinge** (`todaysHinge`) and the squat-side ladders (ADR-0027): at 20-30 minutes the stalest
+    /// squat-side ladder and today's hinge lead - the side worked longer ago first - and the other
+    /// squat-side ladder follows; at 10-15 minutes the stalest squat-side ladder and today's hinge, nothing
+    /// else; at 5 minutes whichever of the three is most due takes the one slot. So whatever the Focus
+    /// Areas, a Legs Day never trains two hinges, and from 10 minutes never leaves out the hinge.
+    ///
+    /// "Least recently worked" is never worked ahead of worked, then the canonical order; a ladder whose
+    /// current rung a Different workout press already showed goes behind the others - which, on a Legs
+    /// Day, varies which squat-side ladder fills, never which hinge.
+    private func ladderSelections(for day: TrainingDay, slots: Int) -> [ChainSelection] {
+        let eligibleIds = Set(pool.map(\.id))
+        func selection(_ ladder: String) -> ChainSelection? {
+            ProgressionChainSelection.selectInChain(
+                library.filter { $0.progressionChainId == ladder },
+                eligibleIds: eligibleIds,
+                recentLogs: recentLogs,
+                level: level,
+                withheldByStartSeed: withheldByStartSeed
+            )
+        }
+        let lastWorked = ladderLastWorked()
+        let shownLadders = Set(offered.compactMap { id in library.first { $0.id == id }?.progressionChainId })
+        let canonical = day.ladders
+        func isDue(_ lhs: String, before rhs: String) -> Bool {
+            let lShown = shownLadders.contains(lhs)
+            let rShown = shownLadders.contains(rhs)
+            if lShown != rShown { return !lShown }
+            return Self.isStaler(lhs, than: rhs, lastWorked: lastWorked, canonical: canonical)
+        }
+        let selected = Dictionary(uniqueKeysWithValues: canonical.compactMap { ladder in
+            selection(ladder).map { (ladder, $0) }
+        })
+        guard day == .legs else {
+            return canonical.filter { selected[$0] != nil }.sorted(by: isDue).compactMap { selected[$0] }
+        }
+        let squatSide = TrainingDay.squatSideLadders.filter { selected[$0] != nil }.sorted(by: isDue)
+        let hinge = Self.todaysHinge(eligible: TrainingDay.hingeLadders.filter { selected[$0] != nil }, lastWorked: lastWorked)
+        let leads = (Array(squatSide.prefix(1)) + (hinge.map { [$0] } ?? [])).sorted(by: isDue)
+        let ladders: [String]
+        switch slots {
+        case ...1: ladders = (leads + squatSide.dropFirst()).sorted(by: isDue)
+        case 2: ladders = leads
+        default: ladders = leads + squatSide.dropFirst()
+        }
+        return ladders.compactMap { selected[$0] }
+    }
+
+    /// **Today's hinge** on a Legs Day (ADR-0027): of the hinge ladders with an eligible rung, the one worked
+    /// longer ago - never worked first, the bridge ladder on a tie - so the bridge and hip-hinge ladders take
+    /// turns, one per Legs Day completed. Read off the logs alone, before any Focus Area or Different workout
+    /// press, neither of which changes it; when one hinge ladder has no eligible rung (an injury, movement
+    /// access) the other takes its place, and with neither there is no hinge.
+    private static func todaysHinge(eligible: [String], lastWorked: [String: Date]) -> String? {
+        eligible.min { isStaler($0, than: $1, lastWorked: lastWorked, canonical: TrainingDay.hingeLadders) }
+    }
+
+    /// Whether ladder `lhs` was worked longer ago than `rhs`: never worked ahead of worked, then the
+    /// earlier date, then `canonical` order.
+    private static func isStaler(_ lhs: String, than rhs: String, lastWorked: [String: Date], canonical: [String]) -> Bool {
+        let l = lastWorked[lhs]
+        let r = lastWorked[rhs]
+        if (l == nil) != (r == nil) { return l == nil }
+        if let l, let r, l != r { return l < r }
+        return (canonical.firstIndex(of: lhs) ?? 0) < (canonical.firstIndex(of: rhs) ?? 0)
+    }
+
+    /// When each ladder was last worked by a station that counts for progression.
+    private func ladderLastWorked() -> [String: Date] {
         let ladderById = Dictionary(library.map { ($0.id, $0.progressionChainId) }, uniquingKeysWith: { first, _ in first })
         var lastWorked: [String: Date] = [:]
-        var shownLadders: Set<String> = []
         for log in recentLogs {
             for logged in log.exercises where logged.countsForProgression {
                 guard let ladder = ladderById[logged.exerciseId] else { continue }
                 lastWorked[ladder] = max(lastWorked[ladder] ?? .distantPast, log.completedAt)
             }
         }
-        for id in offered { if let ladder = ladderById[id] { shownLadders.insert(ladder) } }
-        let canonical = day.ladders
-        func isDue(_ lhs: String, before rhs: String) -> Bool {
-            let lShown = shownLadders.contains(lhs)
-            let rShown = shownLadders.contains(rhs)
-            if lShown != rShown { return !lShown }
-            let l = lastWorked[lhs]
-            let r = lastWorked[rhs]
-            if (l == nil) != (r == nil) { return l == nil }
-            if let l, let r, l != r { return l < r }
-            return (canonical.firstIndex(of: lhs) ?? 0) < (canonical.firstIndex(of: rhs) ?? 0)
-        }
-        guard day == .legs else { return canonical.sorted(by: isDue) }
-        let sides = [["squat", "lunge"], ["hinge_bridge", "hinge_hip"]]
-            .map { $0.sorted(by: isDue) }
-            .sorted { isDue($0[0], before: $1[0]) }
-        let leads = sides.map { $0[0] }
-        let rest = sides.flatMap { $0.dropFirst() }.sorted(by: isDue)
-        return leads + rest
+        return lastWorked
     }
 
     /// A main or core station for `exercise`: four sets at its served Earned Reps (held under them on a
@@ -1551,8 +1461,7 @@ private struct Builder {
             + ordered.filter { !SessionAssembly.isPostureHipOpener($0) }
     }
 
-    /// Most recent completed (non-skipped) date per exercise id, for the variety order of the bookends and
-    /// the Variation slot.
+    /// Most recent completed (non-skipped) date per exercise id, for the variety order of the bookends.
     private func lastDoneDates() -> [String: Date] {
         var lastWorked: [String: Date] = [:]
         for log in recentLogs {

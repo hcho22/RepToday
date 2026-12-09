@@ -105,7 +105,7 @@ final class BookendComplementSelectionTests: XCTestCase {
     /// Where the catalog actually runs short: Push and Legs Days always fill every bookend stretch from
     /// the matches, at every level; a Pull Day does for an advanced or Strength-Phase user, while a
     /// Discipline beginner or intermediate is offered three pull stretches (Arm Circles, Child's Pose,
-    /// Supine Twist), so their 30-60 minute Pull Day's fourth bookend stretch is the one fallback.
+    /// Supine Twist), so their 30-minute Pull Day's fourth bookend stretch is the one fallback.
     func testOnlyABeginnerOrIntermediatePullDayFromThirtyMinutesFallsBack() async throws {
         let library = try await library()
         for level in FitnessLevel.allCases {

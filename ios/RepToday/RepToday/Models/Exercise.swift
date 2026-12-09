@@ -82,13 +82,6 @@ struct Exercise: Codable, Equatable, Identifiable {
     var advancementCriteria: String
     /// True when the movement is doable in a small space with only a floor and wall.
     var apartmentFriendly: Bool
-    /// The id of the rung this movement is a **Variation** of (ADR-0018, `CONTEXT.md` "Variation"): a
-    /// same-difficulty alternative to a rung, such as another hand or foot position of the same movement.
-    /// A Variation sits alone in its own one-rung chain, never in a ladder, and fills a 60-minute Push or Pull Day's fifth slot
-    /// only while its parent is the user's current rung and Trainer art exists for both Trainers. It never
-    /// advances anything (`StationRole.variation`). `nil` for every other movement; optional so the
-    /// catalog and an already-persisted `Exercise` decode unchanged.
-    var variationOf: String? = nil
     /// The withdrawn movements this rung takes the place of on a user's progression (ADR-0020): a log of
     /// any of them places the user on this rung, as if they had worked it, so someone partway up a ladder
     /// when its bottom or top rungs were removed keeps their place instead of starting the ladder over.

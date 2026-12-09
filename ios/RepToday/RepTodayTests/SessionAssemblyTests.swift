@@ -184,14 +184,15 @@ final class SessionAssemblyTests: XCTestCase {
 
     /// The length bands themselves (decision 7, ADR-0018), bound to literals so a drifted boundary fails
     /// here: warm-up 1 stretch up to 10 minutes and 2 beyond; cooldown none up to 10, 1 at 15-20, 2 from
-    /// 30; main slots 1 at 5, 2 at 10-15, 3 at 20-30, 4 at 45, 5 at 60; Core Sprinkles none up to 10, 1 at
-    /// 15-30, 2 at 45-60, and one more with Abs wherever core appears.
+    /// 30; main slots 1 at 5, 2 at 10-15, 3 at 20-30; Core Sprinkles none up to 10 and 1 at 15-30, and
+    /// one more with Abs wherever core appears (ADR-0027).
     func testLengthBandsAreLeanAndLengthScaled() {
-        let warmup = [5: 1, 10: 1, 15: 2, 20: 2, 30: 2, 45: 2, 60: 2]
-        let cooldown = [5: 0, 10: 0, 15: 1, 20: 1, 30: 2, 45: 2, 60: 2]
-        let mains = [5: 1, 10: 2, 15: 2, 20: 3, 30: 3, 45: 4, 60: 5]
-        let core = [5: 0, 10: 0, 15: 1, 20: 1, 30: 1, 45: 2, 60: 2]
-        let coreWithAbs = [5: 0, 10: 0, 15: 2, 20: 2, 30: 2, 45: 3, 60: 3]
+        let warmup = [5: 1, 10: 1, 15: 2, 20: 2, 30: 2]
+        let cooldown = [5: 0, 10: 0, 15: 1, 20: 1, 30: 2]
+        let mains = [5: 1, 10: 2, 15: 2, 20: 3, 30: 3]
+        let core = [5: 0, 10: 0, 15: 1, 20: 1, 30: 1]
+        let coreWithAbs = [5: 0, 10: 0, 15: 2, 20: 2, 30: 2]
+        XCTAssertEqual(lengths, [5, 10, 15, 20, 30])
         for minutes in lengths {
             XCTAssertEqual(SessionAssembly.warmupExerciseCount(forRequestedMinutes: minutes), warmup[minutes], "\(minutes)")
             XCTAssertEqual(SessionAssembly.cooldownExerciseCount(forRequestedMinutes: minutes), cooldown[minutes], "\(minutes)")
@@ -336,8 +337,8 @@ final class SessionAssemblyTests: XCTestCase {
 
     // MARK: - Sets and rests
 
-    /// Every circuit station runs four sets with one shared rest after a round, at most the round-rest cap
-    /// for the length and level; every stretch is one set with the bookend rest.
+    /// Every circuit station runs four sets with one shared rest after a round, at most the one round-rest
+    /// cap; every stretch is one set with the bookend rest.
     func testCircuitStationsShareFourSetsAndOneRoundRest() {
         for level in FitnessLevel.allCases {
             for day in TrainingDay.rotation {
@@ -350,7 +351,7 @@ final class SessionAssemblyTests: XCTestCase {
                             let rests = Set(block.exercises.map(\.restSeconds))
                             XCTAssertEqual(rests.count, 1, "\(label): round rest \(rests.sorted())")
                             XCTAssertLessThanOrEqual(
-                                rests.first ?? 0, SessionAssembly.roundRestCap(for: level, requestedMinutes: minutes), label
+                                rests.first ?? 0, SessionAssembly.maxRoundRestSeconds, label
                             )
                             XCTAssertGreaterThanOrEqual(rests.first ?? 0, SessionAssembly.baseRoundRestSeconds, label)
                         } else {
@@ -362,27 +363,27 @@ final class SessionAssemblyTests: XCTestCase {
         }
     }
 
-    /// The rest rails (decision 17): the rest after a round starts at 15 seconds and grows to 60 on a
-    /// session of 30 minutes or less, or to the level cap (beginner 2:00, intermediate 1:30, advanced 1:00)
-    /// on a 45 or 60 minute one; the pause between stations is 15 seconds and grows to at most 60; no rest
-    /// the player opens runs past two minutes.
-    func testRestRailsFollowLengthAndLevel() {
+    /// The rest rails (decision 17, ADR-0027): the rest after a round starts at 15 seconds and grows to at
+    /// most 60 at every length and level; the pause between stations is a fixed 15 seconds; no rest the
+    /// player opens runs past two minutes, the ceiling a session saved at 45 or 60 minutes still needs.
+    func testRestRailsAreOneRoundRestCapAndAFixedPause() {
         XCTAssertEqual(SessionAssembly.baseRoundRestSeconds, 15)
         XCTAssertEqual(SessionAssembly.transitionSeconds, 15)
-        XCTAssertEqual(SessionAssembly.maxTransitionSeconds, 60)
+        XCTAssertEqual(SessionAssembly.maxRoundRestSeconds, 60)
         XCTAssertEqual(SessionAssembly.maxRestSeconds, 120)
         XCTAssertLessThanOrEqual(SessionAssembly.mobilityRestSeconds, SessionAssembly.maxRestSeconds)
-        for minutes in [5, 10, 15, 20, 30] {
-            for level in FitnessLevel.allCases {
-                XCTAssertEqual(SessionAssembly.roundRestCap(for: level, requestedMinutes: minutes), 60, "\(level) \(minutes)")
+        XCTAssertLessThanOrEqual(SessionAssembly.maxRoundRestSeconds, SessionAssembly.maxRestSeconds)
+        for level in FitnessLevel.allCases {
+            for day in TrainingDay.rotation {
+                for minutes in lengths {
+                    let workout = assemble(minutes: minutes, user: user(level: level), logs: someHistory(), day: day)
+                    for block in workout.blocks where SessionAssembly.isCircuit(block.category) {
+                        XCTAssertEqual(block.transitionSeconds, SessionAssembly.transitionSeconds, "\(level) \(day) \(minutes)")
+                        XCTAssertLessThanOrEqual(block.exercises.map(\.restSeconds).max() ?? 0, 60, "\(level) \(day) \(minutes)")
+                    }
+                }
             }
         }
-        for minutes in [45, 60] {
-            XCTAssertEqual(SessionAssembly.roundRestCap(for: .beginner, requestedMinutes: minutes), 120)
-            XCTAssertEqual(SessionAssembly.roundRestCap(for: .intermediate, requestedMinutes: minutes), 90)
-            XCTAssertEqual(SessionAssembly.roundRestCap(for: .advanced, requestedMinutes: minutes), 60)
-        }
-        XCTAssertLessThanOrEqual(SessionAssembly.roundRestCap(for: .beginner, requestedMinutes: 60), SessionAssembly.maxRestSeconds)
     }
 
     // MARK: - Latency under 100ms
@@ -418,8 +419,6 @@ final class SessionAssemblyTests: XCTestCase {
                             let value = item.reps ?? item.durationSeconds ?? 0
                             let kind = RepGrammar.kind(of: exercise)
                             switch item.role {
-                            case .variation?:
-                                XCTFail("\(label): the shipping catalog carries no Variation, so none is ever served")
                             case .main?, .core?:
                                 XCTAssertGreaterThanOrEqual(value, RepGrammar.shortSessionFloor(for: kind), "\(label): \(exercise.id)")
                                 XCTAssertLessThanOrEqual(value, RepGrammar.earnedRange(for: exercise, level: level).upperBound, "\(label): \(exercise.id)")

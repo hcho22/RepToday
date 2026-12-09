@@ -427,7 +427,7 @@ final class PushLegsLadderTests: XCTestCase {
                     "\(id) / \(trainer)"
                 )
             }
-            XCTAssertTrue(SessionAssembly.hasBundledTrainerArt(exercise), id)
+            XCTAssertTrue(resolver.hasFullArt(exerciseId: exercise.id), id)
         }
     }
 

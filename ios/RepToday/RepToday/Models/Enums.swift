@@ -160,8 +160,9 @@ enum MovementAudience: String, Codable, CaseIterable, Hashable {
 // MARK: - SessionShape
 
 /// The structural shape the engine selects from requested minutes:
-/// `singleFocus` for 5-10 min (one pillar, done well) and `blend` for 11-60 min
-/// (multiple pillars, warm-up always, cooldown over 10 min).
+/// `singleFocus` for 5-10 min (one pillar, done well) and `blend` for 11-30 min
+/// (multiple pillars, warm-up always, cooldown over 10 min). A `Workout` saved at 45 or 60 minutes
+/// before the 30-minute cap (ADR-0027) carries `blend` and decodes unchanged.
 enum SessionShape: String, Codable, CaseIterable, Identifiable, Hashable {
     case singleFocus = "single_focus"
     case blend

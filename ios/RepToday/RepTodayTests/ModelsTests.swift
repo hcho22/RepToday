@@ -172,6 +172,42 @@ final class ModelsTests: XCTestCase {
         }
     }
 
+    func testExerciseCarryingTheRetiredVariationOfKeyStillDecodes() throws {
+        // ADR-0027 retired the Variation and its `variationOf` field. No shipped catalog entry ever carried
+        // it, but synthesized `Codable` ignores an unknown key, so an exercise persisted with it - inside an
+        // active-session snapshot or a sync payload - still decodes with every real field intact.
+        let legacy = """
+        {
+          "id": "push_close_grip", "displayName": "Close-Grip Push-Up",
+          "pillar": "strength", "movementPattern": "push", "category": "strength",
+          "difficulty": 2, "phase": "discipline", "equipment": [], "isHold": false,
+          "defaultReps": 10, "estimatedTimePerSetSeconds": 45, "metValue": 3.8,
+          "progressionChainId": "push_close_grip", "progressionOrder": 0,
+          "advancementCriteria": "3x15 clean reps", "apartmentFriendly": true,
+          "variationOf": "push_standard"
+        }
+        """.data(using: .utf8)!
+        let decoded = try decoder.decode(Exercise.self, from: legacy)
+        XCTAssertEqual(decoded.id, "push_close_grip")
+        XCTAssertEqual(decoded.defaultReps, 10)
+        XCTAssertEqual(decoded.progressionChainId, "push_close_grip")
+    }
+
+    func testALoggedExerciseWithoutARoleDecodesAndCountsForProgression() throws {
+        // A log written before Training Days carries no role; with the Variation role gone, every role a
+        // log can carry still decodes, and a role-less station still counts.
+        let legacy = """
+        {
+          "id": "\(UUID().uuidString)", "exerciseId": "push_standard", "pillar": "strength",
+          "movementPattern": "push", "completedSets": [{"reps": 12}], "skipped": false
+        }
+        """.data(using: .utf8)!
+        let decoded = try decoder.decode(LoggedExercise.self, from: legacy)
+        XCTAssertNil(decoded.role)
+        XCTAssertTrue(decoded.countsForProgression)
+        XCTAssertEqual(StationRole.allCases, [.main, .practice, .core, .recovery])
+    }
+
     // MARK: - CompletedSet (each optional independently)
 
     func testCompletedSetRoundTripReps() {

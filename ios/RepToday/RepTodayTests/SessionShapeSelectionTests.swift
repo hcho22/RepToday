@@ -1,12 +1,12 @@
 import XCTest
 @testable import RepToday
 
-/// Tests pipeline Step 1 of the deterministic engine (US-C01, extended in US-E01): selecting the
-/// session shape from the user's requested minutes across the full 5-60 range.
+/// Tests pipeline Step 1 of the deterministic engine (US-C01): selecting the session shape from the
+/// user's requested minutes across the 5-30 range (ADR-0027).
 ///
-/// Step 1 is a total, pure function of the minutes alone, so the suite pins the documented
-/// quick-start values (5/10/15/20/30/45/60), the exact boundaries the PRD calls out (10, 20, 40),
-/// clamping to the supported range, determinism, and the mapping from the engine-internal
+/// Step 1 is a total, pure function of the minutes alone, so the suite pins the lengths on offer
+/// (5/10/15/20/30), the exact boundaries (10, 20), clamping to the supported range (30 is the
+/// ceiling), determinism, and the mapping from the engine-internal
 /// `SessionShapeTemplate` back to the canonical `SessionShape` stored on a `Workout`.
 final class SessionShapeSelectionTests: XCTestCase {
 
@@ -32,15 +32,7 @@ final class SessionShapeSelectionTests: XCTestCase {
         XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 30), .blendFull)
     }
 
-    func testFortyFiveMinutesIsBlendExtended() {
-        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 45), .blendExtended)
-    }
-
-    func testSixtyMinutesIsBlendExtended() {
-        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 60), .blendExtended)
-    }
-
-    // MARK: - Boundaries (10, 20, 40)
+    // MARK: - Boundaries (10, 20)
 
     /// The single-focus / blend boundary: 10 stays single-focus, 11 tips into a light blend.
     func testSingleFocusToBlendLightBoundary() {
@@ -54,23 +46,23 @@ final class SessionShapeSelectionTests: XCTestCase {
         XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 21), .blendFull)
     }
 
-    /// The full / extended boundary: 40 stays full, 41 tips into an extended blend.
-    func testBlendFullToBlendExtendedBoundary() {
-        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 40), .blendFull)
-        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 41), .blendExtended)
-    }
+    // MARK: - Full supported range sweep (5-30)
 
-    // MARK: - Full supported range sweep (5-60)
+    /// The supported range is the one owner's (`SessionLength.range`), 5-30.
+    func testTheSupportedRangeIsFiveToThirty() {
+        XCTAssertEqual(SessionShapeTemplate.supportedRange, 5...30)
+        XCTAssertEqual(SessionShapeTemplate.supportedRange, SessionLength.range)
+        XCTAssertEqual(SessionShapeTemplate.allCases, [.singleFocus, .blendLight, .blendFull])
+    }
 
     /// Every supported minute resolves to exactly the documented band, with no gaps.
     func testEverySupportedMinuteFallsInTheExpectedBand() {
-        for minutes in 5...60 {
+        for minutes in 5...30 {
             let expected: SessionShapeTemplate
             switch minutes {
             case ...10: expected = .singleFocus
             case 11...20: expected = .blendLight
-            case 21...40: expected = .blendFull
-            default: expected = .blendExtended
+            default: expected = .blendFull
             }
             XCTAssertEqual(
                 SessionShapeTemplate.select(requestedMinutes: minutes),
@@ -90,11 +82,12 @@ final class SessionShapeSelectionTests: XCTestCase {
         XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: -30), .singleFocus)
     }
 
-    /// Requests above 60 clamp down to the extended-blend ceiling rather than trapping.
-    func testAboveRangeClampsToBlendExtended() {
-        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 60), .blendExtended)
-        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 61), .blendExtended)
-        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 120), .blendExtended)
+    /// Requests above 30 clamp down to the full-blend ceiling rather than trapping.
+    func testAboveRangeClampsToBlendFull() {
+        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 31), .blendFull)
+        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 45), .blendFull)
+        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 60), .blendFull)
+        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 120), .blendFull)
     }
 
     // MARK: - Determinism
@@ -115,7 +108,6 @@ final class SessionShapeSelectionTests: XCTestCase {
         XCTAssertEqual(SessionShapeTemplate.singleFocus.shape, .singleFocus)
         XCTAssertEqual(SessionShapeTemplate.blendLight.shape, .blend)
         XCTAssertEqual(SessionShapeTemplate.blendFull.shape, .blend)
-        XCTAssertEqual(SessionShapeTemplate.blendExtended.shape, .blend)
     }
 
     /// Only the single-focus band produces a single-focus `Workout`; every blend collapses
@@ -124,6 +116,6 @@ final class SessionShapeSelectionTests: XCTestCase {
         XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 8).shape, .singleFocus)
         XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 15).shape, .blend)
         XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 25).shape, .blend)
-        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 50).shape, .blend)
+        XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: 30).shape, .blend)
     }
 }
