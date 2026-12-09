@@ -13,7 +13,7 @@ import XCTest
 /// the warm-up and cooldown of a fresh user's Training Day, the before/after evidence US-FT10 asks for.
 final class FixedTargetSessionSweepTests: XCTestCase {
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
     private let evidenceLengths: Set<Int> = [15, 30, 45, 60]
     private let calendar = TrainingDayFixtures.calendar
     private let asOf = TrainingDayFixtures.asOf

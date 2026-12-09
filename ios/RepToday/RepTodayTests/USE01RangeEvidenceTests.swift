@@ -137,7 +137,7 @@ final class USE01RangeEvidenceTests: XCTestCase {
         print("E2E| ============================================================")
 
         // Includes the two durations the extended band newly unlocks: 45 and 60.
-        for minutes in [5, 10, 15, 20, 30, 45, 60] {
+        for minutes in SessionLength.choices {
             let template = SessionShapeTemplate.select(requestedMinutes: minutes)
             let workout = SessionAssembly.assemble(
                 requestedMinutes: minutes, user: user(), library: library,

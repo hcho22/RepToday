@@ -14,7 +14,7 @@ import XCTest
 /// history, a cold-start one and a seasoned one.
 final class TrainingDayFitHarnessTests: XCTestCase {
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     private let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)

@@ -25,7 +25,7 @@ final class DifferentWorkoutTests: XCTestCase {
         calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 12))!
     }
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     /// Far beyond any real sequence: every press that does not cycle shows at least one move no earlier
     /// press in the sequence showed, and the catalog is finite.
@@ -294,7 +294,7 @@ final class DifferentWorkoutTests: XCTestCase {
     func testTheSameInputsAndPressCountGiveTheSameWorkout() async throws {
         let library = try await library()
         for scenario in scenarios(library: library) {
-            for minutes in [5, 20, 60] {
+            for minutes in [5, 20] {
                 let once = sequence(scenario, minutes: minutes, presses: 6, library: library).map(content)
                 let again = sequence(scenario, minutes: minutes, presses: 6, library: library).map(content)
                 XCTAssertEqual(once, again, "\(scenario.name) \(minutes) min is not deterministic")

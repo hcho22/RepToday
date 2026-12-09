@@ -101,7 +101,7 @@ final class SessionShapeSelectionTests: XCTestCase {
 
     /// Same input always yields the same shape - the function is pure (no profile/history/clock).
     func testSelectionIsDeterministic() {
-        for minutes in [5, 10, 15, 20, 30, 45, 60] {
+        for minutes in SessionLength.choices {
             let first = SessionShapeTemplate.select(requestedMinutes: minutes)
             for _ in 0..<50 {
                 XCTAssertEqual(SessionShapeTemplate.select(requestedMinutes: minutes), first)

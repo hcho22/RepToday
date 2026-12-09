@@ -7,7 +7,7 @@ import SwiftUI
 /// never a picker to clear before moving. There is no XP, no levels, and no badges; every token
 /// comes from `Theme`.
 ///
-/// US-J01 adds the non-blocking duration chip: a one-tap row offering 5/10/15/20/30/45/60 that
+/// US-J01 adds the non-blocking duration chip: a one-tap row offering 5/10/15/20/30 (`SessionLength`) that
 /// regenerates the session in place while Start stays present and enabled. US-J02 surfaces the three
 /// read-only ways the personalization is *felt* - the Variety Language line ("what today is"), the
 /// forgiving Consistency Score ("how I'm doing", always identity-framed), and the policy note ("what

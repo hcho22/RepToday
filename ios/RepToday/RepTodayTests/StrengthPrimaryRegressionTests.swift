@@ -22,7 +22,7 @@ final class StrengthPrimaryRegressionTests: XCTestCase {
 
     // MARK: - Fixtures
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     private var library: [Exercise] = []
 
@@ -198,7 +198,7 @@ final class StrengthPrimaryRegressionTests: XCTestCase {
     func testBookendsMatchTheDayAcrossRegimes() throws {
         for regime in regimes {
             for day in TrainingDay.rotation {
-                for minutes in [15, 20, 30, 45, 60] {
+                for minutes in [15, 20, 30] {
                     let workout = regime.generate(minutes, day)
                     var fallbacks = 0
                     for category in [ExerciseCategory.warmup, .cooldown] {

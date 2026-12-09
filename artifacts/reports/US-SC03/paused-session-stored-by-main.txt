@@ -1,0 +1,13 @@
+requestedMinutes 45; paused at step 5 of 9, round 1
+Warm-Up (warmup), pause between stations None
+  mobility_wall_chest_opener role=None 1 x 30 s, rest 15 s
+  mobility_arm_circles role=None 1 x 10 reps, rest 15 s
+Push Day (strength), pause between stations 35
+  push_standard role=main 4 x 30 reps, rest 25 s
+  push_floor_dips role=main 4 x 30 reps, rest 25 s
+  push_wide role=practice 4 x 10 reps, rest 25 s
+  core_forearm_plank role=core 4 x 30 s, rest 25 s
+  core_bird_dog role=core 4 x 15 reps, rest 25 s
+Cooldown (cooldown), pause between stations None
+  mobility_cobra role=None 1 x 30 s, rest 15 s
+  mobility_down_dog role=None 1 x 30 s, rest 15 s

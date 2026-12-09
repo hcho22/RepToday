@@ -22,9 +22,9 @@ final class FoundationsUITests: XCTestCase {
         finishOnboardingThroughSaveYourPlan(in: app)
         app.answerHealthPromptIfPresented()
         XCTAssertTrue(advanceToTrainingDay("Pull Day", in: app), "Today never reached a Pull Day")
-        XCTAssertTrue(app.buttons["60 minute session"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["30 minute session"].waitForExistence(timeout: 15))
         let chips = app.descendants(matching: .scrollView)
-            .containing(.button, identifier: "60 minute session").allElementsBoundByIndex.last!
+            .containing(.button, identifier: "30 minute session").allElementsBoundByIndex.last!
         // At the largest text sizes the chip row can sit below Today's fold, or above it when Today kept
         // a scrolled position through the session; drag toward it.
         let today = app.descendants(matching: .scrollView).firstMatch
@@ -34,10 +34,10 @@ final class FoundationsUITests: XCTestCase {
         XCTAssertTrue(fiveMinutes.isHittable, "Today never brought the session length chips into reach")
         // XCTest raises an error for an off-screen horizontal chip's activation point instead of
         // returning false from isHittable. Scroll by its actual frame before asking it to tap.
-        for _ in 0..<4 where app.buttons["60 minute session"].frame.maxX > chips.frame.maxX {
+        for _ in 0..<4 where app.buttons["30 minute session"].frame.maxX > chips.frame.maxX {
             chips.swipeLeft()
         }
-        app.buttons["60 minute session"].tap()
+        app.buttons["30 minute session"].tap()
 
         let pulls = ["Superman Hold", "Reverse Snow Angel",
                      "Wall Scapular Pull", "Supine Floor Row", "Single-Arm Supine Floor Row"]

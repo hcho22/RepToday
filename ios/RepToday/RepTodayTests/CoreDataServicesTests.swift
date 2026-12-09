@@ -91,14 +91,14 @@ final class CoreDataServicesTests: XCTestCase {
         try await service.save(second)
 
         var aggregateWriter = second
-        aggregateWriter.duration = .seeded(minutes: 45)
+        aggregateWriter.duration = .seeded(minutes: 20)
         try await service.save(aggregateWriter)
         try await service.advancePhase(to: .strength, for: second.id)
 
         let secondReload = try await service.currentUser()
         reloaded = try XCTUnwrap(secondReload)
         XCTAssertEqual(reloaded.phase, .strength)
-        XCTAssertEqual(reloaded.duration.defaultMinutes, 45)
+        XCTAssertEqual(reloaded.duration.defaultMinutes, 20)
 
         let unchanged = try await service.advancePhase(to: .discipline, for: second.id)
         XCTAssertEqual(unchanged, reloaded)

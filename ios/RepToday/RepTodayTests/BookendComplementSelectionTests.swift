@@ -22,7 +22,7 @@ final class BookendComplementSelectionTests: XCTestCase {
 
     // MARK: - Fixtures
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     private func library() async throws -> [Exercise] {
         try await MockExerciseService().exercises()
@@ -225,18 +225,19 @@ final class BookendComplementSelectionTests: XCTestCase {
     }
 
     /// Only a press that staying inside the matches would leave rebuilding the session it replaces brings in
-    /// an unmatched stretch, and then exactly one: a Discipline beginner or intermediate's 45 and 60 minute Push Day
-    /// already holds all four push stretches they are offered, both push ladders and both core ladders, and
+    /// an unmatched stretch, and then exactly one: a Discipline beginner or intermediate's 30 minute Push Day
+    /// with the Abs Focus Area already holds all four push stretches they are offered, both push ladders and
+    /// both core ladders, and
     /// on main a press changed that session, so it still does - by swapping one bookend stretch for an
     /// unmatched one it has not shown and keeping the other three matches. The default session stays all
     /// matches.
     func testAPressThatWouldShowNothingNewSwapsInOneUnmatchedStretch() async throws {
         let library = try await library()
         for level in [FitnessLevel.beginner, .intermediate] {
-            let user = TrainingDayFixtures.user(level: level)
+            let user = TrainingDayFixtures.user(level: level, focusAreas: [.abs])
             let pool = ExercisePoolFilter.eligiblePool(from: library, user: user, recentLogs: [])
             let offered = pool.filter { $0.pillar == .mobility && matches($0, .push) }
-            for minutes in [45, 60] {
+            for minutes in [30] {
                 let label = "\(level) \(minutes) min"
                 let shown = assemble(minutes: minutes, day: .push, library: library, user: user)
                 let shownStretches = bookendStretches(shown)
@@ -295,13 +296,14 @@ final class BookendComplementSelectionTests: XCTestCase {
         }
     }
 
-    /// Press after press, a Discipline beginner's 45 and 60 minute Push Day alternates: the first press would
+    /// Press after press, a Discipline beginner's 30 minute Push Day with the Abs Focus Area alternates:
+    /// the first press would
     /// rebuild the default, so it swaps exactly one bookend stretch for an unmatched one; the next press
     /// would rebuild the default, not the session it replaces, so it returns the default; and so on.
     func testRepeatedPressesOnABeginnerLongPushDayAlternateWithOneUnmatchedSwap() async throws {
         let library = try await library()
-        let user = TrainingDayFixtures.user(level: .beginner)
-        for minutes in [45, 60] {
+        let user = TrainingDayFixtures.user(level: .beginner, focusAreas: [.abs])
+        for minutes in [30] {
             let sequence = pressSequence(5, minutes: minutes, day: .push, user: user, library: library)
             let ids = sequence.map(SessionVariation.exerciseIds(in:))
             for (index, workout) in sequence.enumerated() {

@@ -87,7 +87,7 @@ final class FirstWeekContrastTests: XCTestCase {
         let cap = try XCTUnwrap(SessionPolicy.seeded(forFitnessLevel: .beginner).coldStartContract?.cappedMaxDifficulty)
         for sessionsLogged in 0..<3 {
             for day in TrainingDay.rotation {
-                for minutes in [5, 10, 15, 20, 30, 45, 60] {
+                for minutes in SessionLength.choices {
                     let workout = assemble(
                         minutes: minutes, user: deskWorker(sessionsLogged: sessionsLogged), logs: [], day: day,
                         asOf: TrainingDayFixtures.asOf

@@ -89,12 +89,19 @@ final class FixedTargetTests: XCTestCase {
         }
     }
 
-    /// PRD validation (US-FT01): at 45 minutes the plank and Dead Bug stations prescribe exactly their
-    /// level's numbers, and a Side Plank station still prescribes its Earned Reps.
-    func testFortyFiveMinuteSessionsServeTheTargetsAndSidePlankItsEarnedReps() throws {
+    /// PRD validation (US-FT01): at 30 minutes the plank and Dead Bug stations carry exactly their level's
+    /// numbers as Earned Reps and serve them - except the advanced 3:00 plank, which a 30-minute session
+    /// may cut like any station (US-FT03) - and a Side Plank station still prescribes its Earned Reps.
+    func testThirtyMinuteSessionsServeTheTargetsAndSidePlankItsEarnedReps() throws {
         for level in FitnessLevel.allCases {
-            let plan = forcedPlan(level: level, minutes: 45)
-            XCTAssertEqual(station("core_forearm_plank", in: plan)?.value, [30, 60, 180][level.rank], "\(level) plank")
+            let plan = forcedPlan(level: level, minutes: 30)
+            let plank = try XCTUnwrap(station("core_forearm_plank", in: plan), "\(level) plank")
+            if level == .advanced {
+                XCTAssertLessThanOrEqual(plank.value, 180, "\(level) plank")
+                XCTAssertGreaterThanOrEqual(plank.value, RepGrammar.shortSessionFloor(for: .hold), "\(level) plank")
+            } else {
+                XCTAssertEqual(plank.value, [30, 60, 180][level.rank], "\(level) plank")
+            }
             XCTAssertEqual(station("core_dead_bug", in: plan)?.value, [10, 15, 20][level.rank], "\(level) Dead Bug")
             XCTAssertEqual(station("core_forearm_plank", in: plan)?.earned, [30, 60, 180][level.rank])
             XCTAssertEqual(station("core_dead_bug", in: plan)?.earned, [10, 15, 20][level.rank])
@@ -103,7 +110,7 @@ final class FixedTargetTests: XCTestCase {
         // An intermediate who cleared Forearm Plank works Side Plank at its own Earned Reps.
         let sidePlank = try exercise("core_side_plank")
         let cleared = [plankLog(seconds: 60, earned: 60, daysAgo: 2)]
-        let plan = forcedPlan(level: .intermediate, minutes: 45, logs: cleared + [birdDogCleared()])
+        let plan = forcedPlan(level: .intermediate, minutes: 30, logs: cleared + [birdDogCleared()])
         let item = try XCTUnwrap(station("core_side_plank", in: plan), "Side Plank is the plank ladder's current rung")
         let earned = AdaptiveOverload.earned(for: sidePlank, level: .intermediate, recentLogs: cleared)
         XCTAssertEqual(item.earned, RepGrammar.served(earned: earned, for: sidePlank, level: .intermediate))
@@ -149,11 +156,12 @@ final class FixedTargetTests: XCTestCase {
     /// A long session fills its time through other stations and rest, never by padding a Fixed Target.
     func testALongSessionNeverPadsAFixedTarget() {
         for level in FitnessLevel.allCases {
-            for minutes in [45, 60] {
+            for minutes in [30] {
                 let plan = forcedPlan(level: level, minutes: minutes)
                 for id in ["core_forearm_plank", "core_dead_bug"] {
                     let item = station(id, in: plan)
-                    XCTAssertEqual(item?.value, item?.earned, "\(level) \(minutes) min pads \(id)")
+                    // At most the target: a 30-minute session may cut the advanced 3:00 plank, never pad it.
+                    XCTAssertLessThanOrEqual(item?.value ?? .max, item?.earned ?? 0, "\(level) \(minutes) min pads \(id)")
                     XCTAssertEqual(item?.ceiling, item?.earned, "\(level) \(minutes) min leaves \(id) room to pad")
                 }
                 XCTAssertLessThanOrEqual(abs(plan.totalSeconds - minutes * 60), SessionAssembly.toleranceSeconds)
@@ -298,7 +306,7 @@ final class FixedTargetTests: XCTestCase {
         let plank = try exercise("core_forearm_plank")
         let beforeTheBreak = [plankLog(seconds: 180, earned: 180, daysAgo: 20, difficulty: .tooHard)]
         XCTAssertTrue(ReturnOverride.isReturn(recentLogs: beforeTheBreak, asOf: asOf, calendar: calendar))
-        let returnPlan = forcedPlan(level: .advanced, minutes: 45, logs: beforeTheBreak + [birdDogCleared(daysAgo: 21)])
+        let returnPlan = forcedPlan(level: .advanced, minutes: 30, logs: beforeTheBreak + [birdDogCleared(daysAgo: 21)])
         let eased = try XCTUnwrap(station("core_forearm_plank", in: returnPlan))
         XCTAssertLessThan(eased.value, 180)
         XCTAssertGreaterThanOrEqual(eased.value, RepGrammar.shortSessionFloor(for: .hold))
@@ -333,10 +341,14 @@ final class FixedTargetTests: XCTestCase {
             SessionAssembly.fit(&plan, targetSeconds: minutes * 60)
             return plan
         }
-        let practices = plan(library, minutes: 45).stations.filter { $0.role == .practice }
-        XCTAssertEqual(practices.count, 2)
+        let practices = plan(library, minutes: 30).stations.filter { $0.role == .practice }
+        XCTAssertEqual(practices.count, 1)
         let previewed = try XCTUnwrap(practices.first?.exercise)
         XCTAssertNil(previewed.fixedTarget)
+        let before = try XCTUnwrap(practices.first)
+        XCTAssertEqual(before.value, RepGrammar.practiceValue(for: RepGrammar.kind(of: previewed)),
+                       "a Practice station without a Fixed Target keeps its Practice value")
+        XCTAssertEqual(before.floor, before.value, "and a short session leaves it where it is")
 
         var catalog = library
         let index = try XCTUnwrap(catalog.firstIndex { $0.id == previewed.id })
@@ -347,16 +359,13 @@ final class FixedTargetTests: XCTestCase {
         }
         let target = try XCTUnwrap(RepGrammar.fixedTarget(for: catalog[index], level: .beginner))
 
-        let long = plan(catalog, minutes: 45)
+        let long = plan(catalog, minutes: 30)
         let practice = try XCTUnwrap(long.stations.first { $0.exercise.id == previewed.id })
         XCTAssertEqual(practice.role, .practice)
         XCTAssertEqual(practice.value, target)
         XCTAssertNil(practice.earned, "a Practice station records no Earned Reps")
         XCTAssertEqual(practice.materialize(restSeconds: 15).role?.advancesProgression, false)
-        let other = try XCTUnwrap(long.stations.first { $0.role == .practice && $0.exercise.id != previewed.id })
-        XCTAssertEqual(other.value, RepGrammar.practiceValue(for: RepGrammar.kind(of: other.exercise)))
         XCTAssertEqual(practice.floor, RepGrammar.shortSessionFloor(for: RepGrammar.kind(of: previewed)), "a short session may cut it")
-        XCTAssertEqual(other.floor, other.value, "every other Practice value stays where it is")
 
         let deadBug = try exercise("core_dead_bug")
         XCTAssertEqual(RepGrammar.practiceValue(for: deadBug, level: .beginner), 10)
@@ -418,7 +427,7 @@ final class FixedTargetTests: XCTestCase {
         var sawPerSideHold = false
         for level in FitnessLevel.allCases {
             for day in TrainingDay.rotation {
-                for minutes in [5, 10, 15, 20, 30, 45, 60] {
+                for minutes in SessionLength.choices {
                     var plan = SessionAssembly.planSession(
                         requestedMinutes: minutes, user: TrainingDayFixtures.user(level: level, asOf: asOf),
                         library: library, recentLogs: [], trainingDay: day, asOf: asOf, calendar: calendar
@@ -521,7 +530,7 @@ final class FixedTargetTests: XCTestCase {
             recentLogs: logs ?? [birdDogCleared()],
             trainingDay: .push, asOf: asOf, calendar: calendar
         )
-        SessionAssembly.fit(&plan, targetSeconds: minutes * 60)
+        SessionAssembly.fit(&plan, targetSeconds: plan.requestedMinutes * 60)
         return plan
     }
 

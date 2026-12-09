@@ -16,7 +16,7 @@ import XCTest
 ///   (c) an out-of-range emphasis (huge, negative, zero) is equally inert and the session stays well formed.
 final class PatternEmphasisPolicyTests: XCTestCase {
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     private var library: [Exercise] = []
 

@@ -70,6 +70,10 @@ extension User {
     /// actually completes; `onboardingSeedMinutes` is the one-time answer from onboarding;
     /// `completedDurationEWMA` is the exponentially-weighted average of completed durations
     /// the AI Programmer maintains (US-F04) and is nil until at least one session is logged.
+    ///
+    /// Every length here stays inside what Rep Today offers (the 30-minute cap, US-SC02): decoding
+    /// (CoreData, a sync pull, any `Codable` path) and seeding snap both minute values to a length on
+    /// offer and cap the EWMA at the longest, so a 45 or 60 stored before the cap reads as 30.
     struct Duration: Codable, Equatable {
         /// Shown on the Ready Screen; set to the duration the user actually completes.
         var defaultMinutes: Int
@@ -81,8 +85,20 @@ extension User {
         /// Seeds a fresh Duration from an onboarding answer, so `defaultMinutes ==
         /// onboardingSeedMinutes` and there is no completed-duration history yet. Also the
         /// documented default for a legacy record (seeded from `profile.typicalAvailableMinutes`).
+        /// The answer is snapped to a length on offer.
         static func seeded(minutes: Int) -> Duration {
             Duration(defaultMinutes: minutes, onboardingSeedMinutes: minutes, completedDurationEWMA: nil)
+                .withinSessionLengths
+        }
+
+        /// This duration with both minute values snapped to a length on offer and the EWMA capped at
+        /// the longest (`SessionLength`).
+        var withinSessionLengths: Duration {
+            Duration(
+                defaultMinutes: SessionLength.snapped(defaultMinutes),
+                onboardingSeedMinutes: SessionLength.snapped(onboardingSeedMinutes),
+                completedDurationEWMA: completedDurationEWMA.map { min($0, Double(SessionLength.longest)) }
+            )
         }
     }
 
@@ -119,6 +135,34 @@ extension User {
         /// A brand-new user: no sessions logged yet, cold-start active, no band retired. The
         /// documented default for a legacy record that predates the `coldStart` field.
         static let fresh = ColdStart(sessionsLogged: 0, active: true)
+    }
+}
+
+extension User.Duration {
+    /// Decodes the stored values and snaps them (`withinSessionLengths`), so no reader ever sees a
+    /// length longer than Rep Today offers. Declared in an extension to keep the memberwise initializer.
+    init(from decoder: Decoder) throws {
+        self = try Stored(from: decoder).duration.withinSessionLengths
+    }
+
+    /// The values exactly as a record holds them, before the snap: read only to tell whether a record
+    /// still holds a length the snap changes, so the persistence layer rewrites it once and its account
+    /// copy reads at most 30 too (`CoreDataUserService.currentUser()`, a sync pull).
+    struct Stored: Decodable {
+        var defaultMinutes: Int
+        var onboardingSeedMinutes: Int
+        var completedDurationEWMA: Double?
+
+        var duration: User.Duration {
+            User.Duration(
+                defaultMinutes: defaultMinutes,
+                onboardingSeedMinutes: onboardingSeedMinutes,
+                completedDurationEWMA: completedDurationEWMA
+            )
+        }
+
+        /// Whether snapping changes what is stored.
+        var needsSnap: Bool { duration != duration.withinSessionLengths }
     }
 }
 

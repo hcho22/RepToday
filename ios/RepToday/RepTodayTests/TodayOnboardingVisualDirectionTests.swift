@@ -94,7 +94,8 @@ final class TodayOnboardingVisualDirectionTests: XCTestCase {
         let root = host.view!
         waitFor("5 minute session", in: root)
 
-        let chips = try frames(["5", "10", "15", "20", "30", "45", "60"].map { "\($0) minute session" }, in: root)
+        let chips = try frames(SessionLength.choices.map { "\($0) minute session" }, in: root)
+        XCTAssertEqual(chips.count, 5)
         for chip in chips {
             XCTAssertGreaterThanOrEqual(chip.minX, window.frame.minX, "a chip runs off the leading edge")
             XCTAssertLessThanOrEqual(chip.maxX, window.frame.maxX, "a chip runs off the trailing edge")

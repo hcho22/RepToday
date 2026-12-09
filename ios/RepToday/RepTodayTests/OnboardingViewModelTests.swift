@@ -137,8 +137,8 @@ final class OnboardingViewModelTests: XCTestCase {
             id: UUID(),
             workoutId: UUID(),
             completedAt: completedAt,
-            requestedMinutes: 60,
-            durationMinutes: 60,
+            requestedMinutes: 30,
+            durationMinutes: 30,
             wasReturn: false,
             shape: .blend,
             focusPillar: .strength,
@@ -161,11 +161,11 @@ final class OnboardingViewModelTests: XCTestCase {
             metValuesByExerciseId: ["push_standard": 5]
         )
 
-        // 5 MET x 74.8427 kg x 1 h.
-        XCTAssertEqual(sample.energyKilocalories, 374.21, accuracy: 0.05)
+        // 5 MET x 74.8427 kg x 0.5 h.
+        XCTAssertEqual(sample.energyKilocalories, 187.11, accuracy: 0.05)
         XCTAssertLessThan(
             sample.energyKilocalories,
-            5 * 165,
+            5 * 165 * 0.5,
             "the estimate must not be reading the raw pound value as kilograms"
         )
     }

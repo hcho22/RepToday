@@ -1,6 +1,6 @@
 import XCTest
 
-/// M1 exit criterion: a full 45-minute Training Day plays end to end in the running app, every movement
+/// M1 exit criterion: a full Training Day at the longest length, 30 minutes, plays end to end in the running app, every movement
 /// shows Trainer art, and Today moves on to the next group afterwards.
 ///
 /// Walks the session with the player's own early-advance controls (**Done**, **Skip rest**) so it runs
@@ -21,7 +21,7 @@ final class TrainingDayUITests: XCTestCase {
         super.tearDown()
     }
 
-    func testAFortyFiveMinuteTrainingDayPlaysEndToEndWithTrainerArtOnEveryMovement() {
+    func testAThirtyMinuteTrainingDayPlaysEndToEndWithTrainerArtOnEveryMovement() {
         // Onboard from the first screen, straight through on the primary button, so the session is built
         // for a real profile (a new user starts at Push).
         app.launch(.optedOutWithNoProbe, onboarded: false, answersHealthPrompt: false)
@@ -40,13 +40,14 @@ final class TrainingDayUITests: XCTestCase {
         XCTAssertNotNil(title, "Today never named its Training Day")
         let startingDay = title?.components(separatedBy: ":").first ?? ""
 
-        let fortyFive = app.buttons["45 minute session"]
-        XCTAssertTrue(fortyFive.waitForExistence(timeout: 10), "no 45 minute chip")
-        // The chip row scrolls sideways; bring the longer lengths on screen.
+        let thirty = app.buttons["30 minute session"]
+        XCTAssertTrue(thirty.waitForExistence(timeout: 10), "no 30 minute chip")
+        XCTAssertFalse(app.buttons["45 minute session"].exists, "30 minutes is the longest length on offer")
+        // The chip row scrolls sideways; bring the longest length on screen.
         app.buttons["15 minute session"].swipeLeft()
-        fortyFive.tap()
+        thirty.tap()
         XCTAssertNotNil(firstLabel(containing: "\(startingDay): ", timeout: 10))
-        attachScreenshot(named: "01-today-45")
+        attachScreenshot(named: "01-today-30")
 
         app.buttons["Start"].tap()
 
@@ -81,8 +82,8 @@ final class TrainingDayUITests: XCTestCase {
         attachScreenshot(named: "03-complete")
 
         XCTAssertGreaterThanOrEqual(illustrations.count, 6, "too few movements seen: \(illustrations)")
-        // ADR-0018: 2 warm-up + 4 main + 2 Core Sprinkles + 2 cooldown (no Focus Areas picked here).
-        XCTAssertLessThanOrEqual(illustrations.count, 10, "a 45 minute session serves at most 10 movements: \(illustrations.keys.sorted())")
+        // ADR-0018: 2 warm-up + 3 main + 1 Core Sprinkle + 2 cooldown (no Focus Areas picked here).
+        XCTAssertLessThanOrEqual(illustrations.count, 8, "a 30 minute session serves at most 8 movements: \(illustrations.keys.sorted())")
         // Every movement a session serves shows the Trainer.
         for (name, label) in illustrations {
             XCTAssertTrue(label.contains("trainer showing"), "\(name) shows no Trainer art: \(label)")

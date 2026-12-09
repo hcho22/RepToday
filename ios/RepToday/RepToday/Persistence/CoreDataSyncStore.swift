@@ -231,6 +231,11 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
             let localId = existing?.id ?? user.id
             guard try takesPrecedence(record, over: .profile, recordId: localId, rule: rule) else { return false }
             user.id = localId
+            if (try? SyncPayloadCoder.decode(StoredDuration.self, from: payload))?.duration?.needsSnap == true {
+                // The account still stores a length past the 30-minute cap (US-SC02): the phone reads it
+                // snapped, and tells the account once so its copy reads at most 30 too.
+                try CDSyncChange.markChanged(.profile, recordId: localId, in: context)
+            }
             let localPhase = existing?.phaseRaw.flatMap(Phase.init(rawValue:))
             var merged = localPhase.map { user.advancingPhase(to: $0) } ?? user
             if rule == .accountPlanWins, let phone = try? existing?.toUser() {
@@ -366,6 +371,11 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
         request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
         request.fetchLimit = 1
         return try context.fetch(request).first
+    }
+
+    /// A pulled profile's duration exactly as the account stores it, before the snap.
+    private struct StoredDuration: Decodable {
+        var duration: User.Duration.Stored?
     }
 }
 

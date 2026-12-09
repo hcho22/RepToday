@@ -74,6 +74,14 @@ extension CDUser {
         )
     }
 
+    /// Whether the stored duration holds a length the 30-minute cap snaps (US-SC02): `toUser()` reads it
+    /// snapped, and the record is rewritten once so what is stored, and synced, agrees. A legacy record with
+    /// no stored duration has nothing to rewrite; it reads seeded and snapped until its next save.
+    var storesDurationPastSessionLengths: Bool {
+        guard let durationData else { return false }
+        return (try? PersistenceCoder.decoder.decode(User.Duration.Stored.self, from: durationData))?.needsSnap ?? false
+    }
+
     /// Overwrites every attribute from `user`. Used for both inserts and updates - call it
     /// on a freshly-inserted `CDUser` or on one fetched by `id` to replace its contents.
     func update(from user: User) throws {
