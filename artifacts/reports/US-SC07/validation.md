@@ -5,7 +5,7 @@ Validated on 2026-12-08.
 ## Change
 
 - `convex/coachTools.ts`: `LENGTH_CHOICES` is `[5, 10, 15, 20, 30]` and is now the `change_today_length` schema's enum too, so the two cannot drift; `parseToolCalls` drops any other value.
-  `proposalReply` (the line the server stores when the model calls a tool but writes no text) now leads a length or Custom Workout card with "Rep Today sessions top out at 30 minutes." when the user asked for more than 30 minutes (`asksForLongerSession`).
+  `proposalReply` (the line the server stores when the model calls a tool but writes no text) now leads a 30-minute length card or a Custom Workout card with "Rep Today sessions top out at 30 minutes." when the user asked for more than 30 minutes (`asksForLongerSession`); a shorter length card, as in "I ran for an hour yesterday, just 15 minutes today", gets no such line.
 - `convex/coach.ts`: passes the user's message to `proposalReply`; the `1...120` today-snapshot check is unchanged, so an un-updated build 7 still gets replies.
 - `convex/coachModel.ts`: the stub matches 5-30 only and answers 45, 60, 90 or an hour with the plain answer and a 30 proposal.
 - `convex/coachPrompt.ts`: the instructions state the 5-30 rule, the plain "top out at 30" answer through the length tool, and no second session, stacking, gym or other app; Custom Workouts fit "the time they ask for, up to 30 minutes (or 15 to 25 minutes)" with the same answer for a longer request and the way the app counts a workout's time; "Usual session length" states at most 30.

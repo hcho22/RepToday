@@ -360,14 +360,16 @@ export function asksForLongerSession(message: string): boolean {
 /**
  * The reply stored when the model called tools but wrote no text, which models often do: one plain line
  * per kind of proposal, saying what the card below does - never that anything is done. Asked for more
- * than 30 minutes, a length or Custom Workout card is led by the plain answer that sessions top out at 30.
+ * than 30 minutes, a 30-minute length card or a Custom Workout card is led by the plain answer that sessions
+ * top out at 30; a shorter length card is not, since the longer number was not the request.
  */
 export function proposalReply(proposals: CoachProposal[], message = ""): string {
   if (proposals.length !== 1) {
     return "I've put those below for you to confirm.";
   }
   const [proposal] = proposals;
-  const topOut = (proposal.kind === "todayLength" || proposal.kind === "customWorkout") && asksForLongerSession(message) ? `${TOP_OUT_LINE} ` : "";
+  const capped = (proposal.kind === "todayLength" && proposal.minutes === Math.max(...LENGTH_CHOICES)) || proposal.kind === "customWorkout";
+  const topOut = capped && asksForLongerSession(message) ? `${TOP_OUT_LINE} ` : "";
   switch (proposal.kind) {
     case "outsideActivity":
       return "Nice work getting that in. Confirm below to log it.";

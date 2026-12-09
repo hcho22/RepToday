@@ -358,6 +358,18 @@ describe("tools become proposals; safety-owned moves are unreachable", () => {
       "Rep Today sessions top out at 30 minutes. Confirm below to make today's session 30 minutes.",
     );
     expect((await send(t, ALICE, "make it 30 minutes")).coach.text).toBe("Confirm below to make today's session 30 minutes.");
+    nextResponse = () => modelReply("", [{ name: "change_today_length", arguments: { minutes: 15 } }]);
+    expect((await send(t, ALICE, "I ran for an hour yesterday, just 15 minutes today")).coach.text).toBe(
+      "Confirm below to make today's session 15 minutes.",
+    );
+    nextResponse = () => modelReply("", [{ name: "change_today_length", arguments: { minutes: 20 } }]);
+    expect((await send(t, ALICE, "I have 2 hours free but want 20 minutes")).coach.text).toBe(
+      "Confirm below to make today's session 20 minutes.",
+    );
+    nextResponse = () => modelReply("", [{ name: "change_today_length", arguments: { minutes: 30 } }]);
+    const capped = await send(t, ALICE, "make it 60 minutes");
+    expect(capped.coach.text).toBe("Rep Today sessions top out at 30 minutes. Confirm below to make today's session 30 minutes.");
+    expect(capped.coach.proposals).toEqual([expect.objectContaining({ kind: "todayLength", minutes: 30, status: "proposed" })]);
     const workout = { id: "w", kind: "customWorkout" as const, status: "proposed" as const, workout: { title: "T", note: "", steps: [] } };
     expect(proposalReply([workout], "Write me a 60 minute workout for today.")).toMatch(/^Rep Today sessions top out at 30 minutes\. Here's a workout/);
     expect(proposalReply([workout], "Write me a 15 minute workout.")).toMatch(/^Here's a workout/);
