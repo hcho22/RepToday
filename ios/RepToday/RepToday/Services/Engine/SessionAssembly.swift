@@ -29,9 +29,10 @@ import Foundation
 ///   to the top of the level's range. Padding never moves Earned Reps or a rung - the prescription
 ///   records the Earned Reps it was built from. Only then does the rest after a round grow, up to
 ///   `maxRoundRestSeconds` (60); the pause between movements stays `transitionSeconds`. A session that
-///   still cannot fill runs short, honestly (`plannedSeconds`). The tolerance is `toleranceSeconds`
-///   (about three minutes), and a session never plans past it: one still over with every rep at the
-///   floor drops a station and runs short (ADR-0018).
+///   still cannot fill runs short, honestly (`plannedSeconds`), within `toleranceSeconds` (about three
+///   minutes) when its levers allow. A session never plans past the length picked except by the floor of
+///   the day's ladders (ADR-0027): one still over with every rep at the floor gives up the Abs extra
+///   Core Sprinkle, then a Practice Movement, never a ladder's rung or the base Core Sprinkle.
 ///
 /// Identity and the reference clock enter here: ids are fresh `UUID`s and `createdAt` is the
 /// caller-supplied `asOf`. The *content* of the session is a pure, deterministic function of the inputs,
@@ -723,29 +724,32 @@ enum SessionAssembly {
 
     // MARK: - Timing fit
 
-    /// Lands `plan` on `targetSeconds` (decisions 16-17), deterministically and in this order:
-    /// 1. **Cut** - while the session runs long, take a step off the main or core station with the most
-    ///    room above its short-session floor (the later station on a tie), a station a Focus Area covers
-    ///    only once no other station can give.
+    /// Lands `plan` at or under `targetSeconds` (decisions 16-17, ADR-0027), deterministically and in this
+    /// order:
+    /// 1. **Cut** - while the session runs past its length, take a step off the main or core station with
+    ///    the most room above its short-session floor (the later station on a tie), a station a Focus Area
+    ///    covers only once no other station can give.
     /// 2. **Pad** - while it runs short, add a step to the main or core station padded least so far (the
     ///    earlier station on a tie), up to the top of the level's range - the stations a Focus Area covers
     ///    first (decision 20), the others once those are at the top.
     /// 3. **Rest** - then grow the rest after a round, five seconds at a time up to `maxRoundRestSeconds`.
-    /// Each step is taken only if it brings the session closer to the target, so the loop ends at the
-    /// closest landing its levers allow; whatever gap is left is the session's honest shortfall.
-    /// 4. **Drop** - a session still past the tolerance once every station is at its short-session floor
-    ///    would overrun, which a session never does (ADR-0018): it drops a station and fits again, so it
-    ///    runs short instead - the Abs Focus Area's extra Core Sprinkle first, then the last main slot
-    ///    (a Practice Movement, then a ladder's rung), never the last main station.
+    /// A pad or rest step is taken only if the session still fits its length, so the loop ends at the
+    /// closest landing at or under it that its levers allow; whatever gap is left is the session's honest
+    /// shortfall.
+    /// 4. **Drop** - a session still over its length once every station is at its short-session floor
+    ///    gives up its extras and fits again: the Abs Focus Area's extra Core Sprinkle first, then a
+    ///    Practice Movement. It never drops a ladder's rung or the base Core Sprinkle, so a session whose
+    ///    ladders alone run past the length at their floors - a 5-minute session, a few 10-15 minute Push
+    ///    and Legs Days - stays over by that much: never over except by the floor of the day's ladders.
     static func fit(_ plan: inout SessionPlan, targetSeconds: Int) {
         fitLevers(&plan, targetSeconds: targetSeconds)
         let baseCore = coreSprinkleCount(forRequestedMinutes: targetSeconds / 60)
-        while plan.totalSeconds - targetSeconds > toleranceSeconds {
+        while plan.totalSeconds > targetSeconds {
             let core = plan.stations.indices.filter { plan.stations[$0].role == .core }
-            let main = plan.stations.indices.filter { plan.stations[$0].role != .core }
+            let practice = plan.stations.indices.filter { plan.stations[$0].role == .practice }
             if core.count > baseCore, let last = core.last {
                 plan.stations.remove(at: last)
-            } else if main.count > 1, let last = main.last {
+            } else if let last = practice.last {
                 plan.stations.remove(at: last)
             } else {
                 break
@@ -754,11 +758,21 @@ enum SessionAssembly {
         }
     }
 
+    /// Whether `plan` runs past `targetSeconds` only by the floor of its ladders (ADR-0027): every station
+    /// is a ladder's rung or the base Core Sprinkle, each at its short-session floor, so the fit has
+    /// nothing left it may cut or drop.
+    static func isOverOnlyByItsLaddersFloor(_ plan: SessionPlan, targetSeconds: Int) -> Bool {
+        let baseCore = coreSprinkleCount(forRequestedMinutes: targetSeconds / 60)
+        return plan.stations.allSatisfy { $0.role == .main || $0.role == .core }
+            && plan.stations.filter { $0.role == .core }.count <= baseCore
+            && plan.stations.allSatisfy { $0.value - RepGrammar.step < $0.floor }
+    }
+
     /// Steps 1-3 of `fit`: cut, pad, then grow the round rest.
     private static func fitLevers(_ plan: inout SessionPlan, targetSeconds: Int) {
-        func distance(_ candidate: SessionPlan) -> Int { abs(candidate.totalSeconds - targetSeconds) }
+        func fits(_ candidate: SessionPlan) -> Bool { candidate.totalSeconds <= targetSeconds }
 
-        // 1. Cut reps toward the short-session floor.
+        // 1. Cut reps toward the short-session floor while the session runs past its length.
         while plan.totalSeconds > targetSeconds {
             let cuttable = plan.stations.indices.filter { plan.stations[$0].value - RepGrammar.step >= plan.stations[$0].floor }
             guard let index = cuttable.max(by: { lhs, rhs in
@@ -770,13 +784,10 @@ enum SessionAssembly {
                 let r = plan.stations[rhs].value - plan.stations[rhs].floor
                 return l != r ? l < r : lhs < rhs
             }) else { break }
-            var trial = plan
-            trial.stations[index].value -= RepGrammar.step
-            guard distance(trial) < distance(plan) else { break }
-            plan = trial
+            plan.stations[index].value -= RepGrammar.step
         }
 
-        // 2. Pad reps toward the top of the range.
+        // 2. Pad reps toward the top of the range, as far as the length allows.
         while plan.totalSeconds < targetSeconds {
             let paddable = plan.stations.indices.filter { plan.stations[$0].value + RepGrammar.step <= plan.stations[$0].ceiling }
             let ordered = paddable.sorted { lhs, rhs in
@@ -792,7 +803,7 @@ enum SessionAssembly {
             for index in ordered {
                 var trial = plan
                 trial.stations[index].value += RepGrammar.step
-                if distance(trial) < distance(plan) {
+                if fits(trial) {
                     plan = trial
                     improved = true
                     break
@@ -801,11 +812,11 @@ enum SessionAssembly {
             if !improved { break }
         }
 
-        // 3. Grow the rest after a round.
+        // 3. Grow the rest after a round, as far as the length allows.
         while plan.totalSeconds < targetSeconds, plan.roundRestSeconds + RepGrammar.step <= SessionAssembly.maxRoundRestSeconds {
             var trial = plan
             trial.roundRestSeconds += RepGrammar.step
-            guard distance(trial) < distance(plan) else { break }
+            guard fits(trial) else { break }
             plan = trial
         }
     }

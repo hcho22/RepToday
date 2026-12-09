@@ -220,7 +220,7 @@ final class LegsHingeRotationTests: XCTestCase {
     }
 
     /// With a Focus Area, a focused station is padded first: no unfocused station carries Padding while a
-    /// focused one could still take a step and land the session closer to its length.
+    /// focused one could still take a step and fit the length.
     private func assertFocusedPaddedFirst(_ day: LegsDay, _ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let plan = day.plan
         XCTAssertTrue(plan.stations.contains { $0.isFocused }, "\(label): nothing focused", file: file, line: line)
@@ -231,7 +231,7 @@ final class LegsHingeRotationTests: XCTestCase {
             guard station.isFocused, station.value + RepGrammar.step <= station.ceiling else { return false }
             var trial = plan
             trial.stations[index].value += RepGrammar.step
-            return abs(trial.totalSeconds - target) < abs(plan.totalSeconds - target)
+            return trial.totalSeconds <= target
         }
         XCTAssertFalse(unfocusedPadded && focusedStepWouldFit, "\(label): padded an unfocused station first", file: file, line: line)
     }
@@ -260,7 +260,7 @@ final class LegsHingeRotationTests: XCTestCase {
             for day in fold(Array(repeating: minutes, count: 3), injuries: ["lower_back"]) {
                 XCTAssertEqual(day.ladders.sorted(), ["lunge", "squat"], "\(minutes) min")
                 XCTAssertTrue(day.hinges.isEmpty, "\(minutes) min")
-                XCTAssertLessThanOrEqual(SessionAssembly.plannedSeconds(of: day.workout), minutes * 60 + SessionAssembly.toleranceSeconds, "\(minutes) min")
+                XCTAssertLessThanOrEqual(SessionAssembly.plannedSeconds(of: day.workout), minutes * 60, "\(minutes) min")
             }
         }
     }

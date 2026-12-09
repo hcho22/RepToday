@@ -159,6 +159,7 @@ No gamification (no XP, levels, badges, or a streak to break); a miss dents but 
 A session dedicated to one group: a **Push Day** (push), a **Pull Day** (pull), or a **Legs Day** (squat and hinge).
 A Training Day never mixes groups; its only extras are the **Core Sprinkle** and the warm-up and cooldown bookends.
 Sessions are 5, 10, 15, 20 or 30 minutes; nothing builds a longer one ([ADR-0027](docs/adr/0027-thirty-minute-session-cap.md)).
+A session never runs past the length picked, except by the floor of the day's ladders: to fit, it cuts reps to the short-session floor and then gives up the Abs extra Core Sprinkle and a Practice Movement, never a ladder's rung or the base Core Sprinkle, so a session whose ladders alone run past the length at their floors stays over by that much (at most 90 seconds).
 Its main slots by length are 1 (5 min), 2 (10-15) and 3 (20-30); a Push or Pull Day has two ladders, so its third slot is a **Practice Movement**.
 A Legs Day has four ladders - squat, lunge, bridge and hip hinge - and trains at most three, with no Practice Movement.
 **The hinge rotation**: a 20-30 minute Legs Day trains the squat ladder, the lunge ladder and **today's hinge**, the bridge ladder one Legs Day and the hip-hinge ladder the next, per Legs Day completed - today's hinge is the hinge ladder worked longer ago (never worked first, the bridge ladder on a tie).

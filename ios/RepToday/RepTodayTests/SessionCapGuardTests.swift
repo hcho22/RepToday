@@ -4,8 +4,8 @@ import XCTest
 /// The 30-minute cap's standing guard (US-SC04, ADR-0027): across every length 5-30, level, Training Day,
 /// Focus Area set and generation regime (steady state, cold start, a Return), an assembled session has at
 /// most 3 main or Practice stations and at most 1 Core Sprinkle (2 with Abs), pauses 15 seconds between
-/// stations, rests at most 60 seconds after a round - and never plans past the length picked by more than
-/// `toleranceSeconds`.
+/// stations, rests at most 60 seconds after a round - and never plans past the length picked except by the
+/// floor of the day's ladders, and then by at most 90 seconds.
 ///
 /// The bounds are literals on purpose, so moving a constant cannot quietly loosen the guard.
 final class SessionCapGuardTests: XCTestCase {
@@ -49,8 +49,9 @@ final class SessionCapGuardTests: XCTestCase {
         ]
     }
 
-    func testNoSessionExceedsTheCapsShape() {
+    func testNoSessionExceedsTheCapsShapeOrRunsPastTheLengthPicked() {
         var checked = 0
+        var overByFloor = 0
         for regime in Regime.allCases {
             let history = logs(for: regime)
             for focusAreas in focusSets {
@@ -77,10 +78,23 @@ final class SessionCapGuardTests: XCTestCase {
                                 XCTAssertEqual(block.transitionSeconds, 15, "\(label): the pause between stations")
                                 XCTAssertLessThanOrEqual(block.exercises.map(\.restSeconds).max() ?? 0, 60, "\(label): the round rest")
                             }
-                            XCTAssertLessThanOrEqual(
-                                SessionAssembly.plannedSeconds(of: workout), minutes * 60 + SessionAssembly.toleranceSeconds,
-                                "\(label): plans past the length picked"
-                            )
+                            let over = SessionAssembly.plannedSeconds(of: workout) - minutes * 60
+                            if over > 0 {
+                                var plan = SessionAssembly.planSession(
+                                    requestedMinutes: minutes, user: user, library: library, recentLogs: history,
+                                    sessionPolicy: policy, trainingDay: day,
+                                    asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar
+                                )
+                                SessionAssembly.fit(&plan, targetSeconds: minutes * 60)
+                                XCTAssertTrue(
+                                    SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: minutes * 60),
+                                    "\(label): plans \(over)s past the length picked with an extra or reps left to cut"
+                                )
+                                XCTAssertFalse(mains.contains { $0.role == .practice }, "\(label): over with a Practice Movement")
+                                XCTAssertLessThanOrEqual(core.count, minutes <= 10 ? 0 : 1, "\(label): over with the Abs extra")
+                                XCTAssertLessThanOrEqual(over, 90, "\(label): plans \(over)s past the length picked")
+                                overByFloor += 1
+                            }
                             checked += 1
                         }
                     }
@@ -88,9 +102,10 @@ final class SessionCapGuardTests: XCTestCase {
             }
         }
         XCTAssertEqual(checked, Regime.allCases.count * focusSets.count * FitnessLevel.allCases.count * 3 * 5)
+        print("SESSION CAP GUARD: \(checked) sessions, \(overByFloor) over the length only by the floor of their ladders")
     }
 
-    /// A request past the cap is built at 30 minutes.
+    /// A request past the cap is built at 30 minutes and fits inside it.
     func testARequestPastTheCapIsBuiltAtThirtyMinutes() {
         for minutes in [31, 45, 60] {
             for day in TrainingDay.rotation {
@@ -99,7 +114,7 @@ final class SessionCapGuardTests: XCTestCase {
                     trainingDay: day, asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar
                 )
                 XCTAssertEqual(workout.requestedMinutes, 30, "\(day) \(minutes)")
-                XCTAssertLessThanOrEqual(SessionAssembly.plannedSeconds(of: workout), 30 * 60 + SessionAssembly.toleranceSeconds, "\(day) \(minutes)")
+                XCTAssertLessThanOrEqual(SessionAssembly.plannedSeconds(of: workout), 30 * 60, "\(day) \(minutes)")
             }
         }
     }

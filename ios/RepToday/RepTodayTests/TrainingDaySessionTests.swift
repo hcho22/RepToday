@@ -75,11 +75,16 @@ final class TrainingDaySessionTests: XCTestCase {
                             let coreAsked = (minutes <= 10 ? 0 : 1) + (minutes > 10 && hasAbs ? 1 : 0)
                             // The hollow ladder is advanced-only until the Strength Phase (ADR-0007).
                             let coreLadders = level == .advanced || phase == .strength ? 3 : 2
-                            XCTAssertEqual(core.count, min(coreAsked, coreLadders), "\(label): Core Sprinkle")
+                            // The fit may give up the Abs extra Core Sprinkle to fit the length, never the base one (ADR-0027).
+                            XCTAssertLessThanOrEqual(core.count, min(coreAsked, coreLadders), "\(label): Core Sprinkle")
+                            XCTAssertGreaterThanOrEqual(core.count, min(minutes <= 10 ? 0 : 1, coreLadders), "\(label): base Core Sprinkle")
                             XCTAssertEqual(Set(core.map(\.exercise.progressionChainId)).count, core.count, "\(label): a core ladder twice")
 
                             let mains = [5: 1, 10: 2, 15: 2, 20: 3, 30: 3][minutes]!
-                            XCTAssertEqual(worked.count, mains, "\(label): main slots")
+                            // Every ladder the day trains keeps its rung; only a Practice Movement may be given up
+                            // to fit the length (ADR-0027).
+                            XCTAssertLessThanOrEqual(worked.count, mains, "\(label): main slots")
+                            XCTAssertEqual(worked.filter { $0.role == .main }.count, min(mains, day == .legs ? 3 : 2), "\(label): ladder rungs")
 
                             let warmup = workout.blocks.first { $0.category == .warmup }?.exercises.count ?? 0
                             let cooldown = workout.blocks.first { $0.category == .cooldown }?.exercises.count ?? 0

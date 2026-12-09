@@ -187,9 +187,9 @@ final class FocusAreaTests: XCTestCase {
     }
 
     /// A focused station is padded first (decision 20): an unfocused station carries Padding only when no
-    /// focused station could take another step and land the session closer to its length - a focused
-    /// step that would overshoot the remaining gap gives way to a smaller unfocused one, since the fit
-    /// always takes the closest landing.
+    /// focused station could take another step and still fit the session's length - a focused step that
+    /// would run past it gives way to a smaller unfocused one, since a session never pads past its length
+    /// (ADR-0027).
     func testFocusedStationsArePaddedFirst() {
         for level in FitnessLevel.allCases {
             for (day, focus) in [(TrainingDay.push, FocusArea.chest), (.pull, .back), (.legs, .glutes), (.push, .abs)] {
@@ -202,7 +202,7 @@ final class FocusAreaTests: XCTestCase {
                         guard station.isFocused, station.value + RepGrammar.step <= station.ceiling else { return false }
                         var trial = fitted
                         trial.stations[index].value += RepGrammar.step
-                        return abs(trial.totalSeconds - target) < abs(fitted.totalSeconds - target)
+                        return trial.totalSeconds <= target
                     }
                     XCTAssertFalse(
                         unfocusedPadded && focusedStepWouldLandCloser,
@@ -243,15 +243,26 @@ final class FocusAreaTests: XCTestCase {
         XCTAssertEqual(beginnerPull([.arms]), ["pull_horizontal"])
     }
 
-    /// Abs adds one Core Sprinkle wherever core appears (ADR-0018): 2 at 15-30 minutes, one per core
-    /// ladder.
+    /// Abs adds one Core Sprinkle wherever core appears (ADR-0018): the slot plan asks for 2 at 15-30
+    /// minutes, one per core ladder. The fit may give the extra one up to keep the session inside its length
+    /// (ADR-0027), never the base one.
     func testAbsAddsACoreSprinkleWhereverCoreAppears() {
         for (level, ladders) in [(FitnessLevel.intermediate, 2), (.advanced, 3)] {
             for day in TrainingDay.rotation {
                 for minutes in SessionLength.choices {
-                    let core = plan(day, minutes: minutes, level: level, focusAreas: [.abs]).stations.filter { $0.role == .core }
+                    let planned = SessionAssembly.planSession(
+                        requestedMinutes: minutes,
+                        user: TrainingDayFixtures.user(level: level, focusAreas: [.abs]),
+                        library: library,
+                        recentLogs: [],
+                        trainingDay: day,
+                        asOf: TrainingDayFixtures.asOf,
+                        calendar: TrainingDayFixtures.calendar
+                    ).stations.filter { $0.role == .core }
                     let asked = minutes <= 10 ? 0 : 2
-                    XCTAssertEqual(core.count, min(asked, ladders), "\(level) \(day) \(minutes) min")
+                    XCTAssertEqual(planned.count, min(asked, ladders), "\(level) \(day) \(minutes) min: the slot plan")
+                    let core = plan(day, minutes: minutes, level: level, focusAreas: [.abs]).stations.filter { $0.role == .core }
+                    XCTAssertTrue((min(asked / 2, ladders)...min(asked, ladders)).contains(core.count), "\(level) \(day) \(minutes) min")
                     XCTAssertEqual(Set(core.map(\.exercise.progressionChainId)).count, core.count, "every Core Sprinkle on its own ladder")
                 }
             }

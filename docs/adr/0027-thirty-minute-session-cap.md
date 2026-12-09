@@ -21,6 +21,11 @@ Marketing from here on is about 5- to 30-minute workouts with no equipment, and 
 
 - Main slots are 1 (5 min), 2 (10-15) and 3 (20-30); Core Sprinkles are 0 (5-10) and 1 (15-30), plus one with Abs.
 - The round rest grows to at most 60 seconds; the pause between movements stays 15 seconds.
+- **A session never runs past the length picked, except by the floor of the day's ladders** (the captain's decision of 2026-12-08).
+  The fit cuts reps toward the short-session floor while a session is over, and pads reps or grows the round rest only while it stays at or under the length.
+  A session still over with every rep at its floor gives up its extras - the Abs Focus Area's extra Core Sprinkle, then a Practice Movement - but never a ladder's rung or the base Core Sprinkle.
+  So a session whose ladders alone run past the length at their floors stays over by that much: at most 90 seconds on the shipped catalog, at 5 minutes and on some 10-15 minute Push and Legs Days.
+  Today's headline still shows the length picked, never more.
 - The extended blend shape, the 45/60 slots, the 45/60 rest and pause caps, the 45-60 Core Sprinkle tier and the Variation (role, field, slot, validation) are deleted, not hidden.
 - A stored 45 or 60 (onboarding seed, learned default, today's choice, a Coach proposal) snaps to 30 silently; the engine clamps any request to 30.
 - A session saved at 45 or 60 before this change resumes and plays as it was built; the player keeps its 2:00 rest ceiling for that and for Custom Workouts.
@@ -39,10 +44,13 @@ Marketing from here on is about 5- to 30-minute workouts with no equipment, and 
 - Keep the staleness order on a Legs Day - rejected: it gives squat, lunge and an alternating hinge only through a tie-break on a uniform history; one 5-minute or pressed Legs Day can give two hinges and no squat the next time.
 - Let Glutes put both hinge ladders into a Legs Day - rejected: a Focus Area is emphasis, never the Rotation.
 - Discard a saved 45/60 session on upgrade - not needed: resume replays the stored session and needs none of the deleted logic.
+- Never over, by dropping whatever it takes - rejected: across every length, level, day, Focus Area set and history it would take a ladder from 117 of 1,215 sessions (every 10-minute Push Day would train one ladder to save 18-86 seconds), and 5-minute sessions still could not fit with their only ladder at its floor.
+- Keep the three-minute tolerance over the length - rejected: a 5-minute pick could plan about 8 minutes.
 
 ## Consequences
 
 - Movement counts per session (warm-up + main + core + cooldown) top out at 8 at 30 minutes, 9 with Abs.
+- A session that used to plan up to three minutes over its length now lands at or under it, or over only by its ladders' floor; some 15-20 minute sessions give up the Abs extra Core Sprinkle or a Practice Movement to do so. `SessionCapGuardTests` and `TrainingDayFitHarnessTests` pin it, the overrun bound at 90 seconds.
 - On 20-30 minute Legs Days every user trains squat and lunge every time and each hinge ladder every other time, whatever their history, Focus Areas or presses; for a default user with only 20-30 minute Legs Days that is the sequence they already got, while a Glutes user trades a second hinge for squat and lunge every time.
   Either hinge chain clears the Hinge side of the Legs Foundation, so the Strength Phase stays reachable.
 - Users who used 45 or 60 minutes get 30; their history keeps its 45/60 logs.

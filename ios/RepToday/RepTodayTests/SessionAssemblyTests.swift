@@ -97,8 +97,9 @@ final class SessionAssemblyTests: XCTestCase {
         workout.blocks.filter { $0.category == .strength }.flatMap(\.exercises)
     }
 
-    /// The session lands within `toleranceSeconds` of `minutes`, or runs short only because the same plan,
-    /// re-fit, has no lever left (`isSaturated`) - an honest shortfall. It never overruns.
+    /// The session never runs past `minutes` except by the floor of the day's ladders, and then by at most
+    /// 90 seconds (ADR-0027); under it, it lands within `toleranceSeconds`, or runs shorter only because the
+    /// same plan, re-fit, has no lever left (`isSaturated`) - an honest shortfall.
     private func assertFillsOrRunsHonestlyShort(
         _ workout: Workout,
         minutes: Int,
@@ -110,8 +111,7 @@ final class SessionAssemblyTests: XCTestCase {
         line: UInt = #line
     ) {
         let gap = SessionAssembly.plannedSeconds(of: workout) - minutes * 60
-        guard abs(gap) > SessionAssembly.toleranceSeconds else { return }
-        XCTAssertLessThan(gap, 0, "\(label): overruns by \(gap)s", file: file, line: line)
+        guard gap > 0 || -gap > SessionAssembly.toleranceSeconds else { return }
         guard let day = workout.trainingDay else { return XCTFail("\(label): no Training Day", file: file, line: line) }
         var plan = SessionAssembly.planSession(
             requestedMinutes: minutes,
@@ -124,7 +124,15 @@ final class SessionAssemblyTests: XCTestCase {
             calendar: TrainingDayFixtures.calendar
         )
         SessionAssembly.fit(&plan, targetSeconds: minutes * 60)
-        XCTAssertTrue(plan.isSaturated, "\(label): runs \(-gap)s short with fit levers left", file: file, line: line)
+        if gap > 0 {
+            XCTAssertTrue(
+                SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: minutes * 60),
+                "\(label): runs \(gap)s past its length with something left to cut or drop", file: file, line: line
+            )
+            XCTAssertLessThanOrEqual(gap, 90, "\(label): runs \(gap)s past its length", file: file, line: line)
+        } else {
+            XCTAssertTrue(plan.isSaturated, "\(label): runs \(-gap)s short with fit levers left", file: file, line: line)
+        }
     }
 
     /// A run-to-run-stable description of a workout's content (ids vary by design).
@@ -248,8 +256,8 @@ final class SessionAssemblyTests: XCTestCase {
 
     // MARK: - Timing fit
 
-    /// A session that would still run past the tolerance with every rep at the short-session floor drops
-    /// a station and runs short instead (ADR-0018): a cold-start intermediate's 15-minute Pull Day with
+    /// A session that would still run past its length with every rep at the short-session floor gives up its
+    /// extras (ADR-0027): a cold-start intermediate's 15-minute Pull Day with
     /// Abs, fit into 13 minutes, gives up the Abs extra Core Sprinkle, keeping its two main slots and the
     /// base Core Sprinkle. (Since the 0:30 bookend holds, ADR-0022, the plan fits its own 15 minutes.)
     func testAnOverlongSessionDropsTheAbsExtraCoreSprinkleFirst() {
@@ -261,32 +269,56 @@ final class SessionAssemblyTests: XCTestCase {
             asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar
         )
         XCTAssertEqual(plan.stations.filter { $0.role == .core }.count, 2, "Abs asks for two Core Sprinkles at 15 minutes")
-        let before = plan.stations.map(\.exercise.id)
+        let before = plan.stations
         SessionAssembly.fit(&plan, targetSeconds: 13 * 60)
-        XCTAssertLessThanOrEqual(plan.totalSeconds - 13 * 60, SessionAssembly.toleranceSeconds)
-        XCTAssertEqual(plan.stations.filter { $0.role == .core }.count, 1)
-        XCTAssertEqual(plan.stations.filter { $0.role != .core }.count, 2)
-        XCTAssertEqual(plan.stations.map(\.exercise.id), Array(before.dropLast()), "the last-added Core Sprinkle goes")
+        XCTAssertLessThanOrEqual(plan.totalSeconds, 13 * 60)
+        let core = plan.stations.filter { $0.role == .core }.map(\.exercise.id)
+        XCTAssertEqual(core, [before.first { $0.role == .core }!.exercise.id], "the last-added Core Sprinkle goes, the base one stays")
+        XCTAssertEqual(
+            plan.stations.filter { $0.role == .main }.map(\.exercise.id),
+            before.filter { $0.role == .main }.map(\.exercise.id),
+            "every ladder keeps its rung; only a Practice Movement may follow the Abs extra"
+        )
     }
 
-    /// With no Abs extra to give up, the drop takes the Core Sprinkles a length has no room for and then
-    /// the last main slot, one at a time, never the first main station: a 30-minute Legs Day squeezed
-    /// into 5 minutes keeps a prefix of its main slots.
-    func testAnOverlongSessionDropsTheLastMainSlotsAndNeverTheFirst() throws {
+    /// After the Abs extra, the drop gives up a Practice Movement, and never a ladder's rung or the base
+    /// Core Sprinkle (ADR-0027): a beginner's 20-minute Push Day with Abs, squeezed into 12 minutes, keeps
+    /// both ladders and one Core Sprinkle, and runs past 12 minutes only by those at their floors.
+    func testAnOverlongSessionGivesUpItsExtrasButNeverALadder() throws {
         var plan = SessionAssembly.planSession(
-            requestedMinutes: 30, user: user(level: .beginner), library: library, recentLogs: [], trainingDay: .legs,
+            requestedMinutes: 20, user: TrainingDayFixtures.user(level: .beginner, focusAreas: [.abs]),
+            library: library, recentLogs: [], trainingDay: .push,
             asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar
         )
-        let mains = plan.stations.filter { $0.role != .core }.map(\.exercise.id)
-        XCTAssertEqual(mains.count, 3)
-        SessionAssembly.fit(&plan, targetSeconds: 5 * 60)
-        XCTAssertLessThanOrEqual(plan.totalSeconds - 5 * 60, SessionAssembly.toleranceSeconds)
-        XCTAssertFalse(plan.stations.contains { $0.role == .core })
-        let kept = plan.stations.map(\.exercise.id)
-        XCTAssertFalse(kept.isEmpty)
-        XCTAssertEqual(kept, Array(mains.prefix(kept.count)), "main slots go from the last one")
+        XCTAssertEqual(plan.stations.map(\.role), [.main, .main, .practice, .core, .core])
+        let ladders = plan.stations.filter { $0.role == .main }.map(\.exercise.id)
+        SessionAssembly.fit(&plan, targetSeconds: 12 * 60)
+        XCTAssertEqual(plan.stations.map(\.role), [.main, .main, .core], "the Abs extra and the Practice Movement go")
+        XCTAssertEqual(plan.stations.filter { $0.role == .main }.map(\.exercise.id), ladders, "every ladder keeps its rung")
+        if plan.totalSeconds > 12 * 60 {
+            XCTAssertTrue(SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: 12 * 60))
+        }
     }
 
+    /// A session whose ladders alone run past its length at their floors keeps them and stays over by that
+    /// much, at most 90 seconds (ADR-0027): a 5-minute Push Day's one ladder at its floor.
+    func testAFiveMinuteSessionNeverDropsItsOnlyLadder() {
+        for level in FitnessLevel.allCases {
+            for day in TrainingDay.rotation {
+                var plan = SessionAssembly.planSession(
+                    requestedMinutes: 5, user: user(level: level), library: library, recentLogs: [], trainingDay: day,
+                    asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar
+                )
+                SessionAssembly.fit(&plan, targetSeconds: 5 * 60)
+                XCTAssertEqual(plan.stations.map(\.role), [.main], "\(level) \(day)")
+                let over = plan.totalSeconds - 5 * 60
+                if over > 0 {
+                    XCTAssertTrue(SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: 5 * 60), "\(level) \(day)")
+                    XCTAssertLessThanOrEqual(over, 90, "\(level) \(day)")
+                }
+            }
+        }
+    }
 
     /// Every length, Training Day and history - with and without the desk-worker bias - lands within the
     /// tolerance of the request, or runs honestly short.
