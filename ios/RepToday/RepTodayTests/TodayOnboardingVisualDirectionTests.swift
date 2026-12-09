@@ -135,6 +135,31 @@ final class TodayOnboardingVisualDirectionTests: XCTestCase {
         }
     }
 
+    /// At the larger non-accessibility text sizes, where one row no longer fits, every length still sits
+    /// on screen inside the margins with a full touch target, so none needs a sideways swipe to reach.
+    func testTodaysDurationChipsStayOnScreenAtTheLargerTextSizes() throws {
+        for width in [375, 402] as [CGFloat] {
+            for textSize in [DynamicTypeSize.xLarge, .xxxLarge] {
+                let (host, window) = HostedSurface.host(
+                    ReadyView(services: services()).environment(\.dynamicTypeSize, textSize),
+                    size: CGSize(width: width, height: 1600)
+                )
+                defer { HostedSurface.dismantle(window) }
+                let root = host.view!
+                waitFor("5 minute session", in: root)
+
+                let chips = try frames(SessionLength.choices.map { "\($0) minute session" }, in: root)
+                let context = "\(Int(width)) pt at \(textSize)"
+                XCTAssertEqual(chips.count, 5, context)
+                for chip in chips {
+                    XCTAssertGreaterThanOrEqual(chip.minX, window.frame.minX + Theme.Spacing.screenMargin - 0.5, context)
+                    XCTAssertLessThanOrEqual(chip.maxX, window.frame.maxX - Theme.Spacing.screenMargin + 0.5, context)
+                    XCTAssertGreaterThanOrEqual(chip.height, Theme.Spacing.minTouchTarget - 0.01, context)
+                }
+            }
+        }
+    }
+
     func testTodaysHeadlineStillReadsAsDayAndLength() throws {
         let (host, window) = HostedSurface.host(ReadyView(services: services()), size: CGSize(width: 402, height: 1600))
         defer { withExtendedLifetime(window) {} }

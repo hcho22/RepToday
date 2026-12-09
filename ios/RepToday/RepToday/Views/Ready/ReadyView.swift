@@ -407,23 +407,13 @@ struct ReadyView: View {
     /// the sub-100ms engine; the current session and Start stay put while it swaps, so the screen
     /// never gates entry behind a duration question. Every length sits across one row in equal-width
     /// chips, so none is cut off at the edge: with the usual 8 pt gap where it fits, a 4 pt gap on the
-    /// narrowest phones. When a larger text size leaves no room for that, the row scrolls sideways,
-    /// edge to edge, and at the accessibility text sizes the chips wrap onto more lines instead
-    /// (DESIGN "Dynamic Type").
-    @ViewBuilder
+    /// narrowest phones. When a larger text size leaves no room for that, the chips wrap onto more lines
+    /// instead, so every length stays on screen without a sideways swipe (DESIGN "Dynamic Type").
     private var durationChips: some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        ViewThatFits(in: .horizontal) {
+            EqualWidthRow(spacing: Theme.Spacing.sm) { chips(fillingRow: true) }
+            EqualWidthRow(spacing: Theme.Spacing.xs) { chips(fillingRow: true) }
             FlowLayout { chips(fillingRow: false) }
-        } else {
-            ViewThatFits(in: .horizontal) {
-                EqualWidthRow(spacing: Theme.Spacing.sm) { chips(fillingRow: true) }
-                EqualWidthRow(spacing: Theme.Spacing.xs) { chips(fillingRow: true) }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Theme.Spacing.sm) { chips(fillingRow: false) }
-                        .padding(.horizontal, Theme.Spacing.screenMargin)
-                }
-                .padding(.horizontal, -Theme.Spacing.screenMargin)
-            }
         }
     }
 
