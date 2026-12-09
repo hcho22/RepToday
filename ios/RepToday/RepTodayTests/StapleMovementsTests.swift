@@ -360,8 +360,9 @@ final class StapleMovementsTests: XCTestCase {
         }
     }
 
-    /// Retired primal work stays in the user's history wherever a surface reads the log's own pillar and
-    /// pattern, while nothing names a retired movement.
+    /// Retired primal work stays in the user's history wherever a surface reads the log's own pattern or
+    /// session, while nothing names a retired movement and the pillar balance lists only the pillars a
+    /// user can train (ADR-0014).
     func testRetiredPrimalLogsStillCountInHistoryButNothingNamesThem() async throws {
         let library = try await offeredLibrary()
         let logs = [
@@ -373,10 +374,10 @@ final class StapleMovementsTests: XCTestCase {
             let analytics = ProgressAnalytics.from(
                 logs: logs, library: library, level: level, phase: .discipline, asOf: asOf, calendar: calendar
             )
-            // The history still counts where it reads the log's own pillar and pattern.
+            // The history still counts where it reads the log's own pattern and session.
             XCTAssertEqual(analytics.personalBests.totalSessions, 3)
-            let primal = analytics.pillarBalance.first { $0.pillar == .primal }
-            XCTAssertEqual(primal?.exerciseCount, 2, "past primal work still counts toward pillar balance")
+            XCTAssertEqual(analytics.pillarBalance.map(\.pillar), Pillar.trainable, "no retired pillar in the balance")
+            XCTAssertEqual(analytics.pillarBalance.first { $0.pillar == .strength }?.fraction, 1)
             XCTAssertEqual(analytics.deep.patternBalance.first { $0.pattern == .locomotion }?.exerciseCount, 2)
             XCTAssertEqual(analytics.deep.weeklyVolume.reduce(0) { $0 + $1.sessionCount }, 3)
 
@@ -416,7 +417,7 @@ final class StapleMovementsTests: XCTestCase {
                        "every logged day, crawl sessions included, is marked on the calendar")
         let analytics = try XCTUnwrap(viewModel.analytics)
         XCTAssertEqual(analytics.personalBests.totalSessions, 3)
-        XCTAssertEqual(analytics.pillarBalance.first { $0.pillar == .primal }?.exerciseCount, 2)
+        XCTAssertNil(analytics.pillarBalance.first { $0.pillar == .primal }, "the balance lists no retired pillar")
         XCTAssertEqual(analytics.personalBests.bestReps?.exerciseId, "push_standard")
     }
 
@@ -811,7 +812,9 @@ final class StapleMovementsTests: XCTestCase {
             XCTAssertNil(selection(.locomotion, level: level, logs: logs, library: library), "\(level): no crawl is served")
         }
         let analytics = ProgressAnalytics.from(logs: logs, library: library, level: .beginner, phase: .discipline, asOf: asOf, calendar: calendar)
-        XCTAssertEqual(analytics.pillarBalance.first { $0.pillar == .primal }?.exerciseCount, 2, "the past sessions still count")
+        XCTAssertEqual(analytics.personalBests.totalSessions, 2, "the past sessions still count")
+        XCTAssertEqual(analytics.deep.patternBalance.first { $0.pattern == .locomotion }?.exerciseCount, 2)
+        XCTAssertNil(analytics.pillarBalance.first { $0.pillar == .primal }, "the balance lists no retired pillar")
     }
 
     /// A foundation cleared on a movement the user no longer gets stays cleared: Core on Hollow Hold, an

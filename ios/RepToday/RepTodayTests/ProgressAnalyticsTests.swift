@@ -95,21 +95,49 @@ final class ProgressAnalyticsTests: XCTestCase {
 
     // MARK: - Pillar balance
 
-    /// The three pillars split by worked-exercise count; the shares sum to 1.
+    /// The trainable pillars split by worked-exercise count; the shares sum to 1.
     func testPillarBalanceSplitsByWorkedExercises() {
         let logs = [
             log(weeksAgo: 0, [logged("push_b", .strength, .push, reps: [12])]),
-            log(weeksAgo: 0, dayOffset: 1, [logged("mob_a", .mobility, .mobility, holds: [30])]),
-            log(weeksAgo: 0, dayOffset: 2, [logged("prim_a", .primal, .locomotion, reps: [8])]),
+            log(weeksAgo: 0, dayOffset: 1, [logged("squat_a", .strength, .squat, reps: [10])]),
+            log(weeksAgo: 0, dayOffset: 2, [logged("mob_a", .mobility, .mobility, holds: [30])]),
         ]
         let balance = analytics(logs).pillarBalance
 
-        XCTAssertEqual(balance.count, 3)
-        for pillar in [Pillar.strength, .mobility, .primal] {
-            XCTAssertEqual(balance.first { $0.pillar == pillar }?.fraction ?? 0, 1.0 / 3.0, accuracy: 0.0001)
-            XCTAssertEqual(balance.first { $0.pillar == pillar }?.exerciseCount, 1)
-        }
+        XCTAssertEqual(balance.map(\.pillar), [.strength, .mobility])
+        XCTAssertEqual(balance.first { $0.pillar == .strength }?.fraction ?? 0, 2.0 / 3.0, accuracy: 0.0001)
+        XCTAssertEqual(balance.first { $0.pillar == .mobility }?.fraction ?? 0, 1.0 / 3.0, accuracy: 0.0001)
         XCTAssertEqual(balance.map(\.fraction).reduce(0, +), 1.0, accuracy: 0.0001)
+    }
+
+    /// The retired primal pillar (ADR-0014) is never listed, and work logged under it before M1 takes no
+    /// share from the pillars a user can train: the mix is over strength and mobility alone.
+    func testPillarBalanceListsNoRetiredPillarAndIgnoresOldPrimalWork() {
+        let logs = [
+            log(weeksAgo: 3, [logged("prim_a", .primal, .locomotion, reps: [8])]),
+            log(weeksAgo: 3, dayOffset: 1, [logged("prim_b", .primal, .locomotion, reps: [8])]),
+            log(weeksAgo: 0, [logged("push_b", .strength, .push, reps: [12])]),
+            log(weeksAgo: 0, dayOffset: 1, [logged("mob_a", .mobility, .mobility, holds: [30])]),
+        ]
+        let result = analytics(logs)
+
+        XCTAssertEqual(result.pillarBalance.map(\.pillar), Pillar.trainable)
+        XCTAssertFalse(Pillar.trainable.contains(.primal))
+        XCTAssertEqual(result.pillarBalance.first { $0.pillar == .strength }?.fraction ?? 0, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(result.pillarBalance.first { $0.pillar == .mobility }?.fraction ?? 0, 0.5, accuracy: 0.0001)
+        // The old work is still history where a surface reads the log itself.
+        XCTAssertEqual(result.personalBests.totalSessions, 4)
+        XCTAssertEqual(result.deep.patternBalance.first { $0.pattern == .locomotion }?.exerciseCount, 2)
+    }
+
+    /// History holding only retired primal work leaves every trainable share at zero rather than
+    /// dividing by nothing.
+    func testPillarBalanceOverOnlyPrimalHistoryIsZero() {
+        let logs = [log(weeksAgo: 3, [logged("prim_a", .primal, .locomotion, reps: [8])])]
+        let balance = analytics(logs).pillarBalance
+
+        XCTAssertEqual(balance.map(\.pillar), Pillar.trainable)
+        XCTAssertTrue(balance.allSatisfy { $0.exerciseCount == 0 && $0.fraction == 0 })
     }
 
     /// A skipped exercise and one with no recorded set never count toward balance (no over-claiming).
@@ -548,7 +576,7 @@ final class ProgressAnalyticsTests: XCTestCase {
     func testEmptyHistoryYieldsEmptyAnalytics() {
         let result = analytics([])
 
-        XCTAssertEqual(result.pillarBalance.count, 3)
+        XCTAssertEqual(result.pillarBalance.map(\.pillar), Pillar.trainable)
         XCTAssertTrue(result.pillarBalance.allSatisfy { $0.exerciseCount == 0 && $0.fraction == 0 })
         XCTAssertEqual(result.chainPositions.count, StrengthFoundation.allLines.count)
         XCTAssertTrue(result.chainPositions.allSatisfy { !$0.hasStarted })

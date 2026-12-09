@@ -635,8 +635,8 @@ private struct SessionCalendarCard: View {
 
 // MARK: - Pillar balance (US-M02, free)
 
-/// How the user's training is balanced across the three pillars - a labeled bar per pillar. Shown to
-/// everyone; it is basic legibility, never gated.
+/// How the user's training is balanced across the pillars they can train - a labeled bar per pillar.
+/// Shown to everyone; it is basic legibility, never gated.
 private struct PillarBalanceCard: View {
     let shares: [PillarShare]
 
@@ -644,7 +644,7 @@ private struct PillarBalanceCard: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             CardHeader(
                 title: "How you're balanced",
-                detail: "The mix across strength, mobility, and primal movement."
+                detail: "The mix across strength and mobility."
             )
 
             VStack(spacing: 2) {
@@ -2094,7 +2094,7 @@ private enum PreviewProgressViewModel {
         let pillars: [(Pillar, MovementPattern, String)] = [
             (.strength, .push, "push_standard"),
             (.mobility, .mobility, "mobility_cat_cow"),
-            (.primal, .locomotion, "primal_bear_crawl"),
+            (.strength, .squat, "squat_bodyweight"),
         ]
         return (0..<18).compactMap { offset in
             guard let date = calendar.date(byAdding: .day, value: -offset * 2, to: today) else { return nil }

@@ -16,7 +16,7 @@ import Foundation
 /// fully testable.
 struct ProgressAnalytics: Equatable {
 
-    /// Share of training across the three pillars (free layer).
+    /// Share of training across the pillars a user can train today (free layer).
     let pillarBalance: [PillarShare]
 
     /// Where the user stands on each foundation line's active chain (free layer): Push, Pull, the
@@ -116,10 +116,13 @@ struct ProgressAnalytics: Equatable {
 
     // MARK: - Pillar balance (free)
 
+    /// Only `Pillar.trainable` pillars are listed, and the shares are over their worked exercises alone:
+    /// primal work logged before ADR-0014 retired the pillar stays in the history surfaces that read the
+    /// log itself (sessions, calendar, pattern balance, volume) but is no part of the mix a user can train.
     private static func makePillarBalance(worked: [WorkedInstance]) -> [PillarShare] {
-        let total = worked.count
         let counts = worked.reduce(into: [Pillar: Int]()) { $0[$1.logged.pillar, default: 0] += 1 }
-        return Pillar.allCases.map { pillar in
+        let total = Pillar.trainable.reduce(0) { $0 + (counts[$1] ?? 0) }
+        return Pillar.trainable.map { pillar in
             let count = counts[pillar] ?? 0
             return PillarShare(
                 pillar: pillar,
@@ -524,8 +527,8 @@ struct ProgressAnalytics: Equatable {
 
 // MARK: - Free-layer surfaces
 
-/// One pillar's share of the user's training (US-M02). `fraction` is over the count of completed
-/// exercises across all pillars, so the three shares sum to 1 once there is any history.
+/// One trainable pillar's share of the user's training (US-M02). `fraction` is over the count of
+/// completed exercises across `Pillar.trainable`, so the shares sum to 1 once there is any such history.
 struct PillarShare: Equatable, Identifiable {
     let pillar: Pillar
     let exerciseCount: Int
