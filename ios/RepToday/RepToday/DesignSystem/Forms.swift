@@ -62,6 +62,46 @@ struct FlowLayout: Layout {
     }
 }
 
+// MARK: - Equal-width row
+
+/// Lays its children out as equal-width columns spanning the whole row, so a short set of chips sits
+/// across one screen with nothing cut off at the edge.
+/// Its ideal width is the widest child's ideal width once per child plus the gaps, so inside
+/// `ViewThatFits` it is chosen only when every child fits at full width, and a larger text size falls
+/// back to the next layout rather than squeezing a label.
+struct EqualWidthRow: Layout {
+    var spacing: CGFloat = Theme.Spacing.sm
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let minimum = minimumWidth(of: subviews)
+        let width = proposal.width.map { $0.isFinite ? max($0, minimum) : minimum } ?? minimum
+        let column = columnWidth(in: width, count: subviews.count)
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let column = columnWidth(in: bounds.width, count: subviews.count)
+        for index in subviews.indices {
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + CGFloat(index) * (column + spacing), y: bounds.minY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(width: column, height: bounds.height)
+            )
+        }
+    }
+
+    private func minimumWidth(of subviews: Subviews) -> CGFloat {
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return widest * CGFloat(subviews.count) + spacing * CGFloat(subviews.count - 1)
+    }
+
+    private func columnWidth(in width: CGFloat, count: Int) -> CGFloat {
+        max(0, (width - spacing * CGFloat(count - 1)) / CGFloat(count))
+    }
+}
+
 // MARK: - Input field
 
 extension View {

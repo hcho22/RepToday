@@ -43,8 +43,6 @@ final class TrainingDayUITests: XCTestCase {
         let thirty = app.buttons["30 minute session"]
         XCTAssertTrue(thirty.waitForExistence(timeout: 10), "no 30 minute chip")
         XCTAssertFalse(app.buttons["45 minute session"].exists, "30 minutes is the longest length on offer")
-        // The chip row scrolls sideways; bring the longest length on screen.
-        app.buttons["15 minute session"].swipeLeft()
         thirty.tap()
         XCTAssertNotNil(firstLabel(containing: "\(startingDay): ", timeout: 10))
         attachScreenshot(named: "01-today-30")

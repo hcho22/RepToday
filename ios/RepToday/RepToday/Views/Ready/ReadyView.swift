@@ -405,27 +405,25 @@ struct ReadyView: View {
 
     /// A non-blocking, one-tap duration selector. Tapping a chip regenerates the session in place on
     /// the sub-100ms engine; the current session and Start stay put while it swaps, so the screen
-    /// never gates entry behind a duration question. The row scrolls sideways, edge to edge; at the
-    /// accessibility text sizes the chips wrap onto more lines instead (DESIGN "Dynamic Type").
-    @ViewBuilder
+    /// never gates entry behind a duration question. Every length sits across one row in equal-width
+    /// chips, so none is cut off at the edge: with the usual 8 pt gap where it fits, a 4 pt gap on the
+    /// narrowest phones. When a larger text size leaves no room for that, the chips wrap onto more lines
+    /// instead, so every length stays on screen without a sideways swipe (DESIGN "Dynamic Type").
     private var durationChips: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            FlowLayout { chips }
-        } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.Spacing.sm) { chips }
-                    .padding(.horizontal, Theme.Spacing.screenMargin)
-            }
-            .padding(.horizontal, -Theme.Spacing.screenMargin)
+        ViewThatFits(in: .horizontal) {
+            EqualWidthRow(spacing: Theme.Spacing.sm) { chips(fillingRow: true) }
+            EqualWidthRow(spacing: Theme.Spacing.xs) { chips(fillingRow: true) }
+            FlowLayout { chips(fillingRow: false) }
         }
     }
 
-    private var chips: some View {
+    private func chips(fillingRow: Bool) -> some View {
         ForEach(viewModel.durationChips, id: \.self) { minutes in
             DurationChip(
                 minutes: minutes,
                 isSelected: minutes == viewModel.selectedMinutes,
-                tone: tone
+                tone: tone,
+                fillsWidth: fillingRow
             ) {
                 Task { await viewModel.selectDuration(minutes) }
             }
@@ -524,17 +522,25 @@ private struct TodayHeader<Headline: View>: View {
 
 /// A single duration chip in the Ready Screen's one-tap selector. The selected chip fills with the day's
 /// color and carries a black label; the touch target meets the 44pt minimum.
+/// In the one-row layout a chip fills its equal share of the row, centering its label, and needs only
+/// 4 pt of side room of its own to count as fitting; it keeps the usual 18 pt where it sizes to its label.
 private struct DurationChip: View {
     let minutes: Int
     let isSelected: Bool
     let tone: DayTone
+    var fillsWidth = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text("\(minutes) min")
+                .frame(maxWidth: fillsWidth ? .infinity : nil)
         }
-        .buttonStyle(ChipButtonStyle(isSelected: isSelected, tone: tone.color))
+        .buttonStyle(ChipButtonStyle(
+            isSelected: isSelected,
+            tone: tone.color,
+            horizontalPadding: fillsWidth ? Theme.Spacing.xs : 18
+        ))
         .accessibilityLabel("\(minutes) minute session")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }

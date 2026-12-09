@@ -82,7 +82,7 @@ M5 runs in parallel with M1-M4.
 **Acceptance Criteria:**
 
 - [ ] One owner holds the length vocabulary and its maximum (recommended: a new `SessionLength` in `Services/Engine/` with `choices = [5, 10, 15, 20, 30]`, `range = 5...30` and `snapped(_:)`, replacing `DefaultDurationLearning.chipValues`/`snappedToChip`); every reader in inventory A1 reads it.
-- [ ] The Ready Screen offers five chips (5-30) in its sideways row and in its accessibility-size flow layout.
+- [ ] The Ready Screen offers five chips (5-30) in its one-row layout and in its wrapping flow layout.
 - [ ] Onboarding's "How long do you usually have?" grid offers five chips and its story strip draws five tiles; the strip's accessibility label reads "Sessions from 5 to 30 minutes", built from the owner rather than a literal.
 - [ ] The 3-column onboarding grid lays out 3 + 2 without a stretched or orphaned-looking last row (light, dark, default and accessibility text sizes).
 - [ ] Every doc comment naming 45/60 chips is updated (`ReadyView.swift:10`, `ReadyViewModel.swift:117`).
@@ -356,7 +356,7 @@ M5 runs in parallel with M1-M4.
 
 ## Design Considerations
 
-- The Ready chip row gets shorter; at default sizes five chips may fit without scrolling on wider phones, which is fine - the row keeps its sideways scroll for narrow phones and the flow layout at accessibility sizes.
+- The Ready chip row gets shorter, so five chips fit one row without scrolling; the sideways scroll is gone (one equal-width row where it fits, else the wrapping flow layout - `ReadyView.durationChips`).
 - The onboarding grid becomes 3 + 2; check that the second row's two chips sit at the same width as the first row's (the grid uses flexible columns, `OnboardingView.swift:879-881`).
 - The story strip's five tiles each grow wider; check the 20 pt fixed-size numerals at the smallest supported width.
 - Coach copy stays discipline-first: "Rep Today sessions top out at 30 minutes - want me to make today 30?" is the shape, never "go to a gym" and never "do two sessions".
