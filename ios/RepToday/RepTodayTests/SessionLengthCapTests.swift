@@ -187,6 +187,89 @@ final class SessionLengthCapTests: XCTestCase {
         XCTAssertTrue(changes.isEmpty)
     }
 
+    @MainActor
+    func testARewriteThatCannotBeSavedNeverFailsTheReadAndIsTriedAgain() async throws {
+        let controller = MockPersistence.controller()
+        let service = CoreDataUserService(context: controller.viewContext)
+        var user = TrainingDayFixtures.user()
+        user.duration = User.Duration(defaultMinutes: 60, onboardingSeedMinutes: 60, completedDurationEWMA: 55)
+        try await service.save(user)
+        let context = controller.viewContext
+        try await context.perform {
+            for change in try context.fetch(CDSyncChange.fetchRequest()) { context.delete(change) }
+            try context.save()
+        }
+
+        let failing = SaveFailingContext(concurrencyType: .mainQueueConcurrencyType)
+        failing.persistentStoreCoordinator = controller.container.persistentStoreCoordinator
+        let read = try await CoreDataUserService(context: failing).currentUser()
+        XCTAssertEqual(read?.duration, User.Duration(defaultMinutes: 30, onboardingSeedMinutes: 30, completedDurationEWMA: 30),
+                       "the read still answers, snapped")
+        let (failingDirty, failingChanges, failingStored) = try await failing.perform {
+            let record = try XCTUnwrap(try failing.fetch(CDUser.fetchRequest()).first)
+            let stored = try PersistenceCoder.decoder.decode(User.Duration.Stored.self, from: try XCTUnwrap(record.durationData))
+            return (failing.hasChanges, try failing.fetch(CDSyncChange.fetchRequest()).count, stored.defaultMinutes)
+        }
+        XCTAssertFalse(failingDirty, "the unsaved rewrite is undone")
+        XCTAssertEqual(failingChanges, 0, "no outbox entry is left behind")
+        XCTAssertEqual(failingStored, 60, "the record keeps what it stored until a rewrite is saved")
+
+        _ = try await service.currentUser()
+        let (stored, changes) = try await context.perform {
+            let record = try XCTUnwrap(try context.fetch(CDUser.fetchRequest()).first)
+            let stored = try PersistenceCoder.decoder.decode(User.Duration.Stored.self, from: try XCTUnwrap(record.durationData))
+            return (stored.defaultMinutes, try context.fetch(CDSyncChange.fetchRequest()).count)
+        }
+        XCTAssertEqual(stored, 30, "a later read saves the rewrite")
+        XCTAssertEqual(changes, 1)
+    }
+
+    // MARK: - The Coach's length proposals (US-SC02)
+
+    /// A Coach server that still offers 45 or 60 proposes 30: the card, the applied choice and Today agree.
+    @MainActor
+    func testACoachLengthProposalPastTheCapIsSnappedAndAppliedAsThirty() async throws {
+        let json = #"{"id":"m1","role":"coach","text":"Here.","createdAt":1794000000000,"proposals":[{"id":"p1","kind":"todayLength","status":"proposed","minutes":60}]}"#
+        let message = try JSONDecoder().decode(CoachMessage.self, from: Data(json.utf8))
+        let action = try XCTUnwrap(message.proposals.first?.action)
+        XCTAssertEqual(action, .todayLength(minutes: 30))
+
+        let now = TrainingDayFixtures.asOf
+        let today = TodayChoices.dayKey(for: now)
+        let user = TrainingDayFixtures.user()
+        XCTAssertNotEqual(user.duration.defaultMinutes, 30)
+        let choices = InMemoryTodayChoicesStore()
+        let suite = "SessionLengthCapTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let applier = CoachProposalApplier(
+            userService: MockUserService(user: user),
+            outsideActivityService: InMemoryOutsideActivityService(),
+            todayChoices: choices,
+            reminders: CoachReminderService(defaults: defaults, scheduler: RecordingReminderNotificationScheduler(permission: .notDetermined, grantsOnRequest: true)),
+            customWorkouts: InMemoryCustomWorkoutService(),
+            planInputsChanged: {},
+            now: { now }
+        )
+        let undo = try await applier.apply(action)
+        XCTAssertEqual(choices.choices(on: today).minutes, 30)
+
+        let ready = ReadyViewModel(
+            userService: MockUserService(user: user),
+            sessionPolicyService: MockSessionPolicyService(),
+            workoutEngine: OnDeviceWorkoutEngine(exerciseService: try MockExerciseService(), now: { now }),
+            workoutLogService: MockWorkoutLogService(logs: []),
+            todayChoicesStore: choices,
+            now: { now }
+        )
+        await ready.load()
+        XCTAssertEqual(ready.selectedMinutes, 30)
+        XCTAssertEqual(ready.workout?.requestedMinutes, 30)
+
+        try await applier.undo(undo)
+        XCTAssertNil(choices.choices(on: today).minutes, "Undo puts back the length chosen before")
+    }
+
     // MARK: - The engine's entry (US-SC02)
 
     func testTheEngineNeverBuildsASessionPastThirtyMinutes() async throws {
@@ -218,5 +301,12 @@ final class SessionLengthCapTests: XCTestCase {
             )
             XCTAssertEqual(plan.requestedMinutes, 30, "the slot plan is made for 30")
         }
+    }
+}
+
+/// A context whose saves always fail, standing in for a full disk or a store that refuses the write.
+private final class SaveFailingContext: NSManagedObjectContext {
+    override func save() throws {
+        throw CocoaError(.fileWriteOutOfSpace)
     }
 }

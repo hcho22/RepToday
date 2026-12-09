@@ -31,7 +31,8 @@ final class CoreDataUserService: UserServiceProtocol, @unchecked Sendable {
 
     /// The one local user. A record that still stores a session length past the 30-minute cap (a 45 or 60
     /// default from before it, US-SC02) reads snapped and is saved once, snapped, so its account copy reads
-    /// at most 30 too; nothing about the snap is shown.
+    /// at most 30 too; nothing about the snap is shown. A rewrite that cannot be saved is undone and never
+    /// fails the read, so a later read tries it again.
     func currentUser() async throws -> User? {
         try await context.perform {
             let request = CDUser.fetchRequest()
@@ -39,9 +40,13 @@ final class CoreDataUserService: UserServiceProtocol, @unchecked Sendable {
             guard let record = try self.context.fetch(request).first else { return nil }
             let user = try record.toUser()
             if record.storesDurationPastSessionLengths, let id = record.id {
-                record.durationData = try PersistenceCoder.encoder.encode(user.duration)
-                try CDSyncChange.markChanged(.profile, recordId: id, in: self.context)
-                try self.context.save()
+                do {
+                    record.durationData = try PersistenceCoder.encoder.encode(user.duration)
+                    try CDSyncChange.markChanged(.profile, recordId: id, in: self.context)
+                    try self.context.save()
+                } catch {
+                    self.context.rollback()
+                }
             }
             return user
         }

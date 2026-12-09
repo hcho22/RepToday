@@ -168,7 +168,7 @@ private struct LossyProposal: Decodable {
         case "restChoice":
             action = (try? container.decode(CoachProposal.RestChoice.self, forKey: .choice)).map { .restChoice($0) }
         case "todayLength":
-            action = (try? container.decode(Int.self, forKey: .minutes)).map { .todayLength(minutes: $0) }
+            action = (try? container.decode(Int.self, forKey: .minutes)).map { .todayLength(minutes: SessionLength.snapped($0)) }
         case "swapMovement":
             if let exerciseId = try? container.decode(String.self, forKey: .exerciseId),
                let name = try? container.decode(String.self, forKey: .exerciseName) {
