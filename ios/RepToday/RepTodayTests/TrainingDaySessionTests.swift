@@ -72,15 +72,19 @@ final class TrainingDaySessionTests: XCTestCase {
                             )
                             let core = circuit.filter { $0.role == .core }
                             XCTAssertTrue(core.allSatisfy { $0.exercise.movementPattern == .core }, label)
-                            let coreAsked = (minutes <= 10 ? 0 : (minutes <= 30 ? 1 : 2)) + (minutes > 10 && hasAbs ? 1 : 0)
+                            let coreAsked = (minutes <= 10 ? 0 : 1) + (minutes > 10 && hasAbs ? 1 : 0)
                             // The hollow ladder is advanced-only until the Strength Phase (ADR-0007).
                             let coreLadders = level == .advanced || phase == .strength ? 3 : 2
-                            XCTAssertEqual(core.count, min(coreAsked, coreLadders), "\(label): Core Sprinkle")
+                            // The fit may give up the Abs extra Core Sprinkle to fit the length, never the base one (ADR-0027).
+                            XCTAssertLessThanOrEqual(core.count, min(coreAsked, coreLadders), "\(label): Core Sprinkle")
+                            XCTAssertGreaterThanOrEqual(core.count, min(minutes <= 10 ? 0 : 1, coreLadders), "\(label): base Core Sprinkle")
                             XCTAssertEqual(Set(core.map(\.exercise.progressionChainId)).count, core.count, "\(label): a core ladder twice")
 
                             let mains = [5: 1, 10: 2, 15: 2, 20: 3, 30: 3][minutes]!
-                            XCTAssertEqual(worked.count, mains, "\(label): main slots")
-                            XCTAssertFalse(circuit.contains { $0.role == .variation }, "\(label): the shipping catalog carries no Variation")
+                            // Every ladder the day trains keeps its rung; only a Practice Movement may be given up
+                            // to fit the length (ADR-0027).
+                            XCTAssertLessThanOrEqual(worked.count, mains, "\(label): main slots")
+                            XCTAssertEqual(worked.filter { $0.role == .main }.count, min(mains, day == .legs ? 3 : 2), "\(label): ladder rungs")
 
                             let warmup = workout.blocks.first { $0.category == .warmup }?.exercises.count ?? 0
                             let cooldown = workout.blocks.first { $0.category == .cooldown }?.exercises.count ?? 0
@@ -156,15 +160,20 @@ final class TrainingDaySessionTests: XCTestCase {
         XCTAssertEqual(circuit.first { $0.role == .practice && $0.exercise.progressionChainId == "push_horizontal" }?.exercise.id, "push_burpee")
     }
 
-    func testALegsDayLeadsWithOneSquatSideAndOneHingeSideLadder() {
-        let circuit = stations(session(.legs, minutes: 15))
-        let sides = circuit.filter { $0.role == .main }.map(\.exercise.movementPattern)
-        XCTAssertEqual(sides.count, 2)
-        XCTAssertEqual(Set(sides), [.squat, .hinge])
-        let full = stations(session(.legs, minutes: 30)).filter { $0.role == .main }
-        XCTAssertEqual(full.count, 3)
-        XCTAssertEqual(Set(full.map(\.exercise.progressionChainId)).count, 3, "three different ladders")
-        XCTAssertEqual(Set(full.map(\.exercise.movementPattern)), [.squat, .hinge])
+    /// A Legs Day trains one squat-side ladder and today's hinge at 10-15 minutes, and the squat ladder,
+    /// the lunge ladder and today's hinge at 20-30 (ADR-0027) - never two hinges, and no Practice
+    /// Movement.
+    func testALegsDayTrainsTheSquatSideAndTodaysHinge() {
+        for minutes in [10, 15] {
+            let mains = stations(session(.legs, minutes: minutes)).filter { $0.role != .core }
+            XCTAssertEqual(mains.map(\.exercise.progressionChainId), ["squat", "hinge_bridge"], "\(minutes) min")
+            XCTAssertTrue(mains.allSatisfy { $0.role == .main }, "\(minutes) min")
+        }
+        for minutes in [20, 30] {
+            let mains = stations(session(.legs, minutes: minutes)).filter { $0.role != .core }
+            XCTAssertEqual(mains.map(\.exercise.progressionChainId), ["squat", "hinge_bridge", "lunge"], "\(minutes) min")
+            XCTAssertTrue(mains.allSatisfy { $0.role == .main }, "\(minutes) min: no Practice Movement on a Legs Day")
+        }
     }
 
     func testEachLadderContributesItsCurrentRungUntilEarned() {

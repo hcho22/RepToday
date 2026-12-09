@@ -212,7 +212,7 @@ final class SessionCompletionServiceTests: XCTestCase {
             let asOf = calendar.date(byAdding: .day, value: day, to: now)!
             let logs = try await logService.workoutLogs(from: nil, to: nil)
             let workout = SessionAssembly.assemble(
-                requestedMinutes: 60, user: user, library: library, recentLogs: logs,
+                requestedMinutes: 30, user: user, library: library, recentLogs: logs,
                 sessionPolicy: policy, trainingDay: .legs, asOf: asOf, calendar: calendar
             )
             let squat = try XCTUnwrap(workout.blocks.flatMap(\.exercises).first { $0.exercise.id == "squat_bodyweight" })

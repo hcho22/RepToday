@@ -28,15 +28,25 @@ enum TrainingDay: String, Codable, CaseIterable, Identifiable, Hashable {
     }
 
     /// The day's ladders (`progressionChainId`s) in their canonical order, the tie-break when two are
-    /// equally due. Push and Pull have two each, so their third and fourth main slots are Practice
-    /// Movements; a Legs Day uses all four of its ladders' current rungs.
+    /// equally due. Push and Pull have two each, so a 20-30 minute session's third main slot is a Practice
+    /// Movement. A Legs Day has four but trains three at most (ADR-0027): the squat and lunge ladders and
+    /// **today's hinge**, the bridge ladder one Legs Day and the hip-hinge ladder the next, whichever was
+    /// worked longer ago (`SessionAssembly`); a shorter Legs Day trains the stalest squat-side ladder and
+    /// today's hinge.
     var ladders: [String] {
         switch self {
         case .push: return ["push_horizontal", "push_vertical"]
         case .pull: return ["pull_horizontal", "pull_postural"]
-        case .legs: return ["squat", "lunge", "hinge_bridge", "hinge_hip"]
+        case .legs: return Self.squatSideLadders + Self.hingeLadders
         }
     }
+
+    /// A Legs Day's squat-side ladders, in canonical order: the Squat side of the Legs Foundation.
+    static let squatSideLadders = ["squat", "lunge"]
+
+    /// A Legs Day's hinge ladders, in canonical order (the bridge ladder wins a tie): the Hinge side of
+    /// the Legs Foundation, one of which is today's hinge on every Legs Day (ADR-0027).
+    static let hingeLadders = ["hinge_bridge", "hinge_hip"]
 
     /// The line under Today's title: what the day works, in the user's words.
     var focusLine: String {
@@ -72,16 +82,13 @@ enum StationRole: String, Codable, CaseIterable, Hashable {
     case core
     /// A stretch in the Recovery flow offered on a Rest Day (US-TD05).
     case recovery
-    /// A Variation of one of the day's current rungs, in a 60-minute Push or Pull Day's fifth slot
-    /// (ADR-0018). Like a Practice Movement it never advances progression.
-    case variation
 
     /// Whether a station in this role may move a rung, the Rep Ramp or a Foundation: everything but a
-    /// Practice Movement and a Variation, which only preview or vary the ladder.
+    /// Practice Movement, which only previews the ladder.
     var advancesProgression: Bool {
         switch self {
         case .main, .core, .recovery: return true
-        case .practice, .variation: return false
+        case .practice: return false
         }
     }
 }

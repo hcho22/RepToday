@@ -272,15 +272,15 @@ final class USCC08PaceEvidenceTests: XCTestCase {
         // 4. The knock-on the recalibration made visible: a desk worker's bookends now cost more, and
         //    that - not any change to the circuit's movements or Earned Reps - is what moves the served reps.
         lines.append("")
-        lines.append("[4] The US-M03 desk-worker (sitsLong) bookend bias at 45 minutes, after pacing.")
+        lines.append("[4] The US-M03 desk-worker (sitsLong) bookend bias at 30 minutes, after pacing.")
         lines.append("    The bias reorders the bookend pools only; the circuit holds the same movements at the")
         lines.append("    same Earned Reps, and bookend seconds are the only channel into its served reps and rest.")
         lines.append("")
         for sitsLong in [false, true] {
             let session = SessionAssembly.assemble(
-                requestedMinutes: 45,
+                requestedMinutes: 30,
                 user: {
-                    var person = user(minutes: 45)
+                    var person = user(minutes: 30)
                     person.profile.sitsLong = sitsLong
                     return person
                 }(),

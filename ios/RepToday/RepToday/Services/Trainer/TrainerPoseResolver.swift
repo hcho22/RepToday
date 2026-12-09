@@ -61,8 +61,7 @@ struct TrainerPoseResolver {
         }
     }
 
-    /// Whether both Trainers have the full start/end pair for `exerciseId` - the bar a Variation must
-    /// clear before the engine offers it (ADR-0018), so landing its art is what makes it live.
+    /// Whether both Trainers have the full start/end pose pair for `exerciseId`.
     func hasFullArt(exerciseId: String) -> Bool {
         Trainer.allCases.allSatisfy { trainer in
             if case .pair = art(exerciseId: exerciseId, trainer: trainer) { return true }

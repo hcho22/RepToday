@@ -38,9 +38,10 @@ Self-pacing is preserved by in-flow escape hatches (chiefly **+ More time**), ne
 ## Rest
 
 A countdown between efforts that the user recovers through: the **between-station transition** inside a round (the "Next: <exercise>" beat), the **between-round rest**, the transition between blocks, and a warm-up or cooldown move's between-set rest.
-Both gaps start at 15 seconds ([ADR-0010](docs/adr/0010-short-rests-stretched-work-windows.md)) and grow only when reps alone cannot fill a session ([ADR-0013](docs/adr/0013-fixed-four-sets-five-step-reps.md)): the rest after a round up to 60 seconds on a session of 30 minutes or less, and on a 45 or 60 minute session the pause between movements up to 60 seconds and the rest after a round up to the level cap (beginner 2:00, intermediate 1:30, advanced 1:00).
+Both gaps start at 15 seconds ([ADR-0010](docs/adr/0010-short-rests-stretched-work-windows.md)); only the rest after a round grows, when reps alone cannot fill a session ([ADR-0013](docs/adr/0013-fixed-four-sets-five-step-reps.md)), up to 60 seconds at every length and level, and the pause between movements stays 15 seconds ([ADR-0027](docs/adr/0027-thirty-minute-session-cap.md)).
+A session saved at 45 or 60 minutes before the 30-minute cap still carries its longer pause and level-capped round rest (up to 2:00), and plays them as built.
 The per-side "Switch sides" beat is 5 seconds, and **+15s** stays an optional way to ask for more.
-The owning code is `SessionAssembly.fit`, `SessionAssembly.roundRestCap` and `WorkoutBlock.transitionSeconds`; the player clamps every rest it opens to `SessionAssembly.maxRestSeconds`.
+The owning code is `SessionAssembly.fit`, `SessionAssembly.maxRoundRestSeconds` and `WorkoutBlock.transitionSeconds`; the player clamps every rest it opens to `SessionAssembly.maxRestSeconds`.
 
 ## Stretched work window (retired)
 
@@ -157,9 +158,16 @@ No gamification (no XP, levels, badges, or a streak to break); a miss dents but 
 
 A session dedicated to one group: a **Push Day** (push), a **Pull Day** (pull), or a **Legs Day** (squat and hinge).
 A Training Day never mixes groups; its only extras are the **Core Sprinkle** and the warm-up and cooldown bookends.
-Its main slots by length are 1 (5 min), 2 (10-15), 3 (20-30), 4 (45) and 5 (60); a Push or Pull Day has two ladders, so its third and fourth slots are **Practice Movements** and its fifth is a **Variation**, and a Legs Day uses the squat, lunge, bridge and hip ladders, its fifth slot the first ladder's Practice Movement.
+Sessions are 5, 10, 15, 20 or 30 minutes; nothing builds a longer one ([ADR-0027](docs/adr/0027-thirty-minute-session-cap.md)).
+A session never runs past the length picked, except by the floor of the day's ladders: to fit, it cuts reps to the short-session floor and then gives up the Abs extra Core Sprinkle and a Practice Movement, never a ladder's rung or the base Core Sprinkle, so a session whose ladders alone run past the length at their floors stays over by that much (at most 90 seconds).
+Its main slots by length are 1 (5 min), 2 (10-15) and 3 (20-30); a Push or Pull Day has two ladders, so its third slot is a **Practice Movement**.
+A Legs Day has four ladders - squat, lunge, bridge and hip hinge - and trains at most three, with no Practice Movement.
+**The hinge rotation**: a 20-30 minute Legs Day trains the squat ladder, the lunge ladder and **today's hinge**, the bridge ladder one Legs Day and the hip-hinge ladder the next, per Legs Day completed - today's hinge is the hinge ladder worked longer ago (never worked first, the bridge ladder on a tie).
+A 10-15 minute Legs Day trains the stalest squat-side ladder and today's hinge; a 5-minute one, whichever of those three is most due (a **Focus Area** gives the slot to its side).
+Today's hinge is read off the logs before any Focus Area or **Different workout** press, neither of which changes it; when it has no eligible rung (an injury, movement access) the other hinge ladder takes its place, and with neither the slot stays empty.
+Either hinge ladder clears the Hinge side of the Legs **Foundation**.
 Every main and core station runs 4 rounds.
-Decided in [ADR-0012](docs/adr/0012-push-pull-legs-rotation-with-rest-day.md) and [ADR-0013](docs/adr/0013-fixed-four-sets-five-step-reps.md), with the counts by length from [ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md); the owning code is `Services/Engine/SessionAssembly.swift` and `Models/TrainingDay.swift`.
+Decided in [ADR-0012](docs/adr/0012-push-pull-legs-rotation-with-rest-day.md) and [ADR-0013](docs/adr/0013-fixed-four-sets-five-step-reps.md), with the counts by length from [ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md) as capped by [ADR-0027](docs/adr/0027-thirty-minute-session-cap.md); the owning code is `Services/Engine/SessionAssembly.swift` and `Models/TrainingDay.swift`.
 
 ## Rotation / Cycle
 
@@ -179,7 +187,7 @@ Since M4 the user can also choose to rest on a Training Day (the Coach's "rest t
 
 ## Core Sprinkle
 
-The core movement added to a Training Day: one at 15-30 minutes and two at 45-60 (none at 5-10), plus one when Abs is a **Focus Area**, each from a different core ladder, rotating across core ladders from Cycle to Cycle ([ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md)).
+The core movement added to a Training Day: one at 15-30 minutes (none at 5-10), plus one when Abs is a **Focus Area**, each from a different core ladder, rotating across core ladders from Cycle to Cycle ([ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md), [ADR-0027](docs/adr/0027-thirty-minute-session-cap.md)).
 
 ## Practice Movement
 
@@ -187,11 +195,11 @@ The next harder rung of a ladder, prescribed at low reps beside the current rung
 It runs at 4 x 10 (per side 4 x 5, holds 15 seconds) - a **Fixed Target** movement at its level's target instead ([ADR-0022](docs/adr/0022-fixed-targets-for-forearm-plank-and-dead-bug.md)) - previews progression but never advances it (`LoggedExercise.countsForProgression`), and may sit above the user's staple level ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md)).
 With no harder rung the slot takes the rung below at volume reps; with neither, the session has one fewer movement.
 
-## Variation
+## Variation (retired)
 
-A same-difficulty alternative to a rung (another hand or foot position of the same movement) that fills a 60-minute Push or Pull Day's fifth slot once its Trainer art exists for both Trainers, rotating among a rung's Variations, least recently done first.
-It unlocks with its parent rung (a catalog entry's `variationOf`), sits alone in its own chain, and never advances the ladder, Earned Reps or a Foundation (`StationRole.variation`); with none eligible the slot stays empty.
-Landing a Variation's catalog entry and its art is the only step that makes it live ([ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md)); the catalog carries none yet.
+A same-difficulty alternative to a rung that was to fill a 60-minute Push or Pull Day's fifth slot once its Trainer art existed ([ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md)); no catalog entry ever carried one.
+Retired by [ADR-0027](docs/adr/0027-thirty-minute-session-cap.md) with the 60-minute session: the role, the `variationOf` field, the slot and its catalog validation are deleted, and an exercise persisted with a `variationOf` key still decodes.
+Not to be confused with the **Different workout** press (`SessionVariation`), which stays.
 
 ## Earned Reps / Rep Ramp
 
@@ -245,6 +253,7 @@ The owning code is `Models/CustomWorkout.swift`, `Services/Coach/CustomWorkoutSe
 A body part the user wants to improve: Chest, Shoulders, Arms, Back, Abs, Legs, or Glutes - multi-select and optional, asked in onboarding and editable in Settings.
 It replaced the never-read goal list (`primaryGoal`, whose key profiles still carry so older builds can read them).
 It changes emphasis within Training Days, never the Rotation: a movement it covers is ordered first among its kind of station, padded first (and cut last) by the fit, and given the Practice slot first; Abs adds one more Core Sprinkle.
+On a Legs Day, Glutes and Legs only order and pad the ladders the day trains anyway and never choose them ([ADR-0027](docs/adr/0027-thirty-minute-session-cap.md)): Glutes puts today's hinge first and never adds the other hinge ladder, Legs puts the squat-side ladders first and never drops the hinge, and at 5 minutes the focused side takes the one slot.
 Chest covers the horizontal push ladder, Shoulders the vertical push ladder, Arms the diamond push-up, dips and rows, Back both pull ladders, Abs core, Legs the squat and lunge ladders, Glutes the bridge and hip-hinge ladders.
 The owning code is `Models/FocusArea.swift` and `Services/Engine/SessionAssembly.swift`.
 

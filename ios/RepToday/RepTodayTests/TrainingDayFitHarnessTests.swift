@@ -5,10 +5,12 @@ import XCTest
 /// catalog and the real pace model (`SessionAssembly.workSecondsPerSet`), so a timing regression shows up
 /// here before a user sees it.
 ///
-/// Decision 17: a session lands within about three minutes of the request, or - when even the top of the
-/// range and the longest rests cannot fill it - runs short and says so (an honest shortfall). It never
-/// plans past the tolerance: a session still over with every rep at the short-session floor drops a
-/// station and runs short instead (ADR-0018).
+/// Decision 17: a session lands within about three minutes under the request, or - when even the top of
+/// the range and the longest rest cannot fill it - runs short and says so (an honest shortfall). It never
+/// plans past the length picked except by the floor of the day's ladders (ADR-0027): a session still over
+/// with every rep at the short-session floor gives up the Abs extra Core Sprinkle, then a Practice
+/// Movement, and stays over (by at most 90 seconds) only when its ladders' rungs and the base Core
+/// Sprinkle alone run past the length.
 ///
 /// Each run prints a transcript (`FIT HARNESS` lines) of planned against requested minutes, for a fresh
 /// history, a cold-start one and a seasoned one.
@@ -57,23 +59,27 @@ final class TrainingDayFitHarnessTests: XCTestCase {
                             let planned = plan.totalSeconds
                             let gap = planned - minutes * 60
                             let status: String
-                            if abs(gap) <= SessionAssembly.toleranceSeconds {
+                            if gap > 0 {
+                                let floorOnly = SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: minutes * 60)
+                                status = floorOnly && gap <= 90 ? "over by the ladders' floor" : "overrun"
+                                XCTAssertTrue(
+                                    floorOnly && gap <= 90,
+                                    "\(focusLabel) \(history) \(level) \(day) \(minutes) min plans \(gap)s past the length picked"
+                                )
+                            } else if -gap <= SessionAssembly.toleranceSeconds {
                                 status = "ok"
-                            } else if gap < 0 {
+                            } else {
                                 status = "honest shortfall"
                                 XCTAssertTrue(
                                     plan.isSaturated,
                                     "\(focusLabel) \(history) \(level) \(day) \(minutes) min lands \(gap)s short with levers left"
                                 )
-                            } else {
-                                status = "overrun"
-                                XCTFail("\(focusLabel) \(history) \(level) \(day) \(minutes) min plans \(gap)s past its length, beyond the tolerance")
                             }
                             let line = String(
                                 format: "FIT HARNESS focus:%@ %@ %@ %@ %2d min: planned %5.1f min (%+4ds) stations %d rest %ds pause %ds - %@",
                                 focusLabel, history.rawValue, level.rawValue, day.rawValue, minutes,
                                 Double(planned) / 60, gap, plan.stations.count, plan.roundRestSeconds,
-                                plan.transitionSeconds, status
+                                SessionAssembly.transitionSeconds, status
                             )
                             transcript.append(line)
                             // The materialized session prices exactly as the plan did.

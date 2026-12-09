@@ -69,7 +69,7 @@ struct LoggedExercise: Codable, Equatable, Identifiable {
 
 extension LoggedExercise {
     /// The one predicate for what counts toward progression (US-TD02): not skipped and not a Practice
-    /// Movement or a Variation (`StationRole.advancesProgression`). Chain frontiers, Earned Reps, plateau
+    /// Movement (`StationRole.advancesProgression`). Chain frontiers, Earned Reps, plateau
     /// diagnosis, the Progress surfaces and Foundation clearing all read it, so neither ever moves a rung
     /// or the Rep Ramp.
     var countsForProgression: Bool {

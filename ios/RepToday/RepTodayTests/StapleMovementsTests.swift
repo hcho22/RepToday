@@ -345,7 +345,7 @@ final class StapleMovementsTests: XCTestCase {
         let advanced = user(level: .advanced, phase: .strength)
         for day in TrainingDay.rotation {
             let workout = SessionAssembly.assemble(
-                requestedMinutes: 60, user: advanced, library: library, recentLogs: [], trainingDay: day,
+                requestedMinutes: 30, user: advanced, library: library, recentLogs: [], trainingDay: day,
                 asOf: asOf, calendar: calendar
             )
             for block in workout.blocks {

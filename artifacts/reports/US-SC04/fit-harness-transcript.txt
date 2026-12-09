@@ -1,0 +1,1215 @@
+FIT HARNESS focus:none fresh beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh beginner push 30 min: planned  29.8 min ( -10s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:none fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:none fresh beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:none fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:none fresh intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate pull 30 min: planned  30.0 min (  -2s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none fresh intermediate legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:none fresh advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh advanced push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced push 30 min: planned  29.8 min ( -11s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:none fresh advanced pull 15 min: planned  14.8 min (  -9s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced pull 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced legs 15 min: planned  15.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced legs 20 min: planned  19.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none fresh advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner push 30 min: planned  29.8 min ( -10s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner pull 20 min: planned  19.8 min ( -10s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner pull 30 min: planned  24.5 min (-330s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:none coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:none coldStart intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate pull 20 min: planned  19.8 min ( -11s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate pull 30 min: planned  27.0 min (-182s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:none coldStart intermediate legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none coldStart intermediate legs 30 min: planned  30.0 min (  +0s) stations 4 rest 50s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced push 30 min: planned  29.8 min ( -12s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced pull 15 min: planned  15.0 min (  -1s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced pull 20 min: planned  20.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced pull 30 min: planned  29.9 min (  -5s) stations 3 rest 25s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced legs 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none coldStart advanced legs 30 min: planned  29.9 min (  -7s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner push 30 min: planned  29.9 min (  -8s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner legs 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned beginner legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate push  5 min: planned   6.5 min ( +90s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate push 20 min: planned  19.9 min (  -5s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate push 30 min: planned  30.0 min (  +0s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate pull 30 min: planned  30.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate legs 20 min: planned  19.9 min (  -4s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:none seasoned intermediate legs 30 min: planned  29.9 min (  -3s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:none seasoned advanced push  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned advanced push 30 min: planned  29.9 min (  -9s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:none seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:none seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:none seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none seasoned advanced pull 30 min: planned  30.0 min (  +0s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:none seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:none seasoned advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner push 30 min: planned  29.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:chest fresh intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate pull 30 min: planned  30.0 min (  -2s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest fresh intermediate legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh advanced push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced push 30 min: planned  29.8 min ( -11s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced pull 15 min: planned  14.8 min (  -9s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced pull 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced legs 15 min: planned  15.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced legs 20 min: planned  19.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest fresh advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner push 30 min: planned  29.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner pull 20 min: planned  19.8 min ( -10s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner pull 30 min: planned  24.5 min (-330s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:chest coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:chest coldStart intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate pull 20 min: planned  19.8 min ( -11s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate pull 30 min: planned  27.0 min (-182s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:chest coldStart intermediate legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest coldStart intermediate legs 30 min: planned  30.0 min (  +0s) stations 4 rest 50s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart advanced push 20 min: planned  19.9 min (  -4s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced push 30 min: planned  29.8 min ( -12s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced pull 15 min: planned  15.0 min (  -1s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced pull 20 min: planned  20.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced pull 30 min: planned  29.9 min (  -5s) stations 3 rest 25s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced legs 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest coldStart advanced legs 30 min: planned  29.9 min (  -7s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner push 30 min: planned  29.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner legs 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned beginner legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate push  5 min: planned   6.5 min ( +90s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate push 20 min: planned  19.9 min (  -8s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate push 30 min: planned  29.9 min (  -9s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate pull 30 min: planned  30.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate legs 20 min: planned  19.9 min (  -4s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:chest seasoned intermediate legs 30 min: planned  29.9 min (  -3s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:chest seasoned advanced push  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned advanced push 30 min: planned  29.9 min (  -8s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:chest seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned advanced pull 30 min: planned  30.0 min (  +0s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:chest seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:chest seasoned advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders fresh beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner push 30 min: planned  30.0 min (  +0s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:shoulders fresh intermediate push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders fresh intermediate push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate push 30 min: planned  29.9 min (  -4s) stations 4 rest 35s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate pull 30 min: planned  30.0 min (  -2s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders fresh intermediate legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders fresh advanced push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced push 30 min: planned  29.8 min ( -11s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced pull 15 min: planned  14.8 min (  -9s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced pull 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced legs 15 min: planned  15.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced legs 20 min: planned  19.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders fresh advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner push 20 min: planned  19.9 min (  -3s) stations 3 rest 30s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner push 30 min: planned  29.9 min (  -3s) stations 3 rest 50s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner pull 20 min: planned  19.8 min ( -10s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner pull 30 min: planned  24.5 min (-330s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:shoulders coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:shoulders coldStart intermediate push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart intermediate push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate push 30 min: planned  29.9 min (  -4s) stations 4 rest 35s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate pull 20 min: planned  19.8 min ( -11s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate pull 30 min: planned  27.0 min (-182s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:shoulders coldStart intermediate legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart intermediate legs 30 min: planned  30.0 min (  +0s) stations 4 rest 50s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced push 30 min: planned  29.9 min (  -5s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced pull 15 min: planned  15.0 min (  -1s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced pull 20 min: planned  20.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced pull 30 min: planned  29.9 min (  -5s) stations 3 rest 25s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced legs 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders coldStart advanced legs 30 min: planned  29.9 min (  -7s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner push 30 min: planned  30.0 min (  +0s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner legs 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned beginner legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate push 30 min: planned  29.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate pull 30 min: planned  30.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate legs 20 min: planned  19.9 min (  -4s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned intermediate legs 30 min: planned  29.9 min (  -3s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned advanced push 20 min: planned  19.9 min (  -5s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned advanced push 30 min: planned  29.9 min (  -8s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned advanced pull 30 min: planned  30.0 min (  +0s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:shoulders seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:shoulders seasoned advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms fresh beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner push 30 min: planned  30.0 min (  +0s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:arms fresh intermediate push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms fresh intermediate push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate push 30 min: planned  29.9 min (  -4s) stations 4 rest 35s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate pull 30 min: planned  30.0 min (  -2s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:arms fresh intermediate legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms fresh advanced push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced push 30 min: planned  29.8 min ( -11s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced pull 15 min: planned  14.8 min (  -9s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced pull 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced legs 15 min: planned  15.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced legs 20 min: planned  19.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms fresh advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner push 20 min: planned  19.9 min (  -3s) stations 3 rest 30s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner push 30 min: planned  29.9 min (  -3s) stations 3 rest 50s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner pull 20 min: planned  19.8 min ( -10s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner pull 30 min: planned  24.5 min (-330s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:arms coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:arms coldStart intermediate push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart intermediate push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate push 30 min: planned  29.9 min (  -4s) stations 4 rest 35s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate pull 20 min: planned  19.8 min ( -11s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate pull 30 min: planned  27.0 min (-182s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:arms coldStart intermediate legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:arms coldStart intermediate legs 30 min: planned  30.0 min (  +0s) stations 4 rest 50s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart advanced push 20 min: planned  19.9 min (  -4s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced push 30 min: planned  29.8 min ( -12s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced pull 15 min: planned  14.8 min ( -13s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced pull 20 min: planned  20.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced pull 30 min: planned  29.9 min (  -7s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced legs 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms coldStart advanced legs 30 min: planned  29.9 min (  -7s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner push 30 min: planned  30.0 min (  +0s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner legs 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned beginner legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate push  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate push 30 min: planned  29.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate pull 30 min: planned  30.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate legs 20 min: planned  19.9 min (  -4s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:arms seasoned intermediate legs 30 min: planned  29.9 min (  -3s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:arms seasoned advanced push  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned advanced push 30 min: planned  29.9 min (  -9s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:arms seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:arms seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:arms seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:arms seasoned advanced pull 30 min: planned  29.9 min (  -5s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:arms seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:arms seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:arms seasoned advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner push 30 min: planned  29.8 min ( -10s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:back fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:back fresh beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:back fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:back fresh intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate pull 30 min: planned  30.0 min (  -2s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back fresh intermediate legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:back fresh advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh advanced push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced push 30 min: planned  29.8 min ( -11s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:back fresh advanced pull 15 min: planned  14.8 min (  -9s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced pull 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced legs 15 min: planned  15.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced legs 20 min: planned  19.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back fresh advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner push 30 min: planned  29.8 min ( -10s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner pull 20 min: planned  19.8 min ( -10s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner pull 30 min: planned  24.5 min (-330s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:back coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:back coldStart intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate pull 20 min: planned  19.8 min ( -11s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate pull 30 min: planned  27.0 min (-182s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:back coldStart intermediate legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back coldStart intermediate legs 30 min: planned  30.0 min (  +0s) stations 4 rest 50s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced push 30 min: planned  29.8 min ( -12s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced pull 15 min: planned  14.8 min ( -13s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced pull 20 min: planned  20.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced pull 30 min: planned  29.9 min (  -7s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced legs 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back coldStart advanced legs 30 min: planned  29.9 min (  -7s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner push 30 min: planned  29.9 min (  -8s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner pull 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner legs 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned beginner legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate push  5 min: planned   6.5 min ( +90s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate push 20 min: planned  19.9 min (  -5s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate push 30 min: planned  30.0 min (  +0s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate pull 30 min: planned  30.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate legs 20 min: planned  19.9 min (  -4s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:back seasoned intermediate legs 30 min: planned  29.9 min (  -3s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:back seasoned advanced push  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned advanced push 30 min: planned  29.9 min (  -9s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:back seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:back seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back seasoned advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:back seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:back seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:back seasoned advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner push 30 min: planned  29.8 min ( -12s) stations 5 rest 35s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner pull 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner pull 20 min: planned  19.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner pull 30 min: planned  29.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner legs 15 min: planned  14.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner legs 20 min: planned  19.9 min (  -3s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh beginner legs 30 min: planned  29.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate push 30 min: planned  29.8 min ( -13s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate pull 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate pull 20 min: planned  19.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate pull 30 min: planned  30.0 min (  -2s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate legs 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate legs 20 min: planned  20.0 min (  -2s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh intermediate legs 30 min: planned  30.0 min (  -1s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh advanced push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced push 30 min: planned  30.0 min (  +0s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced pull 15 min: planned  14.8 min ( -13s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced pull 20 min: planned  19.9 min (  -5s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced pull 30 min: planned  29.9 min (  -7s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced legs 15 min: planned  14.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced legs 20 min: planned  19.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs fresh advanced legs 30 min: planned  29.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner push 30 min: planned  29.8 min ( -12s) stations 5 rest 35s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner pull 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner pull 30 min: planned  29.9 min (  -9s) stations 4 rest 55s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner legs 15 min: planned  14.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner legs 20 min: planned  19.9 min (  -3s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:abs coldStart beginner legs 30 min: planned  29.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate push 30 min: planned  29.9 min (  -4s) stations 5 rest 35s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate pull 30 min: planned  29.9 min (  -9s) stations 4 rest 35s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate legs 15 min: planned  14.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate legs 20 min: planned  19.8 min ( -14s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart intermediate legs 30 min: planned  29.9 min (  -5s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart advanced push 20 min: planned  19.9 min (  -9s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced push 30 min: planned  29.9 min (  -3s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced pull 15 min: planned  14.9 min (  -3s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced pull 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced legs 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs coldStart advanced legs 30 min: planned  29.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner push 30 min: planned  29.8 min ( -12s) stations 5 rest 35s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner pull 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner pull 20 min: planned  19.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner pull 30 min: planned  29.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner legs 15 min: planned  14.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner legs 20 min: planned  19.8 min ( -14s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned beginner legs 30 min: planned  29.9 min (  -5s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate push  5 min: planned   6.5 min ( +90s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate push 20 min: planned  19.9 min (  -5s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate push 30 min: planned  29.8 min ( -13s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate pull 15 min: planned  14.9 min (  -3s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate pull 30 min: planned  29.9 min (  -5s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate legs 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned intermediate legs 30 min: planned  29.9 min (  -3s) stations 5 rest 25s pause 15s - ok
+FIT HARNESS focus:abs seasoned advanced push  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned advanced push 30 min: planned  30.0 min (  +0s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned advanced pull 30 min: planned  29.9 min (  -7s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:abs seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:abs seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:abs seasoned advanced legs 30 min: planned  29.8 min ( -14s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner push 30 min: planned  29.8 min ( -10s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner legs 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:legs fresh intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate pull 30 min: planned  30.0 min (  -2s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate legs 20 min: planned  19.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh intermediate legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh advanced push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced push 30 min: planned  29.8 min ( -11s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced pull 15 min: planned  14.8 min (  -9s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced pull 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced legs 15 min: planned  15.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced legs 20 min: planned  19.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs fresh advanced legs 30 min: planned  29.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner push 30 min: planned  29.8 min ( -10s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner pull 20 min: planned  19.8 min ( -10s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner pull 30 min: planned  24.5 min (-330s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:legs coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner legs 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:legs coldStart intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate pull 20 min: planned  19.8 min ( -11s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate pull 30 min: planned  27.0 min (-182s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:legs coldStart intermediate legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:legs coldStart intermediate legs 30 min: planned  30.0 min (  +0s) stations 4 rest 50s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced push 30 min: planned  29.8 min ( -12s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced pull 15 min: planned  15.0 min (  -1s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced pull 20 min: planned  20.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced pull 30 min: planned  29.9 min (  -5s) stations 3 rest 25s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced legs 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs coldStart advanced legs 30 min: planned  30.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner push 30 min: planned  29.9 min (  -8s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner legs 15 min: planned  14.9 min (  -3s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner legs 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned beginner legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate push  5 min: planned   6.5 min ( +90s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate push 20 min: planned  19.9 min (  -5s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate push 30 min: planned  30.0 min (  +0s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate pull 30 min: planned  30.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate legs 20 min: planned  19.9 min (  -4s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:legs seasoned intermediate legs 30 min: planned  30.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned advanced push  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned advanced push 30 min: planned  29.9 min (  -9s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:legs seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:legs seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:legs seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:legs seasoned advanced pull 30 min: planned  30.0 min (  +0s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:legs seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:legs seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:legs seasoned advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner push 30 min: planned  29.8 min ( -10s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner legs 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner legs 15 min: planned  15.0 min (  -2s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:glutes fresh intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate pull 30 min: planned  30.0 min (  -2s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate legs 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate legs 15 min: planned  15.0 min (  -2s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate legs 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh intermediate legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh advanced push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced push 30 min: planned  29.8 min ( -11s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced pull 15 min: planned  14.8 min (  -9s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced pull 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced legs 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced legs 15 min: planned  15.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced legs 20 min: planned  19.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes fresh advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner push 30 min: planned  29.8 min ( -10s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner pull 20 min: planned  19.8 min ( -10s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner pull 30 min: planned  24.5 min (-330s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:glutes coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner legs 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner legs 15 min: planned  15.0 min (  -2s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes coldStart beginner legs 30 min: planned  26.5 min (-210s) stations 4 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:glutes coldStart intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate push 30 min: planned  29.8 min ( -13s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate pull 20 min: planned  19.8 min ( -11s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate pull 30 min: planned  27.0 min (-182s) stations 3 rest 60s pause 15s - honest shortfall
+FIT HARNESS focus:glutes coldStart intermediate legs  5 min: planned   4.8 min ( -14s) stations 1 rest 35s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate legs 20 min: planned  19.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes coldStart intermediate legs 30 min: planned  30.0 min (  +0s) stations 4 rest 50s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced push 30 min: planned  29.8 min ( -12s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced pull 15 min: planned  15.0 min (  -1s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced pull 20 min: planned  20.0 min (  -1s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced pull 30 min: planned  29.9 min (  -5s) stations 3 rest 25s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced legs  5 min: planned   4.8 min ( -14s) stations 1 rest 35s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced legs 15 min: planned  14.9 min (  -5s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes coldStart advanced legs 30 min: planned  29.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner push 30 min: planned  29.9 min (  -8s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner pull 30 min: planned  30.0 min (  -2s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner legs  5 min: planned   4.8 min ( -14s) stations 1 rest 35s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner legs 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner legs 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned beginner legs 30 min: planned  28.5 min ( -90s) stations 4 rest 60s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate push  5 min: planned   6.5 min ( +90s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate push 20 min: planned  19.9 min (  -5s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate push 30 min: planned  30.0 min (  +0s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate pull 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate pull 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate pull 30 min: planned  30.0 min (  -1s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate legs  5 min: planned   4.8 min ( -14s) stations 1 rest 35s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate legs 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned intermediate legs 30 min: planned  29.9 min (  -3s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:glutes seasoned advanced push  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned advanced push 30 min: planned  29.9 min (  -9s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:glutes seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:glutes seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes seasoned advanced pull 30 min: planned  30.0 min (  +0s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:glutes seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:glutes seasoned advanced legs 30 min: planned  29.9 min (  -4s) stations 4 rest 25s pause 15s - ok
+FIT HARNESS focus:all fresh beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh beginner push 30 min: planned  29.8 min ( -10s) stations 5 rest 25s pause 15s - ok
+FIT HARNESS focus:all fresh beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:all fresh beginner pull 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:all fresh beginner pull 20 min: planned  19.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh beginner pull 30 min: planned  29.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh beginner legs 15 min: planned  14.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh beginner legs 20 min: planned  20.0 min (  -2s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh beginner legs 30 min: planned  29.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate push 30 min: planned  29.8 min ( -13s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh intermediate pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate pull 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate pull 20 min: planned  19.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate pull 30 min: planned  29.8 min ( -13s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate legs 15 min: planned  14.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate legs 20 min: planned  19.8 min ( -14s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh intermediate legs 30 min: planned  30.0 min (  -1s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh advanced push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh advanced push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced push 30 min: planned  29.9 min (  -7s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced pull  5 min: planned   5.2 min ( +14s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all fresh advanced pull 10 min: planned   9.9 min (  -3s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:all fresh advanced pull 15 min: planned  14.9 min (  -5s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced pull 20 min: planned  19.9 min (  -5s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced pull 30 min: planned  29.9 min (  -4s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:all fresh advanced legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced legs 15 min: planned  15.0 min (  -2s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:all fresh advanced legs 20 min: planned  20.0 min (  -1s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all fresh advanced legs 30 min: planned  29.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart beginner push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner push 30 min: planned  29.8 min ( -10s) stations 5 rest 25s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner pull 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner pull 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner pull 30 min: planned  29.9 min (  -9s) stations 4 rest 55s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner legs  5 min: planned   4.8 min ( -10s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner legs 10 min: planned   9.8 min ( -10s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner legs 15 min: planned  14.8 min ( -10s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner legs 20 min: planned  20.0 min (  -2s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart beginner legs 30 min: planned  29.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart intermediate push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart intermediate push 15 min: planned  14.8 min ( -12s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate push 30 min: planned  30.0 min (  -1s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart intermediate pull 10 min: planned   9.9 min (  -3s) stations 1 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate pull 15 min: planned  14.8 min ( -14s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate pull 20 min: planned  20.0 min (  -2s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate pull 30 min: planned  29.9 min (  -9s) stations 4 rest 35s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate legs 10 min: planned  10.0 min (  +0s) stations 2 rest 25s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate legs 15 min: planned  14.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate legs 20 min: planned  19.8 min ( -14s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart intermediate legs 30 min: planned  29.9 min (  -5s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart advanced push 10 min: planned  11.4 min ( +86s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart advanced push 15 min: planned  15.6 min ( +36s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced push 30 min: planned  30.0 min (  +0s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced pull  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart advanced pull 10 min: planned   9.9 min (  -7s) stations 1 rest 20s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced pull 15 min: planned  15.0 min (  -1s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced pull 20 min: planned  19.9 min (  -9s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced pull 30 min: planned  29.9 min (  -3s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all coldStart advanced legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced legs 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced legs 20 min: planned  20.0 min (  -1s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all coldStart advanced legs 30 min: planned  30.0 min (  -2s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner push  5 min: planned   6.0 min ( +58s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned beginner push 10 min: planned  10.3 min ( +18s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned beginner push 15 min: planned  15.0 min (  -1s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner push 20 min: planned  19.9 min (  -4s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner push 30 min: planned  29.9 min (  -4s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner pull  5 min: planned   5.5 min ( +33s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned beginner pull 10 min: planned   9.9 min (  -4s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner pull 15 min: planned  14.9 min (  -3s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner pull 20 min: planned  19.8 min ( -10s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner pull 30 min: planned  29.9 min (  -9s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner legs  5 min: planned   4.8 min ( -12s) stations 1 rest 25s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner legs 10 min: planned  10.0 min (  -2s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner legs 15 min: planned  14.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner legs 20 min: planned  19.9 min (  -6s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned beginner legs 30 min: planned  29.9 min (  -5s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate push  5 min: planned   6.5 min ( +90s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned intermediate push 10 min: planned  10.8 min ( +50s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned intermediate push 15 min: planned  15.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate push 20 min: planned  19.9 min (  -5s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate push 30 min: planned  29.9 min (  -9s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate pull  5 min: planned   6.3 min ( +77s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned intermediate pull 10 min: planned   9.8 min ( -11s) stations 2 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate pull 15 min: planned  14.9 min (  -3s) stations 3 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate pull 20 min: planned  19.9 min (  -6s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate pull 30 min: planned  29.9 min (  -5s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned intermediate legs 10 min: planned  10.0 min (  -2s) stations 2 rest 35s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate legs 15 min: planned  14.9 min (  -6s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate legs 20 min: planned  19.8 min ( -14s) stations 4 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned intermediate legs 30 min: planned  30.0 min (  -1s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned advanced push  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned advanced push 10 min: planned  11.2 min ( +70s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned advanced push 15 min: planned  15.3 min ( +20s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned advanced push 20 min: planned  20.0 min (  +0s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned advanced push 30 min: planned  29.9 min (  -3s) stations 5 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned advanced pull  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned advanced pull 10 min: planned   9.9 min (  -7s) stations 2 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned advanced pull 15 min: planned  14.8 min ( -13s) stations 3 rest 15s pause 15s - ok
+FIT HARNESS focus:all seasoned advanced pull 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned advanced pull 30 min: planned  30.0 min (  +0s) stations 5 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned advanced legs  5 min: planned   5.7 min ( +42s) stations 1 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned advanced legs 10 min: planned  10.9 min ( +54s) stations 2 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned advanced legs 15 min: planned  15.4 min ( +23s) stations 3 rest 15s pause 15s - over by the ladders' floor
+FIT HARNESS focus:all seasoned advanced legs 20 min: planned  19.8 min ( -10s) stations 4 rest 20s pause 15s - ok
+FIT HARNESS focus:all seasoned advanced legs 30 min: planned  29.8 min ( -14s) stations 5 rest 15s pause 15s - ok

@@ -33,19 +33,13 @@ enum ExerciseLibraryError: Error, Equatable, LocalizedError {
     /// chain, so withdrawing it would leave a hole in a live ladder. A withdrawn movement sits in a chain
     /// wholly withdrawn or in the withdrawn tail above a live ladder (US-TD01).
     case withdrawnMovementInLiveChain(exerciseId: String, withdrawnId: String)
-    /// A Variation (ADR-0018) names a parent that is not a strength rung of its own pattern: missing from
-    /// the library, a Variation itself, or a different pattern or pillar.
-    case variationParentInvalid(exerciseId: String, parentId: String)
-    /// A Variation sits in a ladder: it must be the only member of its chain, with no rung above or below,
-    /// so no ladder ever serves it as a current rung.
-    case variationInLadder(exerciseId: String)
     /// A rung's `replaces` (ADR-0020) names something other than a withdrawn movement of its own pattern,
     /// names a movement another rung already takes over, or sits on a withdrawn rung itself - so a log of
     /// the removed movement would place the user on no ladder, or on two.
     case replacementInvalid(exerciseId: String, replacedId: String)
     /// A movement's Fixed Target (ADR-0022) is malformed: a level is missing, a number is off the grid of
     /// fives or under the short-session floor, its unit is not how the movement counts, or it sits on a
-    /// movement that is not a strength rung (a stretch or a Variation), which no Fixed Target path reads.
+    /// movement that is not a strength rung (a stretch), which no Fixed Target path reads.
     case fixedTargetInvalid(exerciseId: String, reason: String)
 
     var errorDescription: String? {
@@ -70,10 +64,6 @@ enum ExerciseLibraryError: Error, Equatable, LocalizedError {
             return "Exercise '\(id)' and '\(linkedId)' are not adjacent, mutually linked rungs of one progression chain."
         case .withdrawnMovementInLiveChain(let id, let withdrawnId):
             return "Exercise '\(id)' is offered to users but links to '\(withdrawnId)', which is withdrawn and not at the top of its chain."
-        case .variationParentInvalid(let id, let parentId):
-            return "Variation '\(id)' names parent '\(parentId)', which is not a strength rung of the same pattern (ADR-0018)."
-        case .variationInLadder(let id):
-            return "Variation '\(id)' must sit alone in its own chain with no regression or progression (ADR-0018)."
         case .replacementInvalid(let id, let replacedId):
             return "Exercise '\(id)' replaces '\(replacedId)', which must be a withdrawn movement of the same pattern that no other rung replaces, on an offered rung (ADR-0020)."
         case .fixedTargetInvalid(let id, let reason):
@@ -175,9 +165,8 @@ final class MockExerciseService: ExerciseServiceProtocol {
     // MARK: - Validation
 
     /// Integrity-checks a library, throwing the first violation found. Rules (in order):
-    /// unique ids, the Zero-Equipment Floor, resolvable chain links, contiguous chains, Variations
-    /// standing outside every ladder, each removed movement taken over by at most one offered rung, and
-    /// every Fixed Target well formed.
+    /// unique ids, the Zero-Equipment Floor, resolvable chain links, contiguous chains, each removed
+    /// movement taken over by at most one offered rung, and every Fixed Target well formed.
     private static func validate(_ library: [Exercise]) throws {
         // Unique ids - checked first because every later rule relies on an id-keyed lookup.
         var seen = Set<String>()
@@ -265,20 +254,6 @@ final class MockExerciseService: ExerciseServiceProtocol {
             }
         }
 
-        // A Variation (ADR-0018) varies one strength rung of its own pattern and sits outside every ladder,
-        // so a ladder can never serve it as a current rung or a Practice Movement.
-        for exercise in library.sorted(by: { $0.id < $1.id }) {
-            guard let parentId = exercise.variationOf else { continue }
-            guard let parent = byId[parentId], parent.variationOf == nil, parent.pillar == .strength,
-                  exercise.pillar == .strength, parent.movementPattern == exercise.movementPattern else {
-                throw ExerciseLibraryError.variationParentInvalid(exerciseId: exercise.id, parentId: parentId)
-            }
-            guard chains[exercise.progressionChainId]?.count == 1,
-                  exercise.regressionId == nil, exercise.progressionId == nil else {
-                throw ExerciseLibraryError.variationInLadder(exerciseId: exercise.id)
-            }
-        }
-
         // A rung that takes a removed movement's place on a user's progression (ADR-0020) is an offered
         // rung, and what it takes over is a withdrawn movement of the same pattern that no other rung
         // claims, so every log of a removed movement places the user on at most one ladder rung.
@@ -301,7 +276,7 @@ final class MockExerciseService: ExerciseServiceProtocol {
             func invalid(_ reason: String) -> ExerciseLibraryError {
                 .fixedTargetInvalid(exerciseId: exercise.id, reason: reason)
             }
-            guard exercise.pillar == .strength, exercise.variationOf == nil else {
+            guard exercise.pillar == .strength else {
                 throw invalid("only a strength rung may carry one")
             }
             let kind = RepGrammar.kind(of: exercise)

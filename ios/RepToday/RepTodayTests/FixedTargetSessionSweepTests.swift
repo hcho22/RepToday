@@ -2,7 +2,8 @@ import XCTest
 @testable import RepToday
 
 /// US-FT03 / US-FT10: the Fixed Target sweep. Assembles every length at every level with Forearm Plank
-/// and Dead Bug forced into the Core Sprinkles, and checks each session still lands within the tolerance.
+/// and Dead Bug forced into the Core Sprinkles, and checks each session still lands within the tolerance
+/// under its length, and past it only by the floor of its ladders (ADR-0027).
 ///
 /// Forcing: the hollow ladder is left out of the catalog, Bird Dog is cleared in the history (so the
 /// stability ladder's current rung is Dead Bug), and Abs is a Focus Area (so the session carries a Core
@@ -14,7 +15,7 @@ import XCTest
 final class FixedTargetSessionSweepTests: XCTestCase {
 
     private let lengths = SessionLength.choices
-    private let evidenceLengths: Set<Int> = [15, 30, 45, 60]
+    private let evidenceLengths: Set<Int> = [15, 30]
     private let calendar = TrainingDayFixtures.calendar
     private let asOf = TrainingDayFixtures.asOf
 
@@ -41,9 +42,21 @@ final class FixedTargetSessionSweepTests: XCTestCase {
                         asOf: asOf,
                         calendar: calendar
                     )
+                    if minutes >= 15 {
+                        // The slot plan carries both forced movements; the fit may give up the Abs extra to keep
+                        // the session inside its length (ADR-0027), never the base Core Sprinkle.
+                        XCTAssertNotNil(plan.stations.first { $0.exercise.id == "core_forearm_plank" }, "\(level) \(day) \(minutes) min")
+                        XCTAssertNotNil(plan.stations.first { $0.exercise.id == "core_dead_bug" }, "\(level) \(day) \(minutes) min")
+                    }
                     SessionAssembly.fit(&plan, targetSeconds: minutes * 60)
                     let gap = plan.totalSeconds - minutes * 60
-                    XCTAssertLessThanOrEqual(gap, SessionAssembly.toleranceSeconds, "\(level) \(day) \(minutes) min overruns by \(gap)s")
+                    if gap > 0 {
+                        XCTAssertTrue(
+                            SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: minutes * 60),
+                            "\(level) \(day) \(minutes) min overruns by \(gap)s with something left to cut or drop"
+                        )
+                        XCTAssertLessThanOrEqual(gap, 90, "\(level) \(day) \(minutes) min overruns by \(gap)s")
+                    }
                     if gap < -SessionAssembly.toleranceSeconds {
                         XCTAssertTrue(plan.isSaturated, "\(level) \(day) \(minutes) min lands \(gap)s short with levers left")
                     }
@@ -54,8 +67,7 @@ final class FixedTargetSessionSweepTests: XCTestCase {
                         XCTAssertLessThanOrEqual(item.value, target ?? 0, "\(level) \(day) \(minutes) min pads \(item.exercise.id)")
                     }
                     if minutes >= 15 {
-                        XCTAssertNotNil(plan.stations.first { $0.exercise.id == "core_forearm_plank" }, "\(level) \(day) \(minutes) min")
-                        XCTAssertNotNil(plan.stations.first { $0.exercise.id == "core_dead_bug" }, "\(level) \(day) \(minutes) min")
+                        XCTAssertEqual(plan.stations.filter { $0.role == .core }.count >= 1, true, "\(level) \(day) \(minutes) min keeps its base Core Sprinkle")
                     }
                     guard evidenceLengths.contains(minutes) else { continue }
                     var fresh = SessionAssembly.planSession(

@@ -40,6 +40,18 @@ final class ExerciseLibraryTests: XCTestCase {
         XCTAssertEqual(exercises.count, 83, "expected the authored 83-movement library")
     }
 
+    /// The shipping catalog loads through the service's integrity check with the Variation rules gone
+    /// (ADR-0027): no movement needs them, and none is offered as a Variation.
+    func testTheShippingCatalogLoadsWithTheVariationRulesGone() async throws {
+        let loaded = try await MockExerciseService().exercises()
+        XCTAssertFalse(loaded.isEmpty)
+        let url = try XCTUnwrap(Bundle(for: AppState.self).url(forResource: "Exercises", withExtension: "json"))
+        let entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]])
+        XCTAssertFalse(entries.isEmpty)
+        let carriers = entries.filter { $0["variationOf"] != nil }.compactMap { $0["id"] as? String }
+        XCTAssertEqual(carriers, [], "the catalog carries no Variation")
+    }
+
     func testIdsAreUnique() {
         XCTAssertEqual(byId.count, exercises.count, "duplicate exercise id in the library")
     }

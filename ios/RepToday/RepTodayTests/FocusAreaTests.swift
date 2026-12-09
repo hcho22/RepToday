@@ -117,7 +117,6 @@ final class FocusAreaTests: XCTestCase {
             XCTAssertEqual(none.stations.map(\.exercise.id), offDay.stations.map(\.exercise.id), "\(minutes) min")
             XCTAssertEqual(none.stations.map(\.value), offDay.stations.map(\.value), "\(minutes) min")
             XCTAssertEqual(none.roundRestSeconds, offDay.roundRestSeconds, "\(minutes) min")
-            XCTAssertEqual(none.transitionSeconds, offDay.transitionSeconds, "\(minutes) min")
         }
     }
 
@@ -128,15 +127,69 @@ final class FocusAreaTests: XCTestCase {
         XCTAssertEqual(mains(plan(.push, minutes: 15, focusAreas: [.shoulders])), ["push_vertical", "push_horizontal"])
 
         XCTAssertEqual(mains(plan(.legs, minutes: 5)), ["squat"])
-        XCTAssertEqual(mains(plan(.legs, minutes: 5, focusAreas: [.glutes])).first.map { ["hinge_bridge", "hinge_hip"].contains($0) }, true)
-        // Legs puts both squat-side ladders ahead of the hinge side.
-        XCTAssertEqual(Set(mains(plan(.legs, minutes: 15, focusAreas: [.legs]))), ["squat", "lunge"])
+        XCTAssertEqual(mains(plan(.legs, minutes: 5, focusAreas: [.glutes])), ["hinge_bridge"], "Glutes gives today's hinge the one slot")
+        XCTAssertEqual(mains(plan(.legs, minutes: 5, focusAreas: [.legs])), ["squat"])
+        // At 15 minutes Legs orders the day's squat-side ladder first and keeps today's hinge (ADR-0027).
+        XCTAssertEqual(mains(plan(.legs, minutes: 15, focusAreas: [.legs])), ["squat", "hinge_bridge"])
+    }
+
+    /// At 10-15 minutes a Focus Area orders a Legs Day's two ladders, never chooses them (ADR-0027): the
+    /// stalest squat-side ladder plus today's hinge whatever the focus - Glutes puts the hinge first, Legs
+    /// the squat-side ladder - so neither ever gives two hinges or two squat-side ladders.
+    func testAtTenAndFifteenMinutesAFocusAreaOnlyOrdersTheLegsDaysLadders() {
+        let mains = { (plan: SessionPlan) in plan.stations.filter { $0.role == .main }.map(\.exercise.progressionChainId) }
+        // Squat and the bridge ladder worked two days ago: the lunge ladder is the stalest squat-side
+        // ladder and the hip-hinge ladder today's hinge.
+        let worked = [TrainingDayFixtures.log([
+            TrainingDayFixtures.station("squat_bodyweight", pattern: .squat, earned: 15),
+            TrainingDayFixtures.station("hinge_glute_bridge", pattern: .hinge, earned: 15),
+        ], completedAt: TrainingDayFixtures.date(daysAgo: 2))]
+        for minutes in [10, 15] {
+            for level in FitnessLevel.allCases {
+                let label = "\(level) \(minutes) min"
+                let glutes = mains(plan(.legs, minutes: minutes, level: level, focusAreas: [.glutes], logs: worked))
+                XCTAssertEqual(glutes, ["hinge_hip", "lunge"], "\(label): Glutes puts today's hinge first")
+                let legs = mains(plan(.legs, minutes: minutes, level: level, focusAreas: [.legs], logs: worked))
+                XCTAssertEqual(legs, ["lunge", "hinge_hip"], "\(label): Legs puts the squat-side ladder first")
+                let both = mains(plan(.legs, minutes: minutes, level: level, focusAreas: [.legs, .glutes], logs: worked))
+                XCTAssertEqual(Set(both), ["lunge", "hinge_hip"], label)
+                let none = mains(plan(.legs, minutes: minutes, level: level, logs: worked))
+                XCTAssertEqual(Set(none), ["lunge", "hinge_hip"], label)
+            }
+        }
+    }
+
+    /// Over a run of 10-15 minute Legs Days with either focus, both sides of the Legs Foundation are
+    /// trained (`CONTEXT.md` "Foundation"): every day holds one squat-side ladder and one hinge ladder, and
+    /// across the run every Legs ladder is worked.
+    func testARunOfShortLegsDaysWithEitherFocusTrainsBothSidesOfTheLegsFoundation() {
+        for focus in [FocusArea.glutes, .legs] {
+            for minutes in [10, 15] {
+                var logs: [WorkoutLog] = []
+                var ladders: Set<String> = []
+                for day in 0..<4 {
+                    let fitted = plan(.legs, minutes: minutes, focusAreas: [focus], logs: logs)
+                    let mains = fitted.stations.filter { $0.role == .main }
+                    let chains = mains.map(\.exercise.progressionChainId)
+                    let label = "\(focus) \(minutes) min day \(day + 1): \(chains)"
+                    XCTAssertEqual(chains.filter(TrainingDay.squatSideLadders.contains).count, 1, label)
+                    XCTAssertEqual(chains.filter(TrainingDay.hingeLadders.contains).count, 1, label)
+                    ladders.formUnion(chains)
+                    logs.append(TrainingDayFixtures.log(
+                        mains.map { TrainingDayFixtures.station($0.exercise.id, pattern: $0.exercise.movementPattern, earned: 15) },
+                        completedAt: TrainingDayFixtures.date(daysAgo: 30 - 3 * day),
+                        requestedMinutes: minutes
+                    ))
+                }
+                XCTAssertEqual(ladders, Set(TrainingDay.legs.ladders), "\(focus) \(minutes) min")
+            }
+        }
     }
 
     /// A focused station is padded first (decision 20): an unfocused station carries Padding only when no
-    /// focused station could take another step and land the session closer to its length - a focused
-    /// step that would overshoot the remaining gap gives way to a smaller unfocused one, since the fit
-    /// always takes the closest landing.
+    /// focused station could take another step and still fit the session's length - a focused step that
+    /// would run past it gives way to a smaller unfocused one, since a session never pads past its length
+    /// (ADR-0027).
     func testFocusedStationsArePaddedFirst() {
         for level in FitnessLevel.allCases {
             for (day, focus) in [(TrainingDay.push, FocusArea.chest), (.pull, .back), (.legs, .glutes), (.push, .abs)] {
@@ -149,7 +202,7 @@ final class FocusAreaTests: XCTestCase {
                         guard station.isFocused, station.value + RepGrammar.step <= station.ceiling else { return false }
                         var trial = fitted
                         trial.stations[index].value += RepGrammar.step
-                        return abs(trial.totalSeconds - target) < abs(fitted.totalSeconds - target)
+                        return trial.totalSeconds <= target
                     }
                     XCTAssertFalse(
                         unfocusedPadded && focusedStepWouldLandCloser,
@@ -190,23 +243,32 @@ final class FocusAreaTests: XCTestCase {
         XCTAssertEqual(beginnerPull([.arms]), ["pull_horizontal"])
     }
 
-    /// Abs adds one Core Sprinkle wherever core appears (ADR-0018): 2 at 15-30 minutes, one per core
-    /// ladder.
+    /// Abs adds one Core Sprinkle wherever core appears (ADR-0018): the slot plan asks for 2 at 15-30
+    /// minutes, one per core ladder. The fit may give the extra one up to keep the session inside its length
+    /// (ADR-0027), never the base one.
     func testAbsAddsACoreSprinkleWhereverCoreAppears() {
         for (level, ladders) in [(FitnessLevel.intermediate, 2), (.advanced, 3)] {
             for day in TrainingDay.rotation {
                 for minutes in SessionLength.choices {
-                    let core = plan(day, minutes: minutes, level: level, focusAreas: [.abs]).stations.filter { $0.role == .core }
+                    let planned = SessionAssembly.planSession(
+                        requestedMinutes: minutes,
+                        user: TrainingDayFixtures.user(level: level, focusAreas: [.abs]),
+                        library: library,
+                        recentLogs: [],
+                        trainingDay: day,
+                        asOf: TrainingDayFixtures.asOf,
+                        calendar: TrainingDayFixtures.calendar
+                    ).stations.filter { $0.role == .core }
                     let asked = minutes <= 10 ? 0 : 2
-                    XCTAssertEqual(core.count, min(asked, ladders), "\(level) \(day) \(minutes) min")
+                    XCTAssertEqual(planned.count, min(asked, ladders), "\(level) \(day) \(minutes) min: the slot plan")
+                    let core = plan(day, minutes: minutes, level: level, focusAreas: [.abs]).stations.filter { $0.role == .core }
+                    XCTAssertTrue((min(asked / 2, ladders)...min(asked, ladders)).contains(core.count), "\(level) \(day) \(minutes) min")
                     XCTAssertEqual(Set(core.map(\.exercise.progressionChainId)).count, core.count, "every Core Sprinkle on its own ladder")
                 }
             }
         }
         XCTAssertEqual(SessionAssembly.coreSprinkleCount(forRequestedMinutes: 30, focusAreas: [.abs, .chest]), 2)
         XCTAssertEqual(SessionAssembly.coreSprinkleCount(forRequestedMinutes: 30, focusAreas: [.chest]), 1)
-        XCTAssertEqual(SessionAssembly.coreSprinkleCount(forRequestedMinutes: 45, focusAreas: [.abs]), 3)
-        XCTAssertEqual(SessionAssembly.coreSprinkleCount(forRequestedMinutes: 60, focusAreas: [.chest]), 2)
     }
 
     func testFocusAreasNeverChangeTheRotation() {
