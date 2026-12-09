@@ -2200,6 +2200,8 @@ Thirty minutes is the longest session (the 30-minute session cap PRD, milestone 
 Every place a length enters snaps or clamps through it, silently:
 - `User.Duration` decodes snapped (CoreData, a sync pull, any `Codable` path) and `seeded(minutes:)` snaps, so a 45 or 60 default or seed reads 30 and the EWMA is capped at 30.
 - `CoreDataUserService.currentUser()` rewrites a record that still stores a length past 30 once and records a profile change, so the account copy (and the Coach prompt's usual session length) reads 30 too; a pulled account profile that stores one is likewise marked changed once.
+  The rewrite is best-effort: a failed save rolls back and the read still returns the snapped user, so a later read retries it.
+- A Coach `todayLength` proposal decodes snapped (`CoachMessage`), so a 45 or 60 proposal reads and applies as 30 until the Coach server's own cap lands (a later milestone).
 - `DefaultDurationLearning.learned` caps the folded EWMA at 30, so a saved 45-minute session finished later cannot lift the default.
 - A read of today's choices drops a length not on offer (`TodayChoices.offeringOnlySessionLengths`), so the Coach's view of today never reports 45 or 60.
 - `SessionAssembly.planSession`, which every assembled session passes through, clamps `requestedMinutes` into 5...30 and records it on the `SessionPlan`; `assemble` fits to and builds the `Workout` at that length.

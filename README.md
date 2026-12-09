@@ -2,7 +2,7 @@
 
 **Open the app. Tell it how many minutes you have. Press play.**
 
-Rep Today is an iOS app for busy, desk-bound adults who can give exercise 5-60 minutes a day.
+Rep Today is an iOS app for busy, desk-bound adults who can give exercise 5-30 minutes a day.
 It exists to build one thing: the discipline of showing up.
 The user says how many minutes they have, and a deterministic on-device engine generates a complete zero-equipment session that blends bodyweight strength and mobility.
 No browsing, no choosing, no thinking.
@@ -18,7 +18,7 @@ Most fitness apps assume you have an hour to spare and the mental bandwidth to p
 Rep Today assumes the opposite:
 
 - **Zero-decision workouts** - a deterministic on-device engine builds a complete session the moment you select a duration.
-- **Time-flexible by design** - every session is 5-60 minutes, generated to fit the time you asked for, and when it cannot fill that time it runs short and says so.
+- **Time-flexible by design** - every session is 5-30 minutes, generated to fit the time you asked for, and when it cannot fill that time it runs short and says so.
 - **Discipline first, strength earned** - consistency is the entry promise; strength is earned over time, never the headline.
 - **Forgiving, not fragile** - a rolling Consistency Score replaces the brittle streak, so a single miss dents but never zeroes your progress.
 
@@ -58,7 +58,7 @@ After each completed session, Rep Today persists a newly earned Strength Phase a
 - **Training Days in a fixed Rotation** - every session is a [Training Day](CONTEXT.md#training-day) for one group: Push, Pull or Legs (squat and hinge), never mixed, plus a Core Sprinkle and warm-up and cooldown stretches matched to the day. The [Rotation](CONTEXT.md#rotation--cycle) always runs Push -> Pull -> Legs and advances only when a session is completed, so a missed day never skips a group ([ADR-0012](docs/adr/0012-push-pull-legs-rotation-with-rest-day.md)).
 - **Rest Days** - after every completed Cycle a [Rest Day](CONTEXT.md#rest-day) is owed: Today shows a Rest Day card with an optional mobility-only Recovery flow, and "Train anyway" forfeits the rest. A Rest Day never lowers the Consistency Score.
 - **Outside Activities** - a run, swim or other workout done outside Rep Today can be logged from Today, or added from an opt-in Apple Health suggestion that is never applied without a tap. It counts as showing up, and the group it worked gets at least a day off ([Outside Activity](CONTEXT.md#outside-activity)).
-- **Deterministic session generation** - select a duration (5-60 min) and the engine assembles today's Training Day on-device, with no network and no LLM: 1 main movement at 5 min, 2 at 10-15, 3 at 20-30, 4 at 45 and 5 at 60, each run as 4 rounds ([ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md)). On longer Push and Pull Days the extra slots are Practice Movements - the next rung up at low reps, previewing progression without advancing it ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md)). A session that cannot fill its length runs short, and Today shows the honest time.
+- **Deterministic session generation** - select a duration (5, 10, 15, 20 or 30 min) and the engine assembles today's Training Day on-device, with no network and no LLM: 1 main movement at 5 min, 2 at 10-15 and 3 at 20-30, each run as 4 rounds ([ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md)). On longer Push and Pull Days the third slot is a Practice Movement - the next rung up at low reps, previewing progression without advancing it ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md)). A session that cannot fill its length runs short, and Today shows the honest time.
 - **A different workout before you start** - not into the session on offer? "Different workout" on the Ready Screen rebuilds it at the same length with other moves, and pressing it again gives another, until the alternatives run out and the first one comes back.
   It never bends the rules that pick your movements, and a press on its own counts toward nothing - not variety, not progression, not the Consistency Score.
   See [Different workout](CONTEXT.md#different-workout) for the full contract.
@@ -191,9 +191,9 @@ The on-device engine builds every session as a **Training Day** (M1, ADR-0012 to
 
 1. **Rotation** - Push -> Pull -> Legs, advancing only on a completed Training Day, with a Rest Day owed after each Cycle until a session-free day; "Train anyway" forfeits it, and an Outside Activity defers the group it worked (`TrainingRotation`).
 2. **Filter pool** - movement access (staples only for beginner and intermediate users until the Strength Phase, ADR-0007), injuries and recent skips; everything is bodyweight (Zero-Equipment Floor).
-3. **Slot plan** - up to 2 warm-up stretches, one circuit of main slots by length (5 min 1, 10-15 min 2, 20-30 min 3, 45 min 4, 60 min 5) plus Core Sprinkles, and up to 2 cooldown stretches matched to the day. Push and Pull slots 3-4 are Practice Movements; each ladder serves its current rung, and Focus Areas order the movements they cover first.
+3. **Slot plan** - up to 2 warm-up stretches, one circuit of main slots by length (5 min 1, 10-15 min 2, 20-30 min 3; a request clamps to 5-30 through `SessionLength`) plus Core Sprinkles, and up to 2 cooldown stretches matched to the day. A Push or Pull Day's slot 3 is a Practice Movement; each ladder serves its current rung, and Focus Areas order the movements they cover first.
 4. **Earned Reps** - 4 sets always; reps in steps of 5 inside the level's range, climbing 5 per qualifying session, with Fixed Targets for Forearm Plank and Dead Bug (`AdaptiveOverload`, `RepGrammar`). Padding and Practice never advance anything.
-5. **Fit** - reps first (cut toward the short-session floor, or padded toward the top of the range), then rest (the round rest up to 60s at 30 min or less; on 45 and 60 min the pause between stations up to 60s and the round rest up to the level cap). A session that cannot fill runs short, and Today shows the honest time.
+5. **Fit** - reps first (cut toward the short-session floor, or padded toward the top of the range), then rest (the round rest up to 60s). A session that cannot fill runs short, and Today shows the honest time.
 
 In-session **swap** keeps the slot's role and set count (a Practice slot substitutes at Practice reps), or returns a clear "no alternative" when no safe peer fits.
 
