@@ -45,8 +45,11 @@ final class ExerciseLibraryTests: XCTestCase {
     func testTheShippingCatalogLoadsWithTheVariationRulesGone() async throws {
         let loaded = try await MockExerciseService().exercises()
         XCTAssertFalse(loaded.isEmpty)
-        let raw = try String(contentsOf: XCTUnwrap(Bundle(for: AppState.self).url(forResource: "Exercises", withExtension: "json")), encoding: .utf8)
-        XCTAssertFalse(raw.contains("variationOf"), "the catalog carries no Variation")
+        let url = try XCTUnwrap(Bundle(for: AppState.self).url(forResource: "Exercises", withExtension: "json"))
+        let entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]])
+        XCTAssertFalse(entries.isEmpty)
+        let carriers = entries.filter { $0["variationOf"] != nil }.compactMap { $0["id"] as? String }
+        XCTAssertEqual(carriers, [], "the catalog carries no Variation")
     }
 
     func testIdsAreUnique() {

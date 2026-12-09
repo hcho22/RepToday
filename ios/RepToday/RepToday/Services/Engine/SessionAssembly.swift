@@ -66,8 +66,11 @@ enum SessionAssembly {
     /// ADR-0010), charged inside the hold's set (`workSecondsPerSet`).
     static let switchSidesSeconds = 5
 
-    /// The window the assembled session should land within around the requested time (about three
-    /// minutes, decision 17). A session that cannot fill it runs short and shows its honest time.
+    /// How far under the requested time an assembled session may land and still count as filling it
+    /// (about three minutes, decision 17); the tests and the fit harness measure an honest shortfall
+    /// against it. The fit never uses it to go over: a session runs past the pick only by the floor of
+    /// the day's ladders (ADR-0027). A session that cannot fill the window runs short and shows its
+    /// honest time.
     static let toleranceSeconds = 180
 
     /// The bookends hold at most two stretches each (decision 7).
