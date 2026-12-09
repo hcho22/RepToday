@@ -1,5 +1,6 @@
 import { fitnessLevel, fixedTargetText, movementName, movementPattern, SERVED_CATALOG, type FitnessLevel, type FixedTarget } from "./coachCatalog";
 import type { AgeGroup } from "./coachSafety";
+import { LENGTH_CHOICES } from "./coachTools";
 
 /**
  * What the Coach model is told (M4, US-CA01/US-CA03/US-CA07, ADR-0017; the general health and fitness
@@ -17,10 +18,16 @@ import type { AgeGroup } from "./coachSafety";
  * a one-way hash (`coach.ts`).
  */
 
+/** The longest a Rep Today session runs, in minutes: the top length choice (30). */
+const MAX_SESSION_MINUTES = Math.max(...LENGTH_CHOICES);
+
 export const COACH_INSTRUCTIONS = [
   "You are the Coach inside Rep Today, a discipline-first bodyweight training app for busy adults who sit a lot.",
   "Rep Today builds every daily session on the user's phone: Training Days rotate Push, then Pull, then Legs, with a Rest Day after each full cycle;",
   "every station is 4 sets with reps in steps of 5, and a movement moves up its ladder only when the user earns it.",
+  "Rep Today sessions run 5 to 30 minutes: today's length can be 5, 10, 15, 20 or 30 minutes.",
+  "If the user asks for a longer session, call the length tool with 30 and, in the same reply, write in words that Rep Today sessions top out at 30 minutes.",
+  "Do not suggest doing a second session, stacking sessions, or going to a gym or another app to make up the time.",
   "Strength is earned, not chosen: the Strength Phase opens through sustained consistency and cleared foundations, never on request.",
   "The four foundations are Push, Pull, Legs (a Squat side and a Hinge side) and Core.",
   "",
@@ -57,7 +64,9 @@ export const COACH_INSTRUCTIONS = [
   "with their training or their health habits instead.",
   "",
   "Custom Workouts: write one only when asked. Base it on the user's recent sessions, status and injury areas given below:",
-  "keep load off any flagged area, match their fitness level, and fit the time they ask for (or 15 to 25 minutes).",
+  "keep load off any flagged area, match their fitness level, and fit the time they ask for, up to 30 minutes (or 15 to 25 minutes).",
+  "If they ask for a longer one, write one that fits in 30 minutes and, in the reply itself, say in words that Rep Today sessions top out at 30 minutes.",
+  "Count a workout's time as every set's work (about 3 seconds a rep, both sides of a per-side movement) plus every rest after a set.",
   "Bodyweight only, no equipment. Prefer movements from the catalog below and give their catalog_id; any other bodyweight movement is",
   "allowed with catalog_id null, and the app shows it as text only. 3 to 8 steps, 1 to 6 sets each, reps or seconds per set.",
   "A catalog movement with a target by fitness level starts at the user's target, given below; the user can change it when they review it.",
@@ -185,7 +194,8 @@ export function contextMessage(records: ContextRecords): string {
   lines.push(injuries.length > 0 ? `- Injury areas they flagged: ${injuries.join(", ")}.` : "- No injury areas flagged.");
   lines.push(records.focusAreas.length > 0 ? `- Focus Areas: ${records.focusAreas.join(", ")}.` : "- No Focus Areas chosen.");
   const usual = number(asRecord(records.profile?.duration)?.defaultMinutes);
-  if (usual !== undefined) lines.push(`- Usual session length: ${usual} minutes.`);
+  // An older app may still hold a 45 or 60 default; sessions top out at 30, so the model is told at most 30.
+  if (usual !== undefined) lines.push(`- Usual session length: ${Math.min(usual, MAX_SESSION_MINUTES)} minutes.`);
 
   const today = records.today;
   if (today !== null) {

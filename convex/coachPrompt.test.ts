@@ -167,3 +167,30 @@ describe("houseStyle", () => {
     expect(houseStyle("Push-ups* are fine.")).toBe("Push-ups* are fine.");
   });
 });
+
+describe("sessions top out at 30 minutes (US-SC07)", () => {
+  test("the instructions carry the 5 to 30 rule, the plain answer and no stacking or going elsewhere", () => {
+    expect(COACH_INSTRUCTIONS).toContain("Rep Today sessions run 5 to 30 minutes: today's length can be 5, 10, 15, 20 or 30 minutes.");
+    expect(COACH_INSTRUCTIONS).toContain(
+      "If the user asks for a longer session, call the length tool with 30 and, in the same reply, write in words that Rep Today sessions top out at 30 minutes.",
+    );
+    expect(COACH_INSTRUCTIONS).toContain(
+      "Do not suggest doing a second session, stacking sessions, or going to a gym or another app to make up the time.",
+    );
+  });
+
+  test("a Custom Workout fits the time asked for, up to 30 minutes", () => {
+    expect(COACH_INSTRUCTIONS).toContain("fit the time they ask for, up to 30 minutes (or 15 to 25 minutes).");
+    expect(COACH_INSTRUCTIONS).toContain(
+      "If they ask for a longer one, write one that fits in 30 minutes and, in the reply itself, say in words that Rep Today sessions top out at 30 minutes.",
+    );
+  });
+
+  test("a stored default above 30, from an older app, is stated as 30", () => {
+    const summary = (defaultMinutes: number) =>
+      contextMessage({ ageGroup: "adult", profile: { duration: { defaultMinutes } }, focusAreas: [], logs: [], activities: [], customWorkouts: [], today: null });
+    expect(summary(60)).toContain("- Usual session length: 30 minutes.");
+    expect(summary(45)).toContain("- Usual session length: 30 minutes.");
+    expect(summary(15)).toContain("- Usual session length: 15 minutes.");
+  });
+});

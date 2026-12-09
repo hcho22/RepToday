@@ -18,6 +18,12 @@ import { servedMovement, type FitnessLevel } from "./coachCatalog";
  * call becomes no proposal rather than a strange one.
  */
 
+/**
+ * The lengths today's session may be, in minutes: the app's length chips. Rep Today sessions run 5 to 30
+ * minutes, so the Coach can never offer 45 or 60. The tool schema and `parseToolCalls` both read this one list.
+ */
+export const LENGTH_CHOICES = [5, 10, 15, 20, 30];
+
 /** The schema the model is given for each tool (OpenAI Responses API function tools, strict mode). */
 export const COACH_TOOLS = [
   {
@@ -61,7 +67,7 @@ export const COACH_TOOLS = [
       type: "object",
       additionalProperties: false,
       required: ["minutes"],
-      properties: { minutes: { type: "integer", enum: [5, 10, 15, 20, 30, 45, 60] } },
+      properties: { minutes: { type: "integer", enum: LENGTH_CHOICES } },
     },
   },
   {
@@ -191,7 +197,6 @@ export type TodayMovement = { id: string; name: string };
 export const MAX_ACTION_PROPOSALS = 3;
 /** The steps a Custom Workout may hold. */
 export const MAX_CUSTOM_STEPS = 12;
-export const LENGTH_CHOICES = [5, 10, 15, 20, 30, 45, 60];
 const FOCUS_AREAS = ["chest", "shoulders", "arms", "back", "abs", "legs", "glutes"];
 const ACTIVITY_TYPES: OutsideActivityType[] = ["run", "bike", "hike", "swim", "row", "climb", "other"];
 /** `Calendar` weekday numbers (1 = Sunday), the form the app schedules notifications with. */
@@ -335,15 +340,34 @@ function text(value: unknown, maximum: number): string | undefined {
   return trimmed.length > maximum ? `${trimmed.slice(0, maximum - 1).trimEnd()}…` : trimmed;
 }
 
+/** The plain answer to a request for more than 30 minutes (US-SC07). */
+export const TOP_OUT_LINE = "Rep Today sessions top out at 30 minutes.";
+
+/**
+ * Whether the user asked for more time than a Rep Today session runs: a number of minutes above 30, or
+ * an hour or more. Read only to word the fallback reply below; it never changes a proposal.
+ */
+export function asksForLongerSession(message: string): boolean {
+  // Half an hour is 30 minutes, inside the range.
+  const text = message.toLowerCase().replace(/\bhalf (an? )?hour\b/g, "30 minutes");
+  if (/\b(an?|one|full|two|\d+(\.\d+)?)[ -]?(full )?hours?\b|\bhour[- ]long\b/.test(text)) return true;
+  for (const match of text.matchAll(/\b(\d{2,3})[ -]?(?:min|mins|minute|minutes)\b/g)) {
+    if (Number(match[1]) > Math.max(...LENGTH_CHOICES)) return true;
+  }
+  return false;
+}
+
 /**
  * The reply stored when the model called tools but wrote no text, which models often do: one plain line
- * per kind of proposal, saying what the card below does - never that anything is done.
+ * per kind of proposal, saying what the card below does - never that anything is done. Asked for more
+ * than 30 minutes, a length or Custom Workout card is led by the plain answer that sessions top out at 30.
  */
-export function proposalReply(proposals: CoachProposal[]): string {
+export function proposalReply(proposals: CoachProposal[], message = ""): string {
   if (proposals.length !== 1) {
     return "I've put those below for you to confirm.";
   }
   const [proposal] = proposals;
+  const topOut = (proposal.kind === "todayLength" || proposal.kind === "customWorkout") && asksForLongerSession(message) ? `${TOP_OUT_LINE} ` : "";
   switch (proposal.kind) {
     case "outsideActivity":
       return "Nice work getting that in. Confirm below to log it.";
@@ -352,7 +376,7 @@ export function proposalReply(proposals: CoachProposal[]): string {
         ? "Rest is part of the plan. Confirm below to rest today."
         : "Confirm below to train today instead of resting.";
     case "todayLength":
-      return `Confirm below to make today's session ${proposal.minutes} minutes.`;
+      return `${topOut}Confirm below to make today's session ${proposal.minutes} minutes.`;
     case "swapMovement":
       return `Confirm below and Rep Today will swap ${proposal.exerciseName} for the closest alternative.`;
     case "focusAreas":
@@ -360,6 +384,6 @@ export function proposalReply(proposals: CoachProposal[]): string {
     case "reminder":
       return "Confirm below to set that reminder.";
     case "customWorkout":
-      return "Here's a workout for you. Look it over, change anything you like, then accept it to play.";
+      return `${topOut}Here's a workout for you. Look it over, change anything you like, then accept it to play.`;
   }
 }
