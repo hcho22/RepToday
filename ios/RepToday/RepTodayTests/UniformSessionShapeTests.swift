@@ -18,7 +18,7 @@ import XCTest
 /// `TrainingDaySessionTests` pins the slots inside the circuit; this suite pins the frame around it.
 final class UniformSessionShapeTests: XCTestCase {
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     private var library: [Exercise] = []
 

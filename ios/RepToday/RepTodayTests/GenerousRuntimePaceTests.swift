@@ -74,7 +74,7 @@ final class GenerousRuntimePaceTests: XCTestCase {
         )
     }
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     /// The session lands within `SessionAssembly.toleranceSeconds` of `minutes`, or runs short only
     /// because the same plan, re-fit, has no lever left (`isSaturated`) - an honest shortfall.

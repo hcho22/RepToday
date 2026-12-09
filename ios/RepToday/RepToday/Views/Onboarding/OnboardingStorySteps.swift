@@ -366,7 +366,7 @@ struct StoryWelcomeVisual: View {
         StoryScreen(
             overline: "Rep Today",
             headline: StoryHeadline(lead: "Built for the time you ", highlight: "actually have", trail: "."),
-            detail: "Five minutes or sixty. Say how long you've got and a full bodyweight session is ready."
+            detail: "Five minutes or thirty. Say how long you've got and a full bodyweight session is ready."
         ) {
             VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                 durationStrip
@@ -386,10 +386,13 @@ struct StoryWelcomeVisual: View {
         }
     }
 
+    /// What VoiceOver says for the duration strip, named from the lengths on offer.
+    static let durationStripLabel = "Sessions from \(SessionLength.shortest) to \(SessionLength.longest) minutes"
+
     /// The session lengths as tiles, the shortest lit: a picture of the choice Today offers, not a control.
     private var durationStrip: some View {
         HStack(spacing: 6) {
-            ForEach(Array(DefaultDurationLearning.chipValues.enumerated()), id: \.offset) { index, minutes in
+            ForEach(Array(SessionLength.choices.enumerated()), id: \.offset) { index, minutes in
                 let isLit = index == 0
                 Text("\(minutes)")
                     // Fixed: the tiles are a picture of the lengths, named whole to VoiceOver below.
@@ -405,7 +408,7 @@ struct StoryWelcomeVisual: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Sessions from 5 to 60 minutes")
+        .accessibilityLabel(Self.durationStripLabel)
         .accessibilityAddTraits(.isImage)
     }
 }

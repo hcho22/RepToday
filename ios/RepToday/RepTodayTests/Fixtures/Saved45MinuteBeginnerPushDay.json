@@ -1,0 +1,740 @@
+{
+  "completedSets" : [
+    "53DC8278-3FB5-489B-A19F-C4CB42B1DD6D",
+    [
+      {
+        "reps" : 10
+      }
+    ],
+    "326E7BFB-A852-46C5-9A93-16A0DFC3502B",
+    [
+      {
+        "durationSeconds" : 30
+      }
+    ],
+    "0D0E5C19-A153-479B-85BA-4EC12B6F2E74",
+    [
+      {
+        "reps" : 30
+      }
+    ],
+    "6196EE37-52A0-42F0-A3E2-01DE69376D65",
+    [
+      {
+        "reps" : 30
+      }
+    ]
+  ],
+  "currentSet" : 1,
+  "currentStepIndex" : 4,
+  "exercisedMinutes" : 7,
+  "skippedStepIDs" : [
+
+  ],
+  "slots" : [
+    {
+      "blockCategory" : "warmup",
+      "blockTitle" : "Warm-Up",
+      "prescription" : {
+        "durationSeconds" : 30,
+        "exercise" : {
+          "advancementCriteria" : "hold 45s",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "mobility",
+          "complements" : [
+            "push"
+          ],
+          "defaultDurationSeconds" : 30,
+          "difficulty" : 1,
+          "displayName" : "Wall Chest Opener",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "id" : "mobility_wall_chest_opener",
+          "isHold" : true,
+          "metValue" : 2.3,
+          "movementPattern" : "mobility",
+          "phase" : "discipline",
+          "pillar" : "mobility",
+          "progressionChainId" : "mobility_wall_chest_opener",
+          "progressionOrder" : 0
+        },
+        "id" : "326E7BFB-A852-46C5-9A93-16A0DFC3502B",
+        "restSeconds" : 15,
+        "sets" : 1
+      }
+    },
+    {
+      "blockCategory" : "warmup",
+      "blockTitle" : "Warm-Up",
+      "prescription" : {
+        "exercise" : {
+          "advancementCriteria" : "12 reps",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "mobility",
+          "complements" : [
+            "push",
+            "pull"
+          ],
+          "defaultReps" : 12,
+          "difficulty" : 1,
+          "displayName" : "Arm Circles",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 45,
+          "id" : "mobility_arm_circles",
+          "isHold" : false,
+          "metValue" : 2.4,
+          "movementPattern" : "mobility",
+          "phase" : "discipline",
+          "pillar" : "mobility",
+          "progressionChainId" : "mobility_arm_circles",
+          "progressionOrder" : 0
+        },
+        "id" : "53DC8278-3FB5-489B-A19F-C4CB42B1DD6D",
+        "reps" : 10,
+        "restSeconds" : 15,
+        "sets" : 1
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Push Day",
+      "prescription" : {
+        "earnedReps" : 15,
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "cue" : "Can't do a full push-up yet? Do it against a wall, on an incline or on your knees.",
+          "defaultReps" : 8,
+          "difficulty" : 2,
+          "displayName" : "Standard Push-Up",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 45,
+          "id" : "push_standard",
+          "isHold" : false,
+          "metValue" : 4,
+          "movementPattern" : "push",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "push_horizontal",
+          "progressionId" : "push_wide",
+          "progressionOrder" : 0,
+          "replaces" : [
+            "push_wall",
+            "push_incline",
+            "push_knee"
+          ]
+        },
+        "id" : "6196EE37-52A0-42F0-A3E2-01DE69376D65",
+        "reps" : 30,
+        "restSeconds" : 20,
+        "role" : "main",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Push Day",
+      "prescription" : {
+        "earnedReps" : 15,
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "defaultReps" : 10,
+          "difficulty" : 2,
+          "displayName" : "Floor Tricep Dips",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "id" : "push_floor_dips",
+          "isHold" : false,
+          "metValue" : 3.8,
+          "movementPattern" : "push",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "push_vertical",
+          "progressionId" : "push_pike",
+          "progressionOrder" : 0
+        },
+        "id" : "0D0E5C19-A153-479B-85BA-4EC12B6F2E74",
+        "reps" : 30,
+        "restSeconds" : 20,
+        "role" : "main",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Push Day",
+      "prescription" : {
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "defaultReps" : 8,
+          "difficulty" : 2,
+          "displayName" : "Wide Push-Up",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 45,
+          "id" : "push_wide",
+          "isHold" : false,
+          "metValue" : 4,
+          "movementPattern" : "push",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "push_horizontal",
+          "progressionId" : "push_one_leg",
+          "progressionOrder" : 1,
+          "regressionId" : "push_standard"
+        },
+        "id" : "5A2CE686-90FE-474D-800B-C9CD18C7370A",
+        "reps" : 10,
+        "restSeconds" : 20,
+        "role" : "practice",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Push Day",
+      "prescription" : {
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "advanced",
+          "category" : "strength",
+          "defaultReps" : 8,
+          "difficulty" : 3,
+          "displayName" : "Pike Push-Up",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 45,
+          "id" : "push_pike",
+          "isHold" : false,
+          "metValue" : 4.5,
+          "movementPattern" : "push",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "push_vertical",
+          "progressionOrder" : 1,
+          "regressionId" : "push_floor_dips"
+        },
+        "id" : "46764E5C-42FB-43F9-9AA0-C968D1CBBE7C",
+        "reps" : 10,
+        "restSeconds" : 20,
+        "role" : "practice",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Push Day",
+      "prescription" : {
+        "durationSeconds" : 30,
+        "earnedDurationSeconds" : 30,
+        "exercise" : {
+          "advancementCriteria" : "4 clean holds at your target",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "defaultDurationSeconds" : 30,
+          "difficulty" : 2,
+          "displayName" : "Forearm Plank",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "fixedTarget" : {
+            "advanced" : 180,
+            "beginner" : 30,
+            "intermediate" : 60,
+            "unit" : "seconds"
+          },
+          "id" : "core_forearm_plank",
+          "isHold" : true,
+          "metValue" : 3.3,
+          "movementPattern" : "core",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "core_plank",
+          "progressionId" : "core_side_plank",
+          "progressionOrder" : 0
+        },
+        "id" : "9AAF3591-1978-4D61-81D6-3622A2E8D7AE",
+        "restSeconds" : 20,
+        "role" : "core",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Push Day",
+      "prescription" : {
+        "earnedReps" : 5,
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets per side at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "defaultReps" : 10,
+          "difficulty" : 1,
+          "displayName" : "Bird Dog",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "id" : "core_bird_dog",
+          "isHold" : false,
+          "isPerSide" : true,
+          "metValue" : 2.8,
+          "movementPattern" : "core",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "core_stability",
+          "progressionId" : "core_dead_bug",
+          "progressionOrder" : 0
+        },
+        "id" : "F19A9977-B3A5-4A41-85D6-B6A22EC6D0FD",
+        "reps" : 15,
+        "restSeconds" : 20,
+        "role" : "core",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "cooldown",
+      "blockTitle" : "Cooldown",
+      "prescription" : {
+        "durationSeconds" : 30,
+        "exercise" : {
+          "advancementCriteria" : "hold 45s",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "mobility",
+          "complements" : [
+            "push",
+            "core"
+          ],
+          "defaultDurationSeconds" : 30,
+          "difficulty" : 1,
+          "displayName" : "Cobra Stretch",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "id" : "mobility_cobra",
+          "isHold" : true,
+          "metValue" : 2.4,
+          "movementPattern" : "mobility",
+          "phase" : "discipline",
+          "pillar" : "mobility",
+          "progressionChainId" : "mobility_cobra",
+          "progressionOrder" : 0
+        },
+        "id" : "73BBCD21-2844-44E0-8DF6-EBF3BBB4D9BE",
+        "restSeconds" : 15,
+        "sets" : 1
+      }
+    },
+    {
+      "blockCategory" : "cooldown",
+      "blockTitle" : "Cooldown",
+      "prescription" : {
+        "durationSeconds" : 30,
+        "exercise" : {
+          "advancementCriteria" : "hold 45s",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "mobility",
+          "complements" : [
+            "hinge",
+            "push"
+          ],
+          "defaultDurationSeconds" : 30,
+          "difficulty" : 1,
+          "displayName" : "Downward Dog",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "id" : "mobility_down_dog",
+          "isHold" : true,
+          "metValue" : 2.5,
+          "movementPattern" : "mobility",
+          "phase" : "discipline",
+          "pillar" : "mobility",
+          "progressionChainId" : "mobility_down_dog",
+          "progressionOrder" : 0
+        },
+        "id" : "56CE8D6F-ACAB-4BA1-9994-7DA90B919126",
+        "restSeconds" : 15,
+        "sets" : 1
+      }
+    }
+  ],
+  "startedAt" : 816004800,
+  "workout" : {
+    "blocks" : [
+      {
+        "category" : "warmup",
+        "exercises" : [
+          {
+            "durationSeconds" : 30,
+            "exercise" : {
+              "advancementCriteria" : "hold 45s",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "mobility",
+              "complements" : [
+                "push"
+              ],
+              "defaultDurationSeconds" : 30,
+              "difficulty" : 1,
+              "displayName" : "Wall Chest Opener",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "id" : "mobility_wall_chest_opener",
+              "isHold" : true,
+              "metValue" : 2.3,
+              "movementPattern" : "mobility",
+              "phase" : "discipline",
+              "pillar" : "mobility",
+              "progressionChainId" : "mobility_wall_chest_opener",
+              "progressionOrder" : 0
+            },
+            "id" : "326E7BFB-A852-46C5-9A93-16A0DFC3502B",
+            "restSeconds" : 15,
+            "sets" : 1
+          },
+          {
+            "exercise" : {
+              "advancementCriteria" : "12 reps",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "mobility",
+              "complements" : [
+                "push",
+                "pull"
+              ],
+              "defaultReps" : 12,
+              "difficulty" : 1,
+              "displayName" : "Arm Circles",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 45,
+              "id" : "mobility_arm_circles",
+              "isHold" : false,
+              "metValue" : 2.4,
+              "movementPattern" : "mobility",
+              "phase" : "discipline",
+              "pillar" : "mobility",
+              "progressionChainId" : "mobility_arm_circles",
+              "progressionOrder" : 0
+            },
+            "id" : "53DC8278-3FB5-489B-A19F-C4CB42B1DD6D",
+            "reps" : 10,
+            "restSeconds" : 15,
+            "sets" : 1
+          }
+        ],
+        "id" : "EED876D7-3451-46EB-97D0-8195E9ED1700",
+        "title" : "Warm-Up"
+      },
+      {
+        "category" : "strength",
+        "exercises" : [
+          {
+            "earnedReps" : 15,
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "cue" : "Can't do a full push-up yet? Do it against a wall, on an incline or on your knees.",
+              "defaultReps" : 8,
+              "difficulty" : 2,
+              "displayName" : "Standard Push-Up",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 45,
+              "id" : "push_standard",
+              "isHold" : false,
+              "metValue" : 4,
+              "movementPattern" : "push",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "push_horizontal",
+              "progressionId" : "push_wide",
+              "progressionOrder" : 0,
+              "replaces" : [
+                "push_wall",
+                "push_incline",
+                "push_knee"
+              ]
+            },
+            "id" : "6196EE37-52A0-42F0-A3E2-01DE69376D65",
+            "reps" : 30,
+            "restSeconds" : 20,
+            "role" : "main",
+            "sets" : 4
+          },
+          {
+            "earnedReps" : 15,
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "defaultReps" : 10,
+              "difficulty" : 2,
+              "displayName" : "Floor Tricep Dips",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "id" : "push_floor_dips",
+              "isHold" : false,
+              "metValue" : 3.8,
+              "movementPattern" : "push",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "push_vertical",
+              "progressionId" : "push_pike",
+              "progressionOrder" : 0
+            },
+            "id" : "0D0E5C19-A153-479B-85BA-4EC12B6F2E74",
+            "reps" : 30,
+            "restSeconds" : 20,
+            "role" : "main",
+            "sets" : 4
+          },
+          {
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "defaultReps" : 8,
+              "difficulty" : 2,
+              "displayName" : "Wide Push-Up",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 45,
+              "id" : "push_wide",
+              "isHold" : false,
+              "metValue" : 4,
+              "movementPattern" : "push",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "push_horizontal",
+              "progressionId" : "push_one_leg",
+              "progressionOrder" : 1,
+              "regressionId" : "push_standard"
+            },
+            "id" : "5A2CE686-90FE-474D-800B-C9CD18C7370A",
+            "reps" : 10,
+            "restSeconds" : 20,
+            "role" : "practice",
+            "sets" : 4
+          },
+          {
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "advanced",
+              "category" : "strength",
+              "defaultReps" : 8,
+              "difficulty" : 3,
+              "displayName" : "Pike Push-Up",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 45,
+              "id" : "push_pike",
+              "isHold" : false,
+              "metValue" : 4.5,
+              "movementPattern" : "push",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "push_vertical",
+              "progressionOrder" : 1,
+              "regressionId" : "push_floor_dips"
+            },
+            "id" : "46764E5C-42FB-43F9-9AA0-C968D1CBBE7C",
+            "reps" : 10,
+            "restSeconds" : 20,
+            "role" : "practice",
+            "sets" : 4
+          },
+          {
+            "durationSeconds" : 30,
+            "earnedDurationSeconds" : 30,
+            "exercise" : {
+              "advancementCriteria" : "4 clean holds at your target",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "defaultDurationSeconds" : 30,
+              "difficulty" : 2,
+              "displayName" : "Forearm Plank",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "fixedTarget" : {
+                "advanced" : 180,
+                "beginner" : 30,
+                "intermediate" : 60,
+                "unit" : "seconds"
+              },
+              "id" : "core_forearm_plank",
+              "isHold" : true,
+              "metValue" : 3.3,
+              "movementPattern" : "core",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "core_plank",
+              "progressionId" : "core_side_plank",
+              "progressionOrder" : 0
+            },
+            "id" : "9AAF3591-1978-4D61-81D6-3622A2E8D7AE",
+            "restSeconds" : 20,
+            "role" : "core",
+            "sets" : 4
+          },
+          {
+            "earnedReps" : 5,
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets per side at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "defaultReps" : 10,
+              "difficulty" : 1,
+              "displayName" : "Bird Dog",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "id" : "core_bird_dog",
+              "isHold" : false,
+              "isPerSide" : true,
+              "metValue" : 2.8,
+              "movementPattern" : "core",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "core_stability",
+              "progressionId" : "core_dead_bug",
+              "progressionOrder" : 0
+            },
+            "id" : "F19A9977-B3A5-4A41-85D6-B6A22EC6D0FD",
+            "reps" : 15,
+            "restSeconds" : 20,
+            "role" : "core",
+            "sets" : 4
+          }
+        ],
+        "id" : "5E7D4A5E-5F84-4ABE-A9A9-34DF3217F36F",
+        "title" : "Push Day",
+        "transitionSeconds" : 15
+      },
+      {
+        "category" : "cooldown",
+        "exercises" : [
+          {
+            "durationSeconds" : 30,
+            "exercise" : {
+              "advancementCriteria" : "hold 45s",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "mobility",
+              "complements" : [
+                "push",
+                "core"
+              ],
+              "defaultDurationSeconds" : 30,
+              "difficulty" : 1,
+              "displayName" : "Cobra Stretch",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "id" : "mobility_cobra",
+              "isHold" : true,
+              "metValue" : 2.4,
+              "movementPattern" : "mobility",
+              "phase" : "discipline",
+              "pillar" : "mobility",
+              "progressionChainId" : "mobility_cobra",
+              "progressionOrder" : 0
+            },
+            "id" : "73BBCD21-2844-44E0-8DF6-EBF3BBB4D9BE",
+            "restSeconds" : 15,
+            "sets" : 1
+          },
+          {
+            "durationSeconds" : 30,
+            "exercise" : {
+              "advancementCriteria" : "hold 45s",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "mobility",
+              "complements" : [
+                "hinge",
+                "push"
+              ],
+              "defaultDurationSeconds" : 30,
+              "difficulty" : 1,
+              "displayName" : "Downward Dog",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "id" : "mobility_down_dog",
+              "isHold" : true,
+              "metValue" : 2.5,
+              "movementPattern" : "mobility",
+              "phase" : "discipline",
+              "pillar" : "mobility",
+              "progressionChainId" : "mobility_down_dog",
+              "progressionOrder" : 0
+            },
+            "id" : "56CE8D6F-ACAB-4BA1-9994-7DA90B919126",
+            "restSeconds" : 15,
+            "sets" : 1
+          }
+        ],
+        "id" : "D5153E38-EFCE-4A0A-A866-7A0E6FFB030D",
+        "title" : "Cooldown"
+      }
+    ],
+    "createdAt" : 816004800,
+    "focusPillar" : "strength",
+    "id" : "3ADA54DE-3D45-4363-9C6A-BB5998C7BB3E",
+    "requestedMinutes" : 45,
+    "shape" : "blend",
+    "trainingDay" : "push",
+    "wasReturn" : false
+  }
+}

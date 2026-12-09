@@ -236,6 +236,34 @@ final class UsingWithoutAnAccountTests: XCTestCase {
         XCTAssertEqual(try SyncPayloadCoder.decode(SessionPolicy.self, from: policyPayload).version, account.policy.version)
     }
 
+    /// An account written before the 30-minute cap can still hold a 60-minute default (US-SC02): the phone
+    /// reads it as 30 and tells the account once, so the account's copy reads 30 too.
+    func testAnAccountsSixtyMinuteDefaultReadsAsThirtyAndTheAccountIsToldOnce() async throws {
+        let phone = try await seedPhone()
+        let (server, account) = try await seededAccount(
+            duration: User.Duration(defaultMinutes: 60, onboardingSeedMinutes: 60, completedDurationEWMA: 52.5)
+        )
+        let appState = skippedAppState()
+        let coordinator = coordinator(phone.stack, appState, server)
+
+        try linker(phone.stack, appState, server, coordinator).combine(Self.identity)
+        await coordinator.syncNow()
+
+        XCTAssertEqual(coordinator.status, .upToDate)
+        let user = try await unwrapUser(phone.stack)
+        XCTAssertEqual(user.duration, User.Duration(defaultMinutes: 30, onboardingSeedMinutes: 30, completedDurationEWMA: 30))
+        XCTAssertEqual(user.profile.typicalAvailableMinutes, account.user.profile.typicalAvailableMinutes,
+                       "the profile's typical availability is not rewritten")
+
+        let profile = await server.rows(of: .profile)
+        guard case .profile(let payload, _)? = profile.first?.content else { return XCTFail("profile missing") }
+        struct StoredDuration: Decodable { var duration: User.Duration.Stored }
+        let stored = try SyncPayloadCoder.decode(StoredDuration.self, from: payload).duration
+        XCTAssertEqual(stored.defaultMinutes, 30, "the account's copy is rewritten, snapped")
+        XCTAssertEqual(stored.onboardingSeedMinutes, 30)
+        XCTAssertEqual(stored.completedDurationEWMA, 30)
+    }
+
     func testThePhonesHigherPhaseIsKeptAndReachesTheAccount() async throws {
         let phone = try await seedPhone(phase: .strength)
         let (server, _) = try await seededAccount(phase: .discipline)
@@ -765,13 +793,15 @@ final class UsingWithoutAnAccountTests: XCTestCase {
     }
 
     /// An account with an older plan of its own, whose record id differs from the phone's.
-    private func seededAccount(logCount: Int = 5, phase: Phase = .strength) async throws -> (FakeAccountServer, SeededAccount) {
+    private func seededAccount(
+        logCount: Int = 5, phase: Phase = .strength, duration: User.Duration = .seeded(minutes: 20)
+    ) async throws -> (FakeAccountServer, SeededAccount) {
         let server = FakeAccountServer()
         var user = SyncFixtures.user(id: "account-user", name: "Account plan", phase: phase)
         user.profile.injuries = ["knees", "shoulders"]
         user.profile.focusAreas = []
         user.consistency.weeklyGoal = 4
-        user.duration = .seeded(minutes: 45)
+        user.duration = duration
         let logs = (10..<(10 + logCount)).map { SyncFixtures.log(daysAgo: $0) }
         let activity = SyncFixtures.activity(daysAgo: 12)
         var policy = SessionPolicy.default

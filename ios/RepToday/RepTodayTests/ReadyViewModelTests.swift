@@ -39,7 +39,7 @@ final class ReadyViewModelTests: XCTestCase {
     /// seeded at that Return holds nothing back - every main station is served at or above its Earned
     /// Reps. The control, the same Return inside the lookback, serves the ramp under Earned Reps.
     func testAReturnOlderThanTheLogLookbackLeavesNoRamp() async throws {
-        var user = onboardedUser(defaultMinutes: 60)
+        var user = onboardedUser(defaultMinutes: 30)
         user.profile.fitnessLevel = .beginner
         user.profile.injuries = []
         user.coldStart = User.ColdStart(sessionsLogged: 10, active: false)
@@ -503,10 +503,11 @@ final class ReadyViewModelTests: XCTestCase {
 
     // MARK: - Duration chip (US-J01)
 
-    /// The offered chips are the canonical ascending vocabulary (5/10/15/20/30/45/60).
+    /// The offered chips are the canonical ascending vocabulary (5/10/15/20/30), read from `SessionLength`.
     func testDurationChipsAreCanonicalVocabulary() {
         let vm = makeViewModel(user: onboardedUser())
-        XCTAssertEqual(vm.durationChips, [5, 10, 15, 20, 30, 45, 60])
+        XCTAssertEqual(vm.durationChips, [5, 10, 15, 20, 30])
+        XCTAssertEqual(vm.durationChips, SessionLength.choices)
     }
 
     /// Tapping a chip regenerates the session at the new duration and updates the selection, while

@@ -199,7 +199,7 @@ final class SitsLongBookendBiasTests: XCTestCase {
         let library = try await library()
         for level in FitnessLevel.allCases {
             for day in TrainingDay.rotation {
-                for minutes in [5, 10, 15, 20, 30, 45, 60] {
+                for minutes in SessionLength.choices {
                     func stretches(_ sitsLong: Bool) -> [Exercise] {
                         bookendExercises(SessionAssembly.assemble(
                             requestedMinutes: minutes,
@@ -240,7 +240,7 @@ final class SitsLongBookendBiasTests: XCTestCase {
     func testSitsLongChangesNoTrainingMovementOrEarnedLevel() async throws {
         let library = try await library()
         for day in TrainingDay.rotation {
-            for minutes in [5, 10, 15, 20, 30, 45, 60] {
+            for minutes in SessionLength.choices {
                 let desk = assemble(minutes: minutes, sitsLong: true, library: library, day: day)
                 let general = assemble(minutes: minutes, sitsLong: false, library: library, day: day)
                 let label = "\(day) \(minutes) min"

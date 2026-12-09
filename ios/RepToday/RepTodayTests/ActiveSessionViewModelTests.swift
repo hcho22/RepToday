@@ -520,10 +520,11 @@ final class ActiveSessionViewModelTests: XCTestCase {
         XCTAssertTrue(vm.isTransitionBeat)
     }
 
-    /// The longest round rest a Training Day prescribes - the beginner cap on a 45 or 60 minute session,
-    /// two minutes - plays in full, and no rest the player opens runs past `SessionAssembly.maxRestSeconds`.
+    /// The longest round rest any session carries - the beginner's two minutes on a 45 or 60 minute
+    /// session saved before the 30-minute cap - plays in full, and no rest the player opens runs past
+    /// `SessionAssembly.maxRestSeconds`, which stays two minutes for exactly that reason (US-SC03).
     func testRoundRestPlaysUpToTheBeginnerCapAndNoFurther() {
-        XCTAssertEqual(SessionAssembly.maxRestSeconds, SessionAssembly.roundRestCap(for: .beginner, requestedMinutes: 60))
+        XCTAssertEqual(SessionAssembly.maxRestSeconds, 120)
 
         let capped = makeViewModel(twoStationCircuit(roundRest: SessionAssembly.maxRestSeconds, transitionSeconds: nil), clock: { self.start })
         capped.completeSet()

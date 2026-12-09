@@ -47,7 +47,7 @@ final class SessionGenerationBenchmarkTests: XCTestCase {
 
     /// The chip vocabulary spans the whole 5-60 min claim surface; each duration changes how much the
     /// engine assembles (single-focus -> blend-extended), so the distribution is read per duration.
-    private let durations = [5, 10, 15, 20, 30, 45, 60]
+    private let durations = SessionLength.choices
     /// Warm samples per duration - large enough to read a stable p95 on a fast host.
     private let warmIterations = 2000
     /// Cold samples per duration - each rebuilds the engine, so fewer but still enough for a p95.

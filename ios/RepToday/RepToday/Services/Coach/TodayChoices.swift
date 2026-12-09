@@ -13,7 +13,9 @@ struct TodayChoices: Codable, Equatable, Sendable {
     /// The local day the choices belong to, `yyyy-MM-dd`.
     var day: String
     var rest: CoachProposal.RestChoice?
-    /// The session length chosen for today, one of the duration chips.
+    /// The session length chosen for today, one of the lengths on offer (`SessionLength`). A read drops
+    /// a stored length that is not one (`offeringOnlySessionLengths`), so a 45 or 60 kept from before the
+    /// 30-minute cap never reaches Today or the Coach.
     var minutes: Int?
     /// Catalog ids of movements swapped out of today's session; Rep Today picks each substitute.
     var swappedOut: [String] = []
@@ -23,6 +25,14 @@ struct TodayChoices: Codable, Equatable, Sendable {
     }
 
     var isEmpty: Bool { rest == nil && minutes == nil && swappedOut.isEmpty }
+
+    /// These choices without a length Rep Today does not offer (US-SC02). Every store reads through it.
+    var offeringOnlySessionLengths: TodayChoices {
+        guard let minutes, !SessionLength.isOffered(minutes) else { return self }
+        var choices = self
+        choices.minutes = nil
+        return choices
+    }
 
     /// The local day key for `date`.
     static func dayKey(for date: Date, calendar: Calendar = .current) -> String {
@@ -114,7 +124,7 @@ final class DefaultsTodayChoicesStore: TodayChoicesStoring, @unchecked Sendable 
               stored.day == day else {
             return .empty(on: day)
         }
-        return stored
+        return stored.offeringOnlySessionLengths
     }
 
     func save(_ choices: TodayChoices) {
@@ -148,7 +158,7 @@ final class InMemoryTodayChoicesStore: TodayChoicesStoring, @unchecked Sendable 
         lock.lock()
         defer { lock.unlock() }
         guard let stored, stored.day == day else { return .empty(on: day) }
-        return stored
+        return stored.offeringOnlySessionLengths
     }
 
     func save(_ choices: TodayChoices) {

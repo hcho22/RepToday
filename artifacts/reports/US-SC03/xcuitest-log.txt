@@ -1,0 +1,8 @@
+# XCUITest log lines after installing this branch over main, then resuming the paused session
+chips: ["5 minute session", "10 minute session", "15 minute session", "20 minute session", "30 minute session"]
+30 selected: true
+today title: Push Day: 31 min
+pause between stations: Rest, 34 seconds remaining
+round rest: Rest, 24 seconds remaining
+rests seen: ["Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 25 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 25 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 25 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 35 seconds remaining", "Rest, 15 seconds remaining", "Rest, 15 seconds remaining"]
+progress labels with 45: []

@@ -111,6 +111,45 @@ final class OnboardingStoryEvidenceTests: XCTestCase {
         XCTAssertEqual(model.step, .welcome)
     }
 
+    // MARK: - Session lengths (US-SC01)
+
+    /// The first screen promises five minutes or thirty, its strip pictures the five lengths on offer and
+    /// names them from `SessionLength`,
+    /// and "How long do you usually have?" offers the same five, laid out three and two with every chip
+    /// the same size.
+    func testTheStripAndTheDurationGridOfferFiveToThirtyMinutes() throws {
+        let (welcomeHost, _) = HostedSurface.host(OnboardingView(viewModel: viewModel(at: .welcome)), size: phone)
+        let welcome = welcomeHost.view!
+        waitFor(OnboardingStoryCopy.welcomeHeadline, in: welcome)
+        let strip = try XCTUnwrap(AccessibilityTree.element(labeled: "Sessions from 5 to 30 minutes", in: welcome),
+                                  "\(AccessibilityTree.labels(in: welcome))")
+        XCTAssertTrue(strip.accessibilityTraits.contains(.image))
+        let welcomeLabels = AccessibilityTree.labels(in: welcome)
+        XCTAssertTrue(welcomeLabels.contains { $0.hasPrefix("Five minutes or thirty.") }, "\(welcomeLabels)")
+        XCTAssertFalse(welcomeLabels.contains { $0.localizedCaseInsensitiveContains("sixty") }, "\(welcomeLabels)")
+        XCTAssertEqual(StoryWelcomeVisual.durationStripLabel,
+                       "Sessions from \(SessionLength.shortest) to \(SessionLength.longest) minutes")
+        HostedSurface.dismantleAllHostedWindows()
+
+        let (host, _) = HostedSurface.host(OnboardingView(viewModel: viewModel(at: .duration)), size: phone)
+        let root = host.view!
+        waitFor("30 minutes", in: root)
+        let chips = try SessionLength.choices.map { minutes in
+            try XCTUnwrap(AccessibilityTree.element(labeled: "\(minutes) minutes", in: root), "no \(minutes) minute chip")
+        }
+        for longer in [45, 60] {
+            XCTAssertNil(AccessibilityTree.element(labeled: "\(longer) minutes", in: root), "\(longer) minutes is not offered")
+        }
+        let frames = chips.map(\.accessibilityFrame)
+        XCTAssertEqual(Set(frames.map { Int($0.minY.rounded()) }).count, 2, "five chips lay out on two rows")
+        XCTAssertEqual(Set(frames.prefix(3).map { Int($0.minY.rounded()) }).count, 1, "5, 10 and 15 share the first row")
+        XCTAssertEqual(Set(frames.suffix(2).map { Int($0.minY.rounded()) }).count, 1, "20 and 30 share the second row")
+        for frame in frames {
+            XCTAssertEqual(frame.width, frames[0].width, accuracy: 0.5, "every chip is the same width")
+            XCTAssertEqual(frame.height, frames[0].height, accuracy: 0.5, "every chip is the same height")
+        }
+    }
+
     // MARK: - The questions' bar
 
     func testTheQuestionsShowTheirOwnSevenSegmentBar() throws {

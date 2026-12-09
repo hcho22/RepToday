@@ -20,7 +20,7 @@ final class SessionAssemblyTests: XCTestCase {
         library = try await MockExerciseService().exercises()
     }
 
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     private func user(
         level: FitnessLevel = .intermediate,
@@ -203,13 +203,13 @@ final class SessionAssemblyTests: XCTestCase {
         XCTAssertEqual(SessionAssembly.maxCooldownExercises, 2)
     }
 
-    /// Even the fullest bookends - a 60-minute session's two warm-up and two cooldown stretches - never
+    /// Even the fullest bookends - a 30-minute session's two warm-up and two cooldown stretches - never
     /// reuse a stretch and leave day-to-day variety headroom in the mobility pool.
     func testFullBookendsDoNotStarveTheMobilityPool() throws {
         let mobilityTotal = library.filter { $0.pillar == .mobility }.count
         for day in TrainingDay.rotation {
-            let workout = assemble(minutes: 60, logs: someHistory(), day: day)
-            let cooldown = try XCTUnwrap(workout.blocks.first { $0.category == .cooldown }, "\(day): 60 min has a cooldown")
+            let workout = assemble(minutes: 30, logs: someHistory(), day: day)
+            let cooldown = try XCTUnwrap(workout.blocks.first { $0.category == .cooldown }, "\(day): 30 min has a cooldown")
             XCTAssertEqual(cooldown.exercises.count, 2, "\(day)")
             let mobilityIds = workout.blocks.flatMap(\.exercises).filter { $0.exercise.pillar == .mobility }.map(\.exercise.id)
             XCTAssertEqual(Set(mobilityIds).count, mobilityIds.count, "\(day): a stretch is reused across bookends")
@@ -236,7 +236,7 @@ final class SessionAssemblyTests: XCTestCase {
     /// a hold.
     func testCooldownIsStaticHolds() {
         for day in TrainingDay.rotation {
-            for minutes in [15, 20, 30, 45, 60] {
+            for minutes in [15, 20, 30] {
                 let cooldown = assemble(minutes: minutes, logs: someHistory(), day: day)
                     .blocks.first { $0.category == .cooldown }?.exercises ?? []
                 XCTAssertFalse(cooldown.isEmpty, "\(day) \(minutes) min")
@@ -269,17 +269,17 @@ final class SessionAssemblyTests: XCTestCase {
     }
 
     /// With no Abs extra to give up, the drop takes the Core Sprinkles a length has no room for and then
-    /// the last main slot, one at a time, never the first main station: a 60-minute Legs Day squeezed
-    /// into 10 minutes keeps a prefix of its main slots.
+    /// the last main slot, one at a time, never the first main station: a 30-minute Legs Day squeezed
+    /// into 5 minutes keeps a prefix of its main slots.
     func testAnOverlongSessionDropsTheLastMainSlotsAndNeverTheFirst() throws {
         var plan = SessionAssembly.planSession(
-            requestedMinutes: 60, user: user(level: .beginner), library: library, recentLogs: [], trainingDay: .legs,
+            requestedMinutes: 30, user: user(level: .beginner), library: library, recentLogs: [], trainingDay: .legs,
             asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar
         )
         let mains = plan.stations.filter { $0.role != .core }.map(\.exercise.id)
-        XCTAssertEqual(mains.count, 5)
-        SessionAssembly.fit(&plan, targetSeconds: 10 * 60)
-        XCTAssertLessThanOrEqual(plan.totalSeconds - 10 * 60, SessionAssembly.toleranceSeconds)
+        XCTAssertEqual(mains.count, 3)
+        SessionAssembly.fit(&plan, targetSeconds: 5 * 60)
+        XCTAssertLessThanOrEqual(plan.totalSeconds - 5 * 60, SessionAssembly.toleranceSeconds)
         XCTAssertFalse(plan.stations.contains { $0.role == .core })
         let kept = plan.stations.map(\.exercise.id)
         XCTAssertFalse(kept.isEmpty)
@@ -385,40 +385,13 @@ final class SessionAssemblyTests: XCTestCase {
         XCTAssertLessThanOrEqual(SessionAssembly.roundRestCap(for: .beginner, requestedMinutes: 60), SessionAssembly.maxRestSeconds)
     }
 
-    /// A long session fills by reps and rest, never by more sets: at 45 and 60 minutes a fresh user's
-    /// circuit keeps four sets per station while its reps are padded above where they started, or the rest
-    /// after a round or the pause between stations grows past its 15-second start. (With four or five main
-    /// movements an advanced user's wide range can fill a 45-minute session by reps alone, ADR-0018.)
-    func testLongSessionsFillWithRestNotSets() throws {
-        for level in FitnessLevel.allCases {
-            for day in TrainingDay.rotation {
-                for minutes in [45, 60] {
-                    let workout = assemble(minutes: minutes, user: user(level: level), day: day)
-                    let block = try XCTUnwrap(workout.blocks.first { $0.category == .strength })
-                    let label = "\(level) \(day) \(minutes) min"
-                    XCTAssertTrue(block.exercises.allSatisfy { $0.sets == RepGrammar.setsPerStation }, label)
-                    let rest = block.exercises[0].restSeconds
-                    let pause = block.transitionSeconds ?? SessionAssembly.transitionSeconds
-                    let padded = block.exercises.contains { item in
-                        guard let earned = item.earnedReps ?? item.earnedDurationSeconds else { return false }
-                        return (item.reps ?? item.durationSeconds ?? 0) > earned
-                    }
-                    XCTAssertTrue(
-                        padded || rest > SessionAssembly.baseRoundRestSeconds || pause > SessionAssembly.transitionSeconds,
-                        "\(label): rest \(rest)s, pause \(pause)s - the fit padded no reps and grew neither"
-                    )
-                }
-            }
-        }
-    }
-
     // MARK: - Latency under 100ms
 
     func testGenerationLatencyUnder100ms() {
         let logs = someHistory()
-        _ = assemble(minutes: 60, logs: logs)
+        _ = assemble(minutes: 30, logs: logs)
         let start = DispatchTime.now()
-        _ = assemble(minutes: 60, logs: logs)
+        _ = assemble(minutes: 30, logs: logs)
         let elapsedMs = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1_000_000
         XCTAssertLessThan(elapsedMs, 100, "assembly took \(elapsedMs)ms, over the 100ms budget")
     }
@@ -482,7 +455,7 @@ final class SessionAssemblyTests: XCTestCase {
         let knees = user(injuries: ["knees"])
         let contraindicated = InjuryContraindication.contraindicatedPatterns(for: ["knees"])
         XCTAssertTrue(contraindicated.contains(.squat))
-        for minutes in [15, 30, 60] {
+        for minutes in [15, 30] {
             let stations = circuit(assemble(minutes: minutes, user: knees, day: .legs))
             XCTAssertFalse(stations.contains { contraindicated.contains($0.exercise.movementPattern) }, "\(minutes) min: \(stations.map(\.exercise.id))")
             XCTAssertTrue(stations.contains { $0.role == .main && $0.exercise.movementPattern == .hinge }, "\(minutes) min")
@@ -494,7 +467,7 @@ final class SessionAssemblyTests: XCTestCase {
     /// Passing `SessionPolicy.default` reproduces the unpoliced assembly exactly.
     func testDefaultPolicyReproducesUnpolicedOutput() {
         let logs = someHistory()
-        for minutes in [10, 20, 30, 60] {
+        for minutes in [10, 20, 30] {
             let unpoliced = SessionAssembly.assemble(
                 requestedMinutes: minutes, user: user(), library: library, recentLogs: logs,
                 asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar
@@ -574,7 +547,7 @@ final class SessionAssemblyTests: XCTestCase {
     /// A warmed-up user (cold-start retired) is unaffected by Step 0: a lingering contract is a no-op.
     func testWarmedUpUserIsUnaffectedByColdStart() {
         let warm = coldStartUser(level: .intermediate, sessionsLogged: 6, active: false)
-        for minutes in [10, 20, 60] {
+        for minutes in [10, 20] {
             XCTAssertEqual(
                 structuralSignature(assemble(minutes: minutes, user: warm, logs: someHistory(), policy: coldStartPolicy(cappedMaxDifficulty: 2))),
                 structuralSignature(assemble(minutes: minutes, user: warm, logs: someHistory())),
@@ -606,20 +579,21 @@ final class SessionAssemblyTests: XCTestCase {
     }
 
     /// The Return session and its Re-entry Ramp hold the *served* number under Earned Reps and walk it
-    /// back up, while Earned Reps themselves stay at the pre-Return capacity: an advanced user last at 30
-    /// Standard Push-Ups (Earned Reps 35 after that session) returns after a gap; each session logged at
+    /// back up, while Earned Reps themselves stay at the pre-Return capacity: an advanced user last at 15
+    /// Standard Push-Ups (Earned Reps 20 after that session) returns after a gap; each session logged at
     /// what it served never lowers the next one's Earned Reps, the served number never decreases, and once
     /// the ramp is over the session is served at or above Earned Reps again.
     func testReturnAndReentryRampHoldAgainstPreReturnCapacity() throws {
         let advanced = user(level: .advanced)
         let preReturn = TrainingDayFixtures.log(
-            [TrainingDayFixtures.station("push_standard", pattern: .push, value: 30, earned: 30)],
+            [TrainingDayFixtures.station("push_standard", pattern: .push, value: 15, earned: 15)],
             completedAt: TrainingDayFixtures.date(daysAgo: 20)
         )
         var history = [preReturn]
-        // At 60 minutes, so the fit never has to cut reps below Earned Reps to fit the length.
+        // At the longest length, 30 minutes, with Earned Reps low enough that the fit never has to cut
+        // reps below them to fit the length.
         func standard() throws -> (workout: Workout, item: PrescribedExercise) {
-            let workout = assemble(minutes: 60, user: advanced, logs: history, day: .push)
+            let workout = assemble(minutes: 30, user: advanced, logs: history, day: .push)
             return (workout, try XCTUnwrap(circuit(workout).first { $0.exercise.id == "push_standard" }, "Standard Push-Up stays served"))
         }
 
@@ -627,8 +601,8 @@ final class SessionAssemblyTests: XCTestCase {
         for (index, daysAgo) in [4, 3, 2, 1].enumerated() {
             let (workout, item) = try standard()
             XCTAssertEqual(workout.wasReturn, index == 0, "only the first session back is the Return")
-            XCTAssertEqual(item.earnedReps, 35, "session \(index): Earned Reps stay at the pre-Return capacity")
-            XCTAssertLessThan(item.reps ?? 0, 35, "session \(index): the ramp serves under Earned Reps")
+            XCTAssertEqual(item.earnedReps, 20, "session \(index): Earned Reps stay at the pre-Return capacity")
+            XCTAssertLessThan(item.reps ?? 0, 20, "session \(index): the ramp serves under Earned Reps")
             served.append(item.reps ?? 0)
             history.append(logged(workout, at: TrainingDayFixtures.date(daysAgo: daysAgo), wasReturn: index == 0))
         }
@@ -636,8 +610,8 @@ final class SessionAssemblyTests: XCTestCase {
 
         let (after, item) = try standard()
         XCTAssertFalse(after.wasReturn)
-        XCTAssertEqual(item.earnedReps, 35)
-        XCTAssertGreaterThanOrEqual(item.reps ?? 0, 35, "the ramp is over: served at or above Earned Reps")
+        XCTAssertEqual(item.earnedReps, 20)
+        XCTAssertGreaterThanOrEqual(item.reps ?? 0, 20, "the ramp is over: served at or above Earned Reps")
     }
 
     /// A held session never counts as capacity, so a user who lapses twice is held against the Earned
@@ -711,7 +685,7 @@ final class SessionAssemblyTests: XCTestCase {
             ("return", user(), lapsed, .default),
         ]
         for (name, person, logs, policy) in regimes {
-            for minutes in [8, 20, 60] {
+            for minutes in [8, 20] {
                 let first = structuralSignature(assemble(minutes: minutes, user: person, logs: logs, policy: policy))
                 for _ in 0..<5 {
                     XCTAssertEqual(structuralSignature(assemble(minutes: minutes, user: person, logs: logs, policy: policy)), first, "\(name) \(minutes) min")

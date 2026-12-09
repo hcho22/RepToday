@@ -10,8 +10,8 @@ import Observation
 /// session and records what was done toward the `WorkoutLog`. After each set a rest timer (US-K02)
 /// counts down and, when it elapses, fires an accessible haptic/audio cue.
 ///
-/// A **training block is played as a circuit of rounds** (US-CC02): the strength block and, at
-/// 41-60 min, the dedicated primal block - both circuits by `SessionAssembly.isCircuit(_:)` - run one
+/// A **training block is played as a circuit of rounds** (US-CC02): the strength block and the
+/// dedicated primal block a session saved before Training Days may carry - both circuits by `SessionAssembly.isCircuit(_:)` - run one
 /// set of each exercise in order, then repeat, so a three-exercise block rotates A, B, C, A, B, C, A,
 /// B, C rather than grinding all sets of A before B. Because the engine now sizes every station in a
 /// training block to the same set count (the block's round count "M", US-CC03), that rotation is even
@@ -19,7 +19,8 @@ import Observation
 /// as the round while the player is inside a circuit. The two rest gaps the engine plans (US-CC04)
 /// pace the rotation: a short fixed between-station transition inside a round and the between-round
 /// rest at a round boundary; both flow through the US-K02 rest overlay, and no rest the player opens
-/// runs longer than `SessionAssembly.maxRestSeconds` (the beginner round-rest cap, ADR-0013). Warm-up and
+/// runs longer than `SessionAssembly.maxRestSeconds` (two minutes, the round rest a saved 45 or 60
+/// minute session may carry, ADR-0013). Warm-up and
 /// cooldown **bookends are not circuits** - they flow linearly, one station's sets then the next.
 /// Aggregate logging is unaffected by the rotation: `completedSets` is keyed by prescription id, so a
 /// station's M sets accumulate across rounds exactly as they did set-by-set, and the `WorkoutLog` and
@@ -78,7 +79,7 @@ import Observation
 /// manual completion in the secondary row - offered while a leg runs too - so a user who held it
 /// off-timer or was interrupted part-way through banks the work rather than losing it to a skip.
 ///
-/// A rep-based **training** set (a strength or, at 41-60 min, dedicated-primal block set) instead
+/// A rep-based **training** set (a strength or saved dedicated-primal block set) instead
 /// counts down on an auto-advancing **work window** (US-CC01): a `Countdown` sized to the set's planned
 /// per-set seconds (`SessionAssembly.workSecondsPerSet(of:)`, the single source of truth US-CC08
 /// calibrates, including any stretch the timing fit added for the user to rest through, ADR-0010)
@@ -948,8 +949,9 @@ final class ActiveSessionViewModel {
     /// `.transition` for the short between-station beat, `.roundRest` for the between-round break -
     /// without watching the clock. `nil` (the default, and always for a `.switchSides` beat) fires none.
     ///
-    /// No rest opens longer than `SessionAssembly.maxRestSeconds` (the beginner round-rest cap,
-    /// ADR-0013); the user can still ask for more with **+15s**.
+    /// No rest opens longer than `SessionAssembly.maxRestSeconds` (two minutes: the beginner round rest a
+    /// 45 or 60 minute session saved before the 30-minute cap still carries, ADR-0013); the user can
+    /// still ask for more with **+15s**.
     func startRest(seconds: Int, context: RestContext = .rest, cue: SessionCue? = nil) {
         let seconds = min(seconds, SessionAssembly.maxRestSeconds)
         guard seconds > 0 else { return }
@@ -1184,7 +1186,7 @@ final class ActiveSessionViewModel {
     private var workWindow: Countdown?
 
     /// The training-block categories whose sets play as a circuit (US-CC01/US-CC02): the strength block
-    /// and, at 41-60 min, the dedicated primal block. This is the gate `currentStepIsBookendHold` draws:
+    /// and the dedicated primal block a session saved before Training Days may carry. This is the gate `currentStepIsBookendHold` draws:
     /// everything outside these categories is a warm-up / cooldown bookend. Kept aligned with
     /// `SessionAssembly.isCircuit`, the engine's own circuit/linear split.
     private static let autoAdvancingCategories: Set<ExerciseCategory> = [.strength, .primal]

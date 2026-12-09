@@ -1,0 +1,12 @@
+# 2026-12-09T00:35:27Z lane-owned simulator 95CE4DBD-34BF-4F02-BA05-EDE349B6DBC0 (iPhone 16, iOS 18.6), erased
+# install main build (a232244, CFBundleVersion 7)
+$ xcrun simctl install 95CE4DBD-34BF-4F02-BA05-EDE349B6DBC0 <main>/RepToday.app
+exit=0
+mainwalk=0
+# main left: user duration {"defaultMinutes":60,"onboardingSeedMinutes":60}, 1 paused session
+
+# 2026-12-09T00:37:52Z install this branch's build (fm/reptoday-30min-cap-m1, CFBundleVersion 7) over it, no erase
+$ xcrun simctl install 95CE4DBD-34BF-4F02-BA05-EDE349B6DBC0 <branch>/RepToday.app
+exit=0
+branchwalk=0
+# after the branch's first launch and the resumed session: user duration {"defaultMinutes":30,"onboardingSeedMinutes":30}, profile outbox rows 1, paused sessions 0, logs (requested|played minutes) 45|2

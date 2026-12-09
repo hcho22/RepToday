@@ -1,0 +1,732 @@
+{
+  "completedSets" : [
+    "DD166CBF-8D25-4C91-AC2E-FE302E2E9301",
+    [
+      {
+        "durationSeconds" : 60
+      }
+    ],
+    "A9E9A4AA-50B0-4E7B-B3A7-BC1264D798BF",
+    [
+      {
+        "reps" : 30
+      }
+    ],
+    "5E07637A-FB7C-4CCB-8041-E03A25D95A21",
+    [
+      {
+        "reps" : 10
+      }
+    ],
+    "925B43F2-B674-43BA-8E73-48364E9FDFD9",
+    [
+      {
+        "durationSeconds" : 30
+      }
+    ]
+  ],
+  "currentSet" : 1,
+  "currentStepIndex" : 4,
+  "exercisedMinutes" : 7,
+  "skippedStepIDs" : [
+
+  ],
+  "slots" : [
+    {
+      "blockCategory" : "warmup",
+      "blockTitle" : "Warm-Up",
+      "prescription" : {
+        "exercise" : {
+          "advancementCriteria" : "12 reps",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "mobility",
+          "complements" : [
+            "push",
+            "pull"
+          ],
+          "defaultReps" : 12,
+          "difficulty" : 1,
+          "displayName" : "Arm Circles",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 45,
+          "id" : "mobility_arm_circles",
+          "isHold" : false,
+          "metValue" : 2.4,
+          "movementPattern" : "mobility",
+          "phase" : "discipline",
+          "pillar" : "mobility",
+          "progressionChainId" : "mobility_arm_circles",
+          "progressionOrder" : 0
+        },
+        "id" : "5E07637A-FB7C-4CCB-8041-E03A25D95A21",
+        "reps" : 10,
+        "restSeconds" : 15,
+        "sets" : 1
+      }
+    },
+    {
+      "blockCategory" : "warmup",
+      "blockTitle" : "Warm-Up",
+      "prescription" : {
+        "durationSeconds" : 30,
+        "exercise" : {
+          "advancementCriteria" : "hold 45s",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "mobility",
+          "complements" : [
+            "push",
+            "core"
+          ],
+          "defaultDurationSeconds" : 30,
+          "difficulty" : 1,
+          "displayName" : "Cobra Stretch",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "id" : "mobility_cobra",
+          "isHold" : true,
+          "metValue" : 2.4,
+          "movementPattern" : "mobility",
+          "phase" : "discipline",
+          "pillar" : "mobility",
+          "progressionChainId" : "mobility_cobra",
+          "progressionOrder" : 0
+        },
+        "id" : "925B43F2-B674-43BA-8E73-48364E9FDFD9",
+        "restSeconds" : 15,
+        "sets" : 1
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Pull Day",
+      "prescription" : {
+        "earnedReps" : 15,
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "defaultReps" : 10,
+          "difficulty" : 2,
+          "displayName" : "Wall Scapular Pull",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 45,
+          "id" : "pull_wall_scapular_pull",
+          "isHold" : false,
+          "metValue" : 4,
+          "movementPattern" : "pull",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "pull_horizontal",
+          "progressionId" : "pull_floor_row",
+          "progressionOrder" : 0
+        },
+        "id" : "A9E9A4AA-50B0-4E7B-B3A7-BC1264D798BF",
+        "reps" : 30,
+        "restSeconds" : 120,
+        "role" : "main",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Pull Day",
+      "prescription" : {
+        "durationSeconds" : 60,
+        "earnedDurationSeconds" : 20,
+        "exercise" : {
+          "advancementCriteria" : "4 clean holds at the top of your hold range",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "defaultDurationSeconds" : 20,
+          "difficulty" : 1,
+          "displayName" : "Superman Hold",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 35,
+          "id" : "pull_superman",
+          "isHold" : true,
+          "metValue" : 2.8,
+          "movementPattern" : "pull",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "pull_postural",
+          "progressionId" : "pull_reverse_snow_angel",
+          "progressionOrder" : 0
+        },
+        "id" : "DD166CBF-8D25-4C91-AC2E-FE302E2E9301",
+        "restSeconds" : 120,
+        "role" : "main",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Pull Day",
+      "prescription" : {
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "intermediate",
+          "category" : "strength",
+          "defaultReps" : 8,
+          "difficulty" : 3,
+          "displayName" : "Supine Floor Row",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 45,
+          "id" : "pull_floor_row",
+          "isHold" : false,
+          "metValue" : 4.5,
+          "movementPattern" : "pull",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "pull_horizontal",
+          "progressionId" : "pull_floor_row_single_arm",
+          "progressionOrder" : 1,
+          "regressionId" : "pull_wall_scapular_pull"
+        },
+        "id" : "BB93E3E4-18FF-4B01-A32C-CB2FE6588540",
+        "reps" : 10,
+        "restSeconds" : 120,
+        "role" : "practice",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Pull Day",
+      "prescription" : {
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "advanced",
+          "category" : "strength",
+          "defaultReps" : 12,
+          "difficulty" : 2,
+          "displayName" : "Reverse Snow Angel",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "id" : "pull_reverse_snow_angel",
+          "isHold" : false,
+          "metValue" : 3,
+          "movementPattern" : "pull",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "pull_postural",
+          "progressionId" : "pull_ytw",
+          "progressionOrder" : 1,
+          "regressionId" : "pull_superman"
+        },
+        "id" : "CCB0A47E-F2C2-480B-9516-64560041BAC9",
+        "reps" : 10,
+        "restSeconds" : 120,
+        "role" : "practice",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Pull Day",
+      "prescription" : {
+        "durationSeconds" : 30,
+        "earnedDurationSeconds" : 30,
+        "exercise" : {
+          "advancementCriteria" : "4 clean holds at your target",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "defaultDurationSeconds" : 30,
+          "difficulty" : 2,
+          "displayName" : "Forearm Plank",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "fixedTarget" : {
+            "advanced" : 180,
+            "beginner" : 30,
+            "intermediate" : 60,
+            "unit" : "seconds"
+          },
+          "id" : "core_forearm_plank",
+          "isHold" : true,
+          "metValue" : 3.3,
+          "movementPattern" : "core",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "core_plank",
+          "progressionId" : "core_side_plank",
+          "progressionOrder" : 0
+        },
+        "id" : "E93A0BE7-CF30-42EC-903C-ACC456A62B1D",
+        "restSeconds" : 120,
+        "role" : "core",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "strength",
+      "blockTitle" : "Pull Day",
+      "prescription" : {
+        "earnedReps" : 5,
+        "exercise" : {
+          "advancementCriteria" : "4 clean sets per side at the top of your rep range",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "strength",
+          "defaultReps" : 10,
+          "difficulty" : 1,
+          "displayName" : "Bird Dog",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 40,
+          "id" : "core_bird_dog",
+          "isHold" : false,
+          "isPerSide" : true,
+          "metValue" : 2.8,
+          "movementPattern" : "core",
+          "phase" : "discipline",
+          "pillar" : "strength",
+          "progressionChainId" : "core_stability",
+          "progressionId" : "core_dead_bug",
+          "progressionOrder" : 0
+        },
+        "id" : "CD7BACAE-5CB3-4E20-8CAC-D72FD99E55D0",
+        "reps" : 15,
+        "restSeconds" : 120,
+        "role" : "core",
+        "sets" : 4
+      }
+    },
+    {
+      "blockCategory" : "cooldown",
+      "blockTitle" : "Cooldown",
+      "prescription" : {
+        "durationSeconds" : 30,
+        "exercise" : {
+          "advancementCriteria" : "hold 60s",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "mobility",
+          "complements" : [
+            "pull"
+          ],
+          "defaultDurationSeconds" : 45,
+          "difficulty" : 1,
+          "displayName" : "Child's Pose",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 50,
+          "id" : "mobility_childs_pose",
+          "isHold" : true,
+          "metValue" : 2.3,
+          "movementPattern" : "mobility",
+          "phase" : "discipline",
+          "pillar" : "mobility",
+          "progressionChainId" : "mobility_childs_pose",
+          "progressionOrder" : 0
+        },
+        "id" : "C4A16213-7101-490E-BF81-A277B493DD96",
+        "restSeconds" : 15,
+        "sets" : 1
+      }
+    },
+    {
+      "blockCategory" : "cooldown",
+      "blockTitle" : "Cooldown",
+      "prescription" : {
+        "durationSeconds" : 30,
+        "exercise" : {
+          "advancementCriteria" : "hold 45s per side",
+          "apartmentFriendly" : true,
+          "audience" : "beginner",
+          "category" : "mobility",
+          "complements" : [
+            "pull",
+            "core"
+          ],
+          "defaultDurationSeconds" : 30,
+          "difficulty" : 1,
+          "displayName" : "Supine Spinal Twist",
+          "equipment" : [
+
+          ],
+          "estimatedTimePerSetSeconds" : 70,
+          "id" : "mobility_supine_twist",
+          "isHold" : true,
+          "isPerSide" : true,
+          "metValue" : 2.2,
+          "movementPattern" : "mobility",
+          "phase" : "discipline",
+          "pillar" : "mobility",
+          "progressionChainId" : "mobility_supine_twist",
+          "progressionOrder" : 0
+        },
+        "id" : "FF24AA26-8A2A-4F76-8328-35A3BC93519C",
+        "restSeconds" : 15,
+        "sets" : 1
+      }
+    }
+  ],
+  "startedAt" : 816004800,
+  "workout" : {
+    "blocks" : [
+      {
+        "category" : "warmup",
+        "exercises" : [
+          {
+            "exercise" : {
+              "advancementCriteria" : "12 reps",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "mobility",
+              "complements" : [
+                "push",
+                "pull"
+              ],
+              "defaultReps" : 12,
+              "difficulty" : 1,
+              "displayName" : "Arm Circles",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 45,
+              "id" : "mobility_arm_circles",
+              "isHold" : false,
+              "metValue" : 2.4,
+              "movementPattern" : "mobility",
+              "phase" : "discipline",
+              "pillar" : "mobility",
+              "progressionChainId" : "mobility_arm_circles",
+              "progressionOrder" : 0
+            },
+            "id" : "5E07637A-FB7C-4CCB-8041-E03A25D95A21",
+            "reps" : 10,
+            "restSeconds" : 15,
+            "sets" : 1
+          },
+          {
+            "durationSeconds" : 30,
+            "exercise" : {
+              "advancementCriteria" : "hold 45s",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "mobility",
+              "complements" : [
+                "push",
+                "core"
+              ],
+              "defaultDurationSeconds" : 30,
+              "difficulty" : 1,
+              "displayName" : "Cobra Stretch",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "id" : "mobility_cobra",
+              "isHold" : true,
+              "metValue" : 2.4,
+              "movementPattern" : "mobility",
+              "phase" : "discipline",
+              "pillar" : "mobility",
+              "progressionChainId" : "mobility_cobra",
+              "progressionOrder" : 0
+            },
+            "id" : "925B43F2-B674-43BA-8E73-48364E9FDFD9",
+            "restSeconds" : 15,
+            "sets" : 1
+          }
+        ],
+        "id" : "DBF7B6DD-E1B2-4F7C-9A61-6CA24A725622",
+        "title" : "Warm-Up"
+      },
+      {
+        "category" : "strength",
+        "exercises" : [
+          {
+            "earnedReps" : 15,
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "defaultReps" : 10,
+              "difficulty" : 2,
+              "displayName" : "Wall Scapular Pull",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 45,
+              "id" : "pull_wall_scapular_pull",
+              "isHold" : false,
+              "metValue" : 4,
+              "movementPattern" : "pull",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "pull_horizontal",
+              "progressionId" : "pull_floor_row",
+              "progressionOrder" : 0
+            },
+            "id" : "A9E9A4AA-50B0-4E7B-B3A7-BC1264D798BF",
+            "reps" : 30,
+            "restSeconds" : 120,
+            "role" : "main",
+            "sets" : 4
+          },
+          {
+            "durationSeconds" : 60,
+            "earnedDurationSeconds" : 20,
+            "exercise" : {
+              "advancementCriteria" : "4 clean holds at the top of your hold range",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "defaultDurationSeconds" : 20,
+              "difficulty" : 1,
+              "displayName" : "Superman Hold",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 35,
+              "id" : "pull_superman",
+              "isHold" : true,
+              "metValue" : 2.8,
+              "movementPattern" : "pull",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "pull_postural",
+              "progressionId" : "pull_reverse_snow_angel",
+              "progressionOrder" : 0
+            },
+            "id" : "DD166CBF-8D25-4C91-AC2E-FE302E2E9301",
+            "restSeconds" : 120,
+            "role" : "main",
+            "sets" : 4
+          },
+          {
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "intermediate",
+              "category" : "strength",
+              "defaultReps" : 8,
+              "difficulty" : 3,
+              "displayName" : "Supine Floor Row",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 45,
+              "id" : "pull_floor_row",
+              "isHold" : false,
+              "metValue" : 4.5,
+              "movementPattern" : "pull",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "pull_horizontal",
+              "progressionId" : "pull_floor_row_single_arm",
+              "progressionOrder" : 1,
+              "regressionId" : "pull_wall_scapular_pull"
+            },
+            "id" : "BB93E3E4-18FF-4B01-A32C-CB2FE6588540",
+            "reps" : 10,
+            "restSeconds" : 120,
+            "role" : "practice",
+            "sets" : 4
+          },
+          {
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "advanced",
+              "category" : "strength",
+              "defaultReps" : 12,
+              "difficulty" : 2,
+              "displayName" : "Reverse Snow Angel",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "id" : "pull_reverse_snow_angel",
+              "isHold" : false,
+              "metValue" : 3,
+              "movementPattern" : "pull",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "pull_postural",
+              "progressionId" : "pull_ytw",
+              "progressionOrder" : 1,
+              "regressionId" : "pull_superman"
+            },
+            "id" : "CCB0A47E-F2C2-480B-9516-64560041BAC9",
+            "reps" : 10,
+            "restSeconds" : 120,
+            "role" : "practice",
+            "sets" : 4
+          },
+          {
+            "durationSeconds" : 30,
+            "earnedDurationSeconds" : 30,
+            "exercise" : {
+              "advancementCriteria" : "4 clean holds at your target",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "defaultDurationSeconds" : 30,
+              "difficulty" : 2,
+              "displayName" : "Forearm Plank",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "fixedTarget" : {
+                "advanced" : 180,
+                "beginner" : 30,
+                "intermediate" : 60,
+                "unit" : "seconds"
+              },
+              "id" : "core_forearm_plank",
+              "isHold" : true,
+              "metValue" : 3.3,
+              "movementPattern" : "core",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "core_plank",
+              "progressionId" : "core_side_plank",
+              "progressionOrder" : 0
+            },
+            "id" : "E93A0BE7-CF30-42EC-903C-ACC456A62B1D",
+            "restSeconds" : 120,
+            "role" : "core",
+            "sets" : 4
+          },
+          {
+            "earnedReps" : 5,
+            "exercise" : {
+              "advancementCriteria" : "4 clean sets per side at the top of your rep range",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "strength",
+              "defaultReps" : 10,
+              "difficulty" : 1,
+              "displayName" : "Bird Dog",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 40,
+              "id" : "core_bird_dog",
+              "isHold" : false,
+              "isPerSide" : true,
+              "metValue" : 2.8,
+              "movementPattern" : "core",
+              "phase" : "discipline",
+              "pillar" : "strength",
+              "progressionChainId" : "core_stability",
+              "progressionId" : "core_dead_bug",
+              "progressionOrder" : 0
+            },
+            "id" : "CD7BACAE-5CB3-4E20-8CAC-D72FD99E55D0",
+            "reps" : 15,
+            "restSeconds" : 120,
+            "role" : "core",
+            "sets" : 4
+          }
+        ],
+        "id" : "919F2A29-CC35-40EF-BCB3-4BAFFE5E6EF2",
+        "title" : "Pull Day",
+        "transitionSeconds" : 60
+      },
+      {
+        "category" : "cooldown",
+        "exercises" : [
+          {
+            "durationSeconds" : 30,
+            "exercise" : {
+              "advancementCriteria" : "hold 60s",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "mobility",
+              "complements" : [
+                "pull"
+              ],
+              "defaultDurationSeconds" : 45,
+              "difficulty" : 1,
+              "displayName" : "Child's Pose",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 50,
+              "id" : "mobility_childs_pose",
+              "isHold" : true,
+              "metValue" : 2.3,
+              "movementPattern" : "mobility",
+              "phase" : "discipline",
+              "pillar" : "mobility",
+              "progressionChainId" : "mobility_childs_pose",
+              "progressionOrder" : 0
+            },
+            "id" : "C4A16213-7101-490E-BF81-A277B493DD96",
+            "restSeconds" : 15,
+            "sets" : 1
+          },
+          {
+            "durationSeconds" : 30,
+            "exercise" : {
+              "advancementCriteria" : "hold 45s per side",
+              "apartmentFriendly" : true,
+              "audience" : "beginner",
+              "category" : "mobility",
+              "complements" : [
+                "pull",
+                "core"
+              ],
+              "defaultDurationSeconds" : 30,
+              "difficulty" : 1,
+              "displayName" : "Supine Spinal Twist",
+              "equipment" : [
+
+              ],
+              "estimatedTimePerSetSeconds" : 70,
+              "id" : "mobility_supine_twist",
+              "isHold" : true,
+              "isPerSide" : true,
+              "metValue" : 2.2,
+              "movementPattern" : "mobility",
+              "phase" : "discipline",
+              "pillar" : "mobility",
+              "progressionChainId" : "mobility_supine_twist",
+              "progressionOrder" : 0
+            },
+            "id" : "FF24AA26-8A2A-4F76-8328-35A3BC93519C",
+            "restSeconds" : 15,
+            "sets" : 1
+          }
+        ],
+        "id" : "C53EE1AC-1DD6-4307-A63D-65FEF8248593",
+        "title" : "Cooldown"
+      }
+    ],
+    "createdAt" : 816004800,
+    "focusPillar" : "strength",
+    "id" : "0FB75274-5549-4972-A7A9-778C9A352D21",
+    "requestedMinutes" : 60,
+    "shape" : "blend",
+    "trainingDay" : "pull",
+    "wasReturn" : false
+  }
+}

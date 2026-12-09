@@ -70,8 +70,13 @@ enum SessionAssembly {
         }
     }
 
-    /// The longest any rest the player opens may run: the beginner round-rest cap. A session saved
-    /// before Training Days carries shorter rests and plays them unchanged.
+    /// The longest any rest the player opens may run. It is the player's ceiling, not a cap the engine
+    /// plans to: since the 30-minute cap (US-SC03) the engine never plans a round rest past
+    /// `shortSessionMaxRoundRestSeconds`, but a 45 or 60 minute session saved before it carries the
+    /// beginner's two-minute round rest and must play it in full, and a Custom Workout's rests
+    /// (`CustomWorkout.restRange`, up to 180) are held to it. Keep it at 120; lowering it would cut a
+    /// saved session's rests short. A session saved before Training Days carries shorter rests and plays
+    /// them unchanged.
     static let maxRestSeconds = 120
 
     /// The brief hands-free "Switch sides" beat between the two legs of a per-side hold (US-CC05,
@@ -335,13 +340,14 @@ enum SessionAssembly {
             asOf: asOf,
             calendar: calendar
         )
-        fit(&plan, targetSeconds: requestedMinutes * 60)
+        // The plan carries the length it was built for, already held inside `SessionLength.range`.
+        fit(&plan, targetSeconds: plan.requestedMinutes * 60)
         return Workout(
             id: UUID(),
             createdAt: asOf,
-            shape: SessionShapeTemplate.select(requestedMinutes: requestedMinutes).shape,
+            shape: SessionShapeTemplate.select(requestedMinutes: plan.requestedMinutes).shape,
             focusPillar: plan.stations.isEmpty ? nil : .strength,
-            requestedMinutes: requestedMinutes,
+            requestedMinutes: plan.requestedMinutes,
             wasReturn: isReturnSession(
                 user: user,
                 recentLogs: recentLogs,
@@ -477,6 +483,10 @@ enum SessionAssembly {
 
     /// The slot plan before the fit: the bookends, and the circuit's main, Practice and core stations at
     /// their starting numbers. Exposed internally so tests can inspect the plan the fit starts from.
+    ///
+    /// The engine's one length entry: every session `assemble` builds passes through here, which holds
+    /// `requestedMinutes` inside `SessionLength.range` (5-30) and records it on the plan, so no caller can
+    /// build a session longer than 30 minutes (US-SC02).
     static func planSession(
         requestedMinutes: Int,
         user: User,
@@ -492,6 +502,7 @@ enum SessionAssembly {
         asOf: Date,
         calendar: Calendar = .current
     ) -> SessionPlan {
+        let requestedMinutes = SessionLength.clamped(requestedMinutes)
         let isReturn = isReturnSession(
             user: user,
             recentLogs: recentLogs,
@@ -938,6 +949,8 @@ struct PlannedItem: Equatable {
 /// rest (and their caps), and the cooldown.
 struct SessionPlan: Equatable {
     var trainingDay: TrainingDay
+    /// The length the plan was built for, inside `SessionLength.range`; the fit's target.
+    let requestedMinutes: Int
     var warmup: [PlannedItem]
     var stations: [PlannedItem]
     var cooldown: [PlannedItem]
@@ -1134,6 +1147,7 @@ private struct Builder {
         let isLong = requestedMinutes > SessionAssembly.shortSessionMaxMinutes
         return SessionPlan(
             trainingDay: day,
+            requestedMinutes: requestedMinutes,
             warmup: warmup,
             stations: stations,
             cooldown: cooldown,

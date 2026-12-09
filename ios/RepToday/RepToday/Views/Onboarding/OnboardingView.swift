@@ -868,7 +868,7 @@ private struct LifestyleStep: View {
 private struct DurationStep: View {
     @Bindable var viewModel: OnboardingViewModel
 
-    private let options = DefaultDurationLearning.chipValues
+    private let options = SessionLength.choices
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.mlg) {

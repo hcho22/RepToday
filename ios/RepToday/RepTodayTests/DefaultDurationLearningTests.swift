@@ -7,7 +7,7 @@ import XCTest
 /// `durationMinutes`), never what they *request*.
 ///
 /// Coverage mirrors the PRD acceptance criteria: the EWMA tracks completed durations; the default
-/// snaps to a chip value (5/10/15/20/30/45/60); learning is deterministic; and the validation case
+/// snaps to a chip value (5/10/15/20/30, `SessionLength`) and never learns past 30; learning is deterministic; and the validation case
 /// (five sessions requested at 20 but completed at ~12 -> the default drops to 10 or 15 and no
 /// longer tracks the requested 20).
 final class DefaultDurationLearningTests: XCTestCase {
@@ -45,19 +45,19 @@ final class DefaultDurationLearningTests: XCTestCase {
     // MARK: - Chip snapping
 
     func testSnapsToNearestChip() {
-        XCTAssertEqual(DefaultDurationLearning.snappedToChip(5), 5)
-        XCTAssertEqual(DefaultDurationLearning.snappedToChip(12), 10)   // 2 from 10, 3 from 15
-        XCTAssertEqual(DefaultDurationLearning.snappedToChip(13), 15)   // 3 from 10, 2 from 15
-        XCTAssertEqual(DefaultDurationLearning.snappedToChip(23), 20)
-        XCTAssertEqual(DefaultDurationLearning.snappedToChip(38), 45)   // 8 from 30, 7 from 45
-        XCTAssertEqual(DefaultDurationLearning.snappedToChip(100), 60)  // clamps to the top chip
+        XCTAssertEqual(SessionLength.snapped(5.0), 5)
+        XCTAssertEqual(SessionLength.snapped(12.0), 10)   // 2 from 10, 3 from 15
+        XCTAssertEqual(SessionLength.snapped(13.0), 15)   // 3 from 10, 2 from 15
+        XCTAssertEqual(SessionLength.snapped(23.0), 20)
+        XCTAssertEqual(SessionLength.snapped(38.0), 30)   // past the longest length on offer
+        XCTAssertEqual(SessionLength.snapped(100.0), 30)  // clamps to the top chip
     }
 
     func testSnapBoundaryResolvesToShorterChip() {
         // Exactly between 10 and 15: the gentler (shorter) chip wins.
-        XCTAssertEqual(DefaultDurationLearning.snappedToChip(12.5), 10)
+        XCTAssertEqual(SessionLength.snapped(12.5), 10)
         // Exactly between 20 and 30.
-        XCTAssertEqual(DefaultDurationLearning.snappedToChip(25), 20)
+        XCTAssertEqual(SessionLength.snapped(25.0), 20)
     }
 
     func testEveryLearnedDefaultIsAValidChip() {
@@ -67,13 +67,28 @@ final class DefaultDurationLearningTests: XCTestCase {
                 completing: [finished]
             )
             XCTAssertTrue(
-                DefaultDurationLearning.chipValues.contains(learned.defaultMinutes),
+                SessionLength.choices.contains(learned.defaultMinutes),
                 "learned default \(learned.defaultMinutes) for \(finished) min is not a chip"
             )
         }
     }
 
     // MARK: - EWMA
+
+    /// A 45-minute session saved before the 30-minute cap and finished after it folds into an average
+    /// already at 30 without lifting it: the EWMA is capped at the longest length on offer, so the default
+    /// stays 30 (US-SC02).
+    func testAFinishedFortyFiveMinuteSessionCannotLiftTheDefaultPastThirty() {
+        var duration = User.Duration.seeded(minutes: 30)
+        duration.completedDurationEWMA = 30
+        let learned = DefaultDurationLearning.learned(duration, completing: [45])
+        XCTAssertEqual(learned.completedDurationEWMA ?? 0, 30, accuracy: 0.0001)
+        XCTAssertEqual(learned.defaultMinutes, 30)
+
+        let manyLong = DefaultDurationLearning.learned(.seeded(minutes: 20), completing: Array(repeating: 60, count: 10))
+        XCTAssertLessThanOrEqual(manyLong.completedDurationEWMA ?? .infinity, 30)
+        XCTAssertEqual(manyLong.defaultMinutes, 30)
+    }
 
     func testEmptyInputLeavesDurationUnchanged() {
         let seeded = User.Duration.seeded(minutes: 20)

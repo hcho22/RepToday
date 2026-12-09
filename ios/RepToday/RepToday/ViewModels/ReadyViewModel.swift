@@ -114,9 +114,9 @@ final class ReadyViewModel {
     /// the session in the moment without rewriting the learned default.
     private(set) var selectedMinutes = ReadyViewModel.fallbackMinutes
 
-    /// The duration chips the Ready Screen offers (5/10/15/20/30/45/60), reusing the canonical,
-    /// ascending chip vocabulary the learned Default Duration always snaps to.
-    let durationChips = DefaultDurationLearning.chipValues
+    /// The duration chips the Ready Screen offers (5/10/15/20/30): the lengths on offer
+    /// (`SessionLength.choices`), the same ascending vocabulary the learned Default Duration snaps to.
+    let durationChips = SessionLength.choices
 
     /// The **Different workout** request the shown session was built with: the moves earlier presses
     /// already showed at this length (`SessionVariation`). `.none` until the first press; a length change

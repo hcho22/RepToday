@@ -30,12 +30,6 @@ enum DefaultDurationLearning {
     /// so the default moves deliberately rather than snapping to every outlier.
     static let smoothingFactor = 0.3
 
-    /// The valid Ready-Screen duration chips, ascending (US-C01/US-E01 session-shape buckets). The
-    /// learned `defaultMinutes` is always one of these - the Ready Screen offers chips, not
-    /// arbitrary minute values - and the ascending order makes chip snapping's tie-break (below)
-    /// resolve to the shorter, gentler chip.
-    static let chipValues = [5, 10, 15, 20, 30, 45, 60]
-
     // MARK: - Learning
 
     /// Fold newly-completed session durations (chronological, oldest -> newest) into the running
@@ -44,8 +38,11 @@ enum DefaultDurationLearning {
     /// The EWMA's prior is the existing `completedDurationEWMA` when present, otherwise the
     /// `onboardingSeedMinutes` - so learning is anchored to the user's stated preference until real
     /// completed-session evidence accrues, never a cold surprise. Each duration then updates the
-    /// average by `ewma = alpha * completed + (1 - alpha) * ewma`. `defaultMinutes` is snapped to
-    /// the nearest chip; `onboardingSeedMinutes` is never touched (it is the historical seed).
+    /// average by `ewma = alpha * completed + (1 - alpha) * ewma`, and is then capped at the longest
+    /// length on offer (`SessionLength.longest`), so a session saved before the 30-minute cap and
+    /// finished after it cannot lift the default past 30. `defaultMinutes` is snapped to the nearest
+    /// length on offer (`SessionLength.snapped`); `onboardingSeedMinutes` is never touched (it is the
+    /// historical seed).
     ///
     /// An empty input leaves the duration unchanged (nothing new to learn from), so the call is a
     /// no-op when no sessions have been completed since the last re-program.
@@ -57,9 +54,11 @@ enum DefaultDurationLearning {
             ewma = smoothingFactor * Double(completed) + (1 - smoothingFactor) * ewma
         }
 
+        ewma = min(ewma, Double(SessionLength.longest))
+
         var next = duration
         next.completedDurationEWMA = ewma
-        next.defaultMinutes = snappedToChip(ewma)
+        next.defaultMinutes = SessionLength.snapped(ewma)
         return next
     }
 
@@ -71,14 +70,5 @@ enum DefaultDurationLearning {
             .sorted { $0.completedAt < $1.completedAt }
             .map(\.durationMinutes)
         return learned(duration, completing: completed)
-    }
-
-    // MARK: - Chip snapping
-
-    /// Snap a minute value to the nearest valid Ready-Screen chip. A value exactly between two
-    /// chips resolves to the shorter one: `chipValues` is ascending and `min(by:)` keeps the first
-    /// element when distances tie, so a boundary session length lands on the gentler default.
-    static func snappedToChip(_ minutes: Double) -> Int {
-        chipValues.min { abs(Double($0) - minutes) < abs(Double($1) - minutes) } ?? chipValues[0]
     }
 }

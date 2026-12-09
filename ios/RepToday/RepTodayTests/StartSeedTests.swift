@@ -1378,7 +1378,7 @@ final class StartSeedTests: XCTestCase {
     func testSeededSessionStillLandsWithinTheTimingToleranceOrAnHonestShortfall() async throws {
         let library = try await library()
 
-        for minutes in [5, 10, 15, 20, 30, 45, 60] {
+        for minutes in SessionLength.choices {
             for level in FitnessLevel.allCases {
                 for day in TrainingDay.rotation {
                     var plan = SessionAssembly.planSession(

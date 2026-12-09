@@ -222,7 +222,7 @@ final class PushLegsLadderTests: XCTestCase {
             for phase in [Phase.discipline, .strength] {
                 let user = user(level: level, phase: phase)
                 for day in TrainingDay.rotation {
-                    for minutes in [5, 10, 15, 20, 30, 45, 60] {
+                    for minutes in SessionLength.choices {
                         for logs in [[], history] {
                             var variation = SessionVariation.none
                             for press in 0..<3 {
@@ -348,7 +348,7 @@ final class PushLegsLadderTests: XCTestCase {
     func testABeginnerOnKneePushUpsGetsAPushDayOnStandard() async throws {
         let library = try await offeredLibrary()
         let logs = [workLog("push_knee", pattern: .push, daysAgo: 3)]
-        for minutes in [5, 10, 15, 20, 30, 45, 60] {
+        for minutes in SessionLength.choices {
             let workout = SessionAssembly.assemble(
                 requestedMinutes: minutes, user: user(level: .beginner), library: library, recentLogs: logs,
                 trainingDay: .push, asOf: asOf, calendar: calendar

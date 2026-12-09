@@ -321,7 +321,7 @@ final class StapleMovementsTests: XCTestCase {
         for level in FitnessLevel.allCases {
             for phase in [Phase.discipline, .strength] {
                 for day in TrainingDay.rotation {
-                    for minutes in [5, 10, 15, 20, 30, 45, 60] {
+                    for minutes in SessionLength.choices {
                         for history in [[], logs] {
                             let workout = SessionAssembly.assemble(
                                 requestedMinutes: minutes, user: user(level: level, phase: phase), library: library,
@@ -502,7 +502,7 @@ final class StapleMovementsTests: XCTestCase {
         let library = try await offeredLibrary()
         for level in FitnessLevel.allCases {
             for day in TrainingDay.rotation {
-                for minutes in [5, 10, 15, 20, 30, 45, 60] {
+                for minutes in SessionLength.choices {
                     let workout = SessionAssembly.assemble(
                         requestedMinutes: minutes, user: user(level: level), library: library,
                         recentLogs: [], trainingDay: day, asOf: asOf, calendar: calendar
@@ -548,7 +548,7 @@ final class StapleMovementsTests: XCTestCase {
         ]
         for level in [FitnessLevel.beginner, .intermediate] {
             for day in TrainingDay.rotation {
-                for minutes in [5, 10, 15, 20, 30, 45, 60] {
+                for minutes in SessionLength.choices {
                     let workout = SessionAssembly.assemble(
                         requestedMinutes: minutes, user: user(level: level), library: library,
                         recentLogs: logs, trainingDay: day, asOf: asOf, calendar: calendar
@@ -585,7 +585,7 @@ final class StapleMovementsTests: XCTestCase {
         let library = try await offeredLibrary()
         for level in [FitnessLevel.beginner, .intermediate] {
             for day in TrainingDay.rotation {
-                for minutes in [10, 20, 45, 60] {
+                for minutes in [10, 20] {
                     let workout = SessionAssembly.assemble(
                         requestedMinutes: minutes, user: user(level: level), library: library,
                         recentLogs: [], trainingDay: day, asOf: asOf, calendar: calendar

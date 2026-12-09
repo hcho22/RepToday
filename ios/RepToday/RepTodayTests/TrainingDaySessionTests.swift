@@ -5,7 +5,7 @@ import XCTest
 final class TrainingDaySessionTests: XCTestCase {
 
     private var library: [Exercise] = []
-    private let lengths = [5, 10, 15, 20, 30, 45, 60]
+    private let lengths = SessionLength.choices
 
     override func setUp() async throws {
         library = try await MockExerciseService().exercises()
@@ -39,11 +39,10 @@ final class TrainingDaySessionTests: XCTestCase {
 
     /// Every main, Practice and core station runs exactly 4 sets; every rep and hold number is a multiple
     /// of 5; no session mixes groups; no primal; no `pull_ytw`; the bookends hold at most two stretches
-    /// each; and the movement counts follow ADR-0018: main slots 1 (5 min), 2 (10-15), 3 (20-30), 4 (45)
-    /// and 5 (60), where a Push or Pull Day's fifth is a Variation the shipping catalog does not yet carry,
-    /// so it serves 4; Core Sprinkles 0 (5-10 min), 1 (15-30) and 2 (45-60), plus one with Abs, bounded by
+    /// each; and the movement counts follow ADR-0018 at every length on offer: main slots 1 (5 min),
+    /// 2 (10-15) and 3 (20-30); Core Sprinkles 0 (5-10 min) and 1 (15-30), plus one with Abs, bounded by
     /// the core ladders the user is offered. Bound to literals so a changed constant cannot silently loosen
-    /// it. A 45/60 minute session holds at most 10/11 distinct movements, 11/12 with Abs.
+    /// it.
     func testEverySessionKeepsTheTrainingDayInvariants() {
         let focusSets: [[FocusArea]] = [[], [.abs], FocusArea.allCases, [.arms, .glutes, .shoulders]]
         for focusAreas in focusSets {
@@ -79,7 +78,7 @@ final class TrainingDaySessionTests: XCTestCase {
                             XCTAssertEqual(core.count, min(coreAsked, coreLadders), "\(label): Core Sprinkle")
                             XCTAssertEqual(Set(core.map(\.exercise.progressionChainId)).count, core.count, "\(label): a core ladder twice")
 
-                            let mains = [5: 1, 10: 2, 15: 2, 20: 3, 30: 3, 45: 4, 60: day == .legs ? 5 : 4][minutes]!
+                            let mains = [5: 1, 10: 2, 15: 2, 20: 3, 30: 3][minutes]!
                             XCTAssertEqual(worked.count, mains, "\(label): main slots")
                             XCTAssertFalse(circuit.contains { $0.role == .variation }, "\(label): the shipping catalog carries no Variation")
 
@@ -87,9 +86,6 @@ final class TrainingDaySessionTests: XCTestCase {
                             let cooldown = workout.blocks.first { $0.category == .cooldown }?.exercises.count ?? 0
                             XCTAssertLessThanOrEqual(warmup, 2, label)
                             XCTAssertLessThanOrEqual(cooldown, 2, label)
-                            let distinct = Set(all.map(\.exercise.id)).count
-                            if minutes == 45 { XCTAssertLessThanOrEqual(distinct, hasAbs ? 11 : 10, label) }
-                            if minutes == 60 { XCTAssertLessThanOrEqual(distinct, hasAbs ? 12 : 11, label) }
                         }
                     }
                 }
@@ -99,14 +95,14 @@ final class TrainingDaySessionTests: XCTestCase {
 
     // MARK: Slots (decisions 8-11, ADR-0018)
 
-    func testAPushDayFillsSlotsThreeAndFourWithPracticeOfTheNextRung() throws {
-        let workout = session(.push, minutes: 45, level: .beginner)
+    /// At its longest, 30 minutes, a Push Day's third slot is the Practice Movement of its first ladder's
+    /// next rung. (The fourth slot, the second ladder's Practice, was a 45-minute slot.)
+    func testAPushDayFillsSlotThreeWithPracticeOfTheNextRung() throws {
+        let workout = session(.push, minutes: 30, level: .beginner)
         let circuit = stations(workout)
-        XCTAssertEqual(circuit.map { $0.role }, [.main, .main, .practice, .practice, .core, .core])
-        // With no Variation in the catalog, the 60-minute session's fifth slot stays empty.
-        XCTAssertEqual(stations(session(.push, minutes: 60, level: .beginner)).map { $0.role }, [.main, .main, .practice, .practice, .core, .core])
+        XCTAssertEqual(circuit.map { $0.role }, [.main, .main, .practice, .core])
 
-        for (mainIndex, practiceIndex) in [(0, 2), (1, 3)] {
+        for (mainIndex, practiceIndex) in [(0, 2)] {
             let main = circuit[mainIndex]
             let practice = circuit[practiceIndex]
             XCTAssertEqual(practice.exercise.progressionChainId, main.exercise.progressionChainId)
@@ -117,8 +113,14 @@ final class TrainingDaySessionTests: XCTestCase {
     }
 
     func testPracticeBypassesTheStapleGateButNeverAWithdrawnRung() throws {
+        // At 30 minutes the Practice slot goes to the day's first ladder, so the row ladder was worked
+        // yesterday and the postural ladder leads.
+        let rowsYesterday = TrainingDayFixtures.log(
+            [TrainingDayFixtures.station("pull_wall_scapular_pull", pattern: .pull, earned: 15)],
+            completedAt: TrainingDayFixtures.date(daysAgo: 1)
+        )
         // A beginner on Superman Hold practices Reverse Snow Angel, which is not a beginner staple.
-        let beginner = stations(session(.pull, minutes: 60, level: .beginner))
+        let beginner = stations(session(.pull, minutes: 30, level: .beginner, logs: [rowsYesterday]))
         XCTAssertTrue(beginner.contains { $0.role == .practice && $0.exercise.id == "pull_reverse_snow_angel" })
         let staples = MovementAccess.available(in: library, level: .beginner, phase: .discipline).map(\.id)
         XCTAssertFalse(staples.contains("pull_reverse_snow_angel"))
@@ -129,7 +131,7 @@ final class TrainingDaySessionTests: XCTestCase {
             [TrainingDayFixtures.station("pull_reverse_snow_angel", pattern: .pull, value: 20, earned: 20)],
             completedAt: TrainingDayFixtures.date(daysAgo: 2)
         )
-        let advanced = stations(session(.pull, minutes: 60, level: .advanced, logs: [atSnowAngel]))
+        let advanced = stations(session(.pull, minutes: 30, level: .advanced, logs: [atSnowAngel, rowsYesterday]))
         let postural = advanced.filter { $0.exercise.progressionChainId == "pull_postural" }
         XCTAssertEqual(postural.first { $0.role == .main }?.exercise.id, "pull_reverse_snow_angel")
         XCTAssertEqual(postural.first { $0.role == .practice }?.exercise.id, "pull_superman")
@@ -143,7 +145,13 @@ final class TrainingDaySessionTests: XCTestCase {
             [TrainingDayFixtures.station("push_archer", pattern: .push, value: 10, earned: 10)],
             completedAt: TrainingDayFixtures.date(daysAgo: 2)
         )
-        let circuit = stations(session(.push, minutes: 60, level: .advanced, logs: [atArcher]))
+        // At 30 minutes the Practice slot goes to the day's first ladder, so the vertical ladder was worked
+        // yesterday and the horizontal one leads.
+        let verticalYesterday = TrainingDayFixtures.log(
+            [TrainingDayFixtures.station("push_pike", pattern: .push, value: 10, earned: 10)],
+            completedAt: TrainingDayFixtures.date(daysAgo: 1)
+        )
+        let circuit = stations(session(.push, minutes: 30, level: .advanced, logs: [atArcher, verticalYesterday]))
         XCTAssertFalse(circuit.contains { $0.exercise.phase == .strength })
         XCTAssertEqual(circuit.first { $0.role == .practice && $0.exercise.progressionChainId == "push_horizontal" }?.exercise.id, "push_burpee")
     }
@@ -153,22 +161,10 @@ final class TrainingDaySessionTests: XCTestCase {
         let sides = circuit.filter { $0.role == .main }.map(\.exercise.movementPattern)
         XCTAssertEqual(sides.count, 2)
         XCTAssertEqual(Set(sides), [.squat, .hinge])
-        let full = stations(session(.legs, minutes: 45)).filter { $0.role == .main }.map(\.exercise.progressionChainId)
-        XCTAssertEqual(Set(full), ["squat", "lunge", "hinge_bridge", "hinge_hip"])
-    }
-
-    /// A Legs Day's fifth slot (60 min) is its first ladder's Practice Movement (ADR-0018, decision 4).
-    func testALegsDaysFifthSlotIsItsFirstLaddersPracticeMovement() throws {
-        for level in FitnessLevel.allCases {
-            let circuit = stations(session(.legs, minutes: 60, level: level))
-            let mains = circuit.filter { $0.role == .main }
-            XCTAssertEqual(mains.count, 4, "\(level)")
-            let practice = try XCTUnwrap(circuit.first { $0.role == .practice }, "\(level)")
-            XCTAssertEqual(circuit.filter { $0.role == .practice }.count, 1, "\(level)")
-            let first = try XCTUnwrap(mains.first)
-            XCTAssertEqual(practice.exercise.progressionChainId, first.exercise.progressionChainId, "\(level)")
-            XCTAssertEqual(practice.exercise.progressionOrder, first.exercise.progressionOrder + 1, "\(level)")
-        }
+        let full = stations(session(.legs, minutes: 30)).filter { $0.role == .main }
+        XCTAssertEqual(full.count, 3)
+        XCTAssertEqual(Set(full.map(\.exercise.progressionChainId)).count, 3, "three different ladders")
+        XCTAssertEqual(Set(full.map(\.exercise.movementPattern)), [.squat, .hinge])
     }
 
     func testEachLadderContributesItsCurrentRungUntilEarned() {
@@ -184,8 +180,10 @@ final class TrainingDaySessionTests: XCTestCase {
 
     // MARK: Fit (decisions 16-17)
 
+    /// A beginner's 30-minute Push Day fills its length by padding reps above Earned Reps, and records
+    /// what was earned.
     func testALongSessionPadsAboveEarnedRepsAndRecordsWhatWasEarned() {
-        let circuit = stations(session(.push, minutes: 45, level: .advanced))
+        let circuit = stations(session(.push, minutes: 30, level: .beginner))
         let mains = circuit.filter { $0.role == .main }
         XCTAssertTrue(mains.contains { ($0.reps ?? 0) > ($0.earnedReps ?? 0) }, "nothing padded: \(mains.map { ($0.reps, $0.earnedReps) })")
         XCTAssertTrue(mains.allSatisfy { $0.earnedReps == ($0.exercise.isPerSide == true ? 5 : 15) })
@@ -199,13 +197,8 @@ final class TrainingDaySessionTests: XCTestCase {
                     guard let block = workout.blocks.first(where: { $0.category == .strength }) else { continue }
                     let rest = block.exercises[0].restSeconds
                     let pause = block.transitionSeconds ?? 15
-                    if minutes <= 30 {
-                        XCTAssertLessThanOrEqual(rest, 60)
-                        XCTAssertEqual(pause, 15)
-                    } else {
-                        XCTAssertLessThanOrEqual(rest, [FitnessLevel.beginner: 120, .intermediate: 90, .advanced: 60][level]!)
-                        XCTAssertLessThanOrEqual(pause, 60)
-                    }
+                    XCTAssertLessThanOrEqual(rest, 60)
+                    XCTAssertEqual(pause, 15)
                 }
             }
         }
@@ -215,7 +208,7 @@ final class TrainingDaySessionTests: XCTestCase {
 
     func testASwapKeepsTheSlotsRole() async throws {
         let user = TrainingDayFixtures.user(level: .advanced)
-        let workout = session(.push, minutes: 60, level: .advanced)
+        let workout = session(.push, minutes: 30, level: .advanced)
         for prescription in stations(workout) {
             let outcome = ExerciseSwap.swap(prescription, in: workout, user: user, library: library, recentLogs: [])
             guard case let .substituted(substitute) = outcome else { continue }
@@ -339,7 +332,7 @@ final class TrainingDaySessionTests: XCTestCase {
         let policy = SessionPolicy.seeded(forFitnessLevel: .beginner)
         let cap = try! XCTUnwrap(policy.coldStartContract).cappedMaxDifficulty
         for day in TrainingDay.rotation {
-            for minutes in [45, 60] {
+            for minutes in [20, 30] {
                 let workout = SessionAssembly.assemble(
                     requestedMinutes: minutes,
                     user: user,

@@ -31,7 +31,7 @@ final class FocusAreaTests: XCTestCase {
             asOf: TrainingDayFixtures.asOf,
             calendar: TrainingDayFixtures.calendar
         )
-        SessionAssembly.fit(&plan, targetSeconds: minutes * 60)
+        SessionAssembly.fit(&plan, targetSeconds: plan.requestedMinutes * 60)
         return plan
     }
 
@@ -111,7 +111,7 @@ final class FocusAreaTests: XCTestCase {
     /// A Focus Area that covers nothing on the day leaves the session exactly as it is with none - the
     /// same stations, numbers and rests.
     func testAFocusAreaOffItsDayLeavesTheSessionUnchanged() {
-        for minutes in [5, 15, 30, 45, 60] {
+        for minutes in [5, 15, 30] {
             let none = plan(.push, minutes: minutes)
             let offDay = plan(.push, minutes: minutes, focusAreas: [.legs, .glutes, .back])
             XCTAssertEqual(none.stations.map(\.exercise.id), offDay.stations.map(\.exercise.id), "\(minutes) min")
@@ -140,7 +140,7 @@ final class FocusAreaTests: XCTestCase {
     func testFocusedStationsArePaddedFirst() {
         for level in FitnessLevel.allCases {
             for (day, focus) in [(TrainingDay.push, FocusArea.chest), (.pull, .back), (.legs, .glutes), (.push, .abs)] {
-                for minutes in [30, 45, 60] {
+                for minutes in [30] {
                     let fitted = plan(day, minutes: minutes, level: level, focusAreas: [focus])
                     let target = minutes * 60
                     let unfocusedPadded = fitted.stations.contains { !$0.isFocused && $0.padSteps > 0 }
@@ -162,8 +162,8 @@ final class FocusAreaTests: XCTestCase {
     }
 
     func testAFocusedStationIsPaddedAtLeastAsFarAsWithoutTheFocus() {
-        let without = plan(.push, minutes: 45)
-        let with = plan(.push, minutes: 45, focusAreas: [.chest])
+        let without = plan(.push, minutes: 30)
+        let with = plan(.push, minutes: 30, focusAreas: [.chest])
         let chestWithout = without.stations.first { $0.role == .main && $0.exercise.progressionChainId == "push_horizontal" }
         let chestWith = with.stations.first { $0.role == .main && $0.exercise.progressionChainId == "push_horizontal" }
         XCTAssertGreaterThanOrEqual(chestWith?.value ?? 0, chestWithout?.value ?? .max)
@@ -190,16 +190,14 @@ final class FocusAreaTests: XCTestCase {
         XCTAssertEqual(beginnerPull([.arms]), ["pull_horizontal"])
     }
 
-    /// Abs adds one Core Sprinkle wherever core appears (ADR-0018): 2 at 15-30 minutes and 3 at 45-60, one
-    /// per core ladder. A Discipline-Phase beginner or intermediate is offered only two core ladders (the
-    /// hollow ladder is advanced-only, ADR-0007), so their 45-60 minute session holds both and runs one
-    /// movement fewer rather than repeating a ladder.
+    /// Abs adds one Core Sprinkle wherever core appears (ADR-0018): 2 at 15-30 minutes, one per core
+    /// ladder.
     func testAbsAddsACoreSprinkleWhereverCoreAppears() {
         for (level, ladders) in [(FitnessLevel.intermediate, 2), (.advanced, 3)] {
             for day in TrainingDay.rotation {
-                for minutes in [5, 10, 15, 20, 30, 45, 60] {
+                for minutes in SessionLength.choices {
                     let core = plan(day, minutes: minutes, level: level, focusAreas: [.abs]).stations.filter { $0.role == .core }
-                    let asked = minutes <= 10 ? 0 : (minutes <= 30 ? 2 : 3)
+                    let asked = minutes <= 10 ? 0 : 2
                     XCTAssertEqual(core.count, min(asked, ladders), "\(level) \(day) \(minutes) min")
                     XCTAssertEqual(Set(core.map(\.exercise.progressionChainId)).count, core.count, "every Core Sprinkle on its own ladder")
                 }
@@ -209,29 +207,6 @@ final class FocusAreaTests: XCTestCase {
         XCTAssertEqual(SessionAssembly.coreSprinkleCount(forRequestedMinutes: 30, focusAreas: [.chest]), 1)
         XCTAssertEqual(SessionAssembly.coreSprinkleCount(forRequestedMinutes: 45, focusAreas: [.abs]), 3)
         XCTAssertEqual(SessionAssembly.coreSprinkleCount(forRequestedMinutes: 60, focusAreas: [.chest]), 2)
-    }
-
-    /// Why a Discipline-Phase beginner or intermediate gets two Core Sprinkles, not three, at 45-60 minutes
-    /// with Abs: every rung of the hollow core ladder is advanced-only (Hollow Hold, Hollow Rock,
-    /// Tuck L-Sit) or Strength-Phase-gated (One-Leg L-Sit, L-Sit), so movement access offers them nothing on
-    /// it (ADR-0007), and the session holds the plank and stability ladders' rungs rather than repeating a
-    /// ladder. An advanced user, or anyone once the Strength Phase is earned, gets all three.
-    func testTheHollowLadderIsWhyABeginnerOrIntermediateGetsTwoCoreSprinkles() throws {
-        let hollow = library.filter { $0.progressionChainId == "core_hollow" }
-        XCTAssertFalse(hollow.isEmpty)
-        for level in [FitnessLevel.beginner, .intermediate] {
-            XCTAssertTrue(hollow.allSatisfy { !MovementAccess.isAvailable($0, level: level, phase: .discipline) }, "\(level)")
-            for day in TrainingDay.rotation {
-                for minutes in [45, 60] {
-                    let core = plan(day, minutes: minutes, level: level, focusAreas: [.abs]).stations.filter { $0.role == .core }
-                    XCTAssertEqual(Set(core.map(\.exercise.progressionChainId)), ["core_plank", "core_stability"], "\(level) \(day) \(minutes) min")
-                }
-            }
-        }
-        XCTAssertTrue(hollow.contains { MovementAccess.isAvailable($0, level: .advanced, phase: .discipline) })
-        XCTAssertTrue(hollow.contains { MovementAccess.isAvailable($0, level: .beginner, phase: .strength) })
-        let advanced = plan(.push, minutes: 45, level: .advanced, focusAreas: [.abs]).stations.filter { $0.role == .core }
-        XCTAssertEqual(Set(advanced.map(\.exercise.progressionChainId)), Set(SessionAssembly.coreLadders))
     }
 
     func testFocusAreasNeverChangeTheRotation() {
@@ -260,7 +235,7 @@ final class FocusAreaTests: XCTestCase {
 
     func testAnAssembledSessionWithFocusAreasKeepsTheTrainingDay() {
         let workout = SessionAssembly.assemble(
-            requestedMinutes: 45,
+            requestedMinutes: 30,
             user: TrainingDayFixtures.user(focusAreas: FocusArea.allCases),
             library: library,
             recentLogs: [],

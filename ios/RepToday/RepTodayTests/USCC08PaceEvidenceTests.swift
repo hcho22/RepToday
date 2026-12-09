@@ -248,7 +248,7 @@ final class USCC08PaceEvidenceTests: XCTestCase {
         lines.append("")
         lines.append(row([("REQUEST", 8), ("PLANNED", 8), ("ERROR", 6),
                           ("CIRCUIT (sets x stations, round rest, pause)", 0)]))
-        for minutes in [5, 10, 15, 20, 30, 45, 60] {
+        for minutes in SessionLength.choices {
             let session = try assemble(minutes: minutes)
             let planned = SessionAssembly.plannedSeconds(of: session)
             let error = planned - minutes * 60

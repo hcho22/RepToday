@@ -2192,3 +2192,18 @@ Setup's age row opens with no answer (it used to start at 35).
 An account whose recorded age is under 16 is held: `AccountSyncCoordinator` and `ProfilePhotoModel` stop, `AppState.isAccountAgeRestricted` says so, and signing out keeps the phone's data (`AccountSignOutService.signOutKeepingThisDevice`).
 The server refuses the same things with `age_restricted`.
 The Coach disclosure is version 5: it adds the weekly goal, the usual session length and OpenAI's exceptions to 30 days.
+
+## The 30-minute session cap: lengths and clamps (M1, US-SC01...US-SC03, 2026-12-08)
+
+Thirty minutes is the longest session (the 30-minute session cap PRD, milestone M1).
+`Services/Engine/SessionLength.swift` owns the lengths on offer (5, 10, 15, 20, 30), their range and the snap, replacing `DefaultDurationLearning.chipValues` and `snappedToChip`; the Ready chips, onboarding's duration grid and its story strip (whose spoken label, "Sessions from 5 to 30 minutes", is built from it) read it.
+Every place a length enters snaps or clamps through it, silently:
+- `User.Duration` decodes snapped (CoreData, a sync pull, any `Codable` path) and `seeded(minutes:)` snaps, so a 45 or 60 default or seed reads 30 and the EWMA is capped at 30.
+- `CoreDataUserService.currentUser()` rewrites a record that still stores a length past 30 once and records a profile change, so the account copy (and the Coach prompt's usual session length) reads 30 too; a pulled account profile that stores one is likewise marked changed once.
+- `DefaultDurationLearning.learned` caps the folded EWMA at 30, so a saved 45-minute session finished later cannot lift the default.
+- A read of today's choices drops a length not on offer (`TodayChoices.offeringOnlySessionLengths`), so the Coach's view of today never reports 45 or 60.
+- `SessionAssembly.planSession`, which every assembled session passes through, clamps `requestedMinutes` into 5...30 and records it on the `SessionPlan`; `assemble` fits to and builds the `Workout` at that length.
+`profile.typicalAvailableMinutes`, past logs and Outside Activities (1-600 minutes) are untouched.
+The 45 and 60 minute engine paths (the 4th and 5th main slots, the Variation slot, the long-session rest and pause caps, the 45-60 Core Sprinkle tier) stay in the code, unreachable, until M2 deletes them; tests that pinned their behavior through the engine entry were moved to the 30-minute equivalent or removed, and those that call the slot and cap functions directly still pin them.
+A session saved at 45 or 60 before the cap resumes and plays as built, because the player reads each block's own pause and each station's own rest; `SessionAssembly.maxRestSeconds` stays 120 for that reason (and for Custom Workout rests).
+On `main` a 45-minute beginner Push Day fills with reps and stores 0:20 round rests, so the two-minute beginner rest is pinned by a second committed snapshot, a 60-minute beginner Pull Day.
