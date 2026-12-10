@@ -190,11 +190,11 @@ enum ExerciseSwap {
         let tolerance = slotTolerance(workSeconds: prescription.sets * originalWorkPerSet)
 
         // Same pillar + pattern, within the difficulty band, not the original, not already in the
-        // session nor excluded by a movement staying in it, and reachable inside the slot's budget at some permitted set count. Both sides of
-        // that budget check are priced at the target they actually carry - the original at the reps or
-        // hold seconds it was prescribed, the candidate at the target Step 6 would give it here - so
-        // the tolerance bounds the session's real wall-clock rather than two movements' default-sized
-        // estimates.
+        // session nor excluded by a movement staying in it, and reachable inside the slot's budget at
+        // some permitted set count. Both sides of that budget check are priced at the target they
+        // actually carry - the original at the reps or hold seconds it was prescribed, the candidate at
+        // the target Step 6 would give it here - so the tolerance bounds the session's real wall-clock
+        // rather than two movements' default-sized estimates.
         let candidates = pool.compactMap { candidate -> Candidate? in
             guard
                 candidate.id != target.id,

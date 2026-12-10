@@ -245,6 +245,7 @@ The owning code is `Models/OutsideActivity.swift` (stored on-device as `CDOutsid
 A workout written by the **Coach** from the user's workout history, status and injury areas, which the user reviews, edits (swap, remove, reorder, change sets, reps, time or rest) and accepts before it plays ([ADR-0017](docs/adr/0017-coach-agent-on-convex.md)).
 It is a separate artifact, never a `SessionPolicy` write: a proposal lives only in the Coach conversation, and only an accepted Custom Workout is saved (on the device, in the Local store, and synced to the **Account**) or played (FR-11).
 Any bodyweight movement is allowed: a catalog movement shows its Trainer art, any other step is text only and never tracked.
+A draft never holds two catalog movements that never share a session (`Exercise.excludes`): the Coach's validator drops the later one ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md), amendment).
 It plays in the hands-free player, and a played one is recorded as an **Outside Activity**, never a session, so it counts as showing up and never advances progression, Earned Reps or a Foundation.
 The group it gives at least a day off is the one with strictly the most sets among its catalog steps (squat and hinge count as Legs); a tie, or no grouped catalog step, names no group (FR-8).
 The owning code is `Models/CustomWorkout.swift`, `Services/Coach/CustomWorkoutService.swift` and `CustomWorkoutCompletionRecorder` (`Services/Coach/CoachProposalApplier.swift`).
