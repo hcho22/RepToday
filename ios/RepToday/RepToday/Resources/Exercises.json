@@ -1395,7 +1395,8 @@
     "regressionId": "pull_wall_scapular_pull",
     "progressionId": "pull_floor_row_single_arm",
     "advancementCriteria": "4 clean sets at the top of your rep range",
-    "apartmentFriendly": true
+    "apartmentFriendly": true,
+    "excludes": ["pull_floor_row_single_arm"]
   },
   {
     "id": "pull_floor_row_single_arm",
@@ -1416,7 +1417,8 @@
     "progressionOrder": 2,
     "regressionId": "pull_floor_row",
     "advancementCriteria": "4 clean sets per side at the top of your rep range",
-    "apartmentFriendly": true
+    "apartmentFriendly": true,
+    "excludes": ["pull_floor_row"]
   },
   {
     "id": "primal_gorilla_walk",

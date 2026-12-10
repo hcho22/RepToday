@@ -29,3 +29,20 @@ A Practice Movement never advances the ladder, Earned Reps, or foundation cleari
 
 - The movement-access decision gains a second, practice-specific entry point; it remains decided in one place.
 - When Variations get Trainer art they extend or replace Practice slots.
+
+## Amendment (2026-12-09): movements that never share a session, and the Practice fall-through
+
+The captain asked that Supine Floor Row and Single-Arm Supine Floor Row never be in the same workout.
+They are adjacent rungs of the row ladder, so the Practice Movement put them together by design: a user on Supine Floor Row previewed Single-Arm, and a user at the top previewed Supine Floor Row as the rung below.
+An advanced new user's first 20- and 30-minute Pull Day held both, and in simulation so did 34 of 38 Pull Days for an intermediate at 30 minutes and 37 of 38 for an advanced user.
+
+**The catalog declares the pair, and every place that puts a movement into a session honors it.**
+`Exercise.excludes` names the movements one never shares a session with; it is set on both floor rows, and load validation requires every id to resolve and to name the movement back.
+No engine code names either movement, so a later pair is a catalog change alone.
+It is honored where the Builder claims a movement (every main, Practice and core station), by the swap candidate filter (which the Coach's swap goes through), and by the Coach's Custom Workout validator, which drops a later step an earlier step excludes; the Coach's catalog tells the model which movements never share a workout.
+
+**A Practice slot falls through to the next ladder.**
+Each ladder in Practice order is asked for the rung above its current one first, and only then for the rung below, at most one Practice Movement per ladder.
+So when a ladder's rung above cannot join the session (not eligible, or excluded by a movement already in it), the slot goes to the next ladder's rung above rather than to its own rung below: an intermediate on Supine Floor Row now previews Reverse Snow Angel instead of Single-Arm.
+This also changes which Practice a user at the top of one ladder gets when another ladder has a rung above: the rung above is preferred over the rung below.
+Two rules hold for the whole slot: a Return offers no Practice Movement from any ladder, and while cold start is in force a Practice Movement stays inside the Start Seed band as well as under its difficulty cap, so an advanced new user's 20- and 30-minute Pull Day takes no Practice rather than one below the band.

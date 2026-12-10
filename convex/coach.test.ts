@@ -2,7 +2,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import schema from "./schema";
 import { api } from "./_generated/api";
-import { asksForLongerSession, COACH_TOOL_NAMES, COACH_TOOLS, LENGTH_CHOICES, proposalReply } from "./coachTools";
+import { asksForLongerSession, COACH_TOOL_NAMES, COACH_TOOLS, customWorkout, LENGTH_CHOICES, proposalReply } from "./coachTools";
 import { CRISIS_SUPPORT_REPLY, DIET_DECLINE_REPLY, EATING_SUPPORT_REPLY } from "./coachSafety";
 import { DEFAULT_COACH_MODEL } from "./coachModel";
 import type { SyncChange } from "./sync";
@@ -619,5 +619,48 @@ describe("limits and configuration", () => {
     await seedUser(t, ALICE);
     nextResponse = () => ({ status: "completed", output: [{ type: "message", content: [{ type: "refusal", refusal: "no" }] }] });
     expect((await send(t, ALICE, "something odd")).coach.text).toContain("I can't help with that one");
+  });
+});
+
+describe("a Custom Workout never holds two movements the catalog keeps apart", () => {
+  const step = (name: string, catalogId: string | null) => ({
+    name,
+    catalog_id: catalogId,
+    sets: 3,
+    reps: 10,
+    seconds: null,
+    per_side: false,
+    rest_seconds: 30,
+  });
+
+  test("a later floor row is dropped when an earlier step is the other one", () => {
+    const workout = customWorkout({
+      title: "Back Day",
+      note: "",
+      steps: [
+        step("rows", "pull_floor_row"),
+        step("superman", "pull_superman"),
+        step("one-arm rows", "pull_floor_row_single_arm"),
+      ],
+    });
+    expect(workout?.steps.map((kept) => kept.exerciseId)).toEqual(["pull_floor_row", "pull_superman"]);
+  });
+
+  test("the pair is kept apart in either order, and by name when the model sends no catalog id", () => {
+    const workout = customWorkout({
+      title: "Back Day",
+      note: "",
+      steps: [step("one-arm rows", "pull_floor_row_single_arm"), step("Supine Floor Row", null), step("Superman Hold", null)],
+    });
+    expect(workout?.steps.map((kept) => kept.name)).toEqual(["Single-Arm Supine Floor Row", "Superman Hold"]);
+  });
+
+  test("a movement may still repeat, and movements without exclusions are untouched", () => {
+    const workout = customWorkout({
+      title: "Rows",
+      note: "",
+      steps: [step("rows", "pull_floor_row"), step("rows again", "pull_floor_row"), step("push", "push_standard")],
+    });
+    expect(workout?.steps.map((kept) => kept.exerciseId)).toEqual(["pull_floor_row", "pull_floor_row", "push_standard"]);
   });
 });
