@@ -1228,12 +1228,15 @@ struct ActiveSessionView: View {
     /// The completion screen's type (DESIGN `X20-Complete`, `Z1-Complete-375`).
     private static let completionSubtitleFont = ThemeFont(Theme.Typography.FontName.textMedium, size: 19, relativeTo: .body)
     private static let completionHeaderFont = ThemeFont(Theme.Typography.FontName.textBold, size: 18, relativeTo: .headline)
-    private static let statFont = ThemeFont(Theme.Typography.FontName.displayLarge, size: 64, relativeTo: .largeTitle)
-    private static let narrowStatFont = ThemeFont(Theme.Typography.FontName.display, size: 48, relativeTo: .largeTitle)
-    private static let statUnitFont = ThemeFont(Theme.Typography.FontName.textSemiBold, size: 14, relativeTo: .footnote)
+    static let statFont = ThemeFont(Theme.Typography.FontName.displayLarge, size: 64, relativeTo: .largeTitle)
+    static let narrowStatFont = ThemeFont(Theme.Typography.FontName.display, size: 48, relativeTo: .largeTitle)
+    static let statUnitFont = ThemeFont(Theme.Typography.FontName.textSemiBold, size: 14, relativeTo: .footnote)
+
+    /// Below this width (a 375 pt phone) the completion screen's numbers step down to `narrowStatFont`.
+    static let narrowCompletionWidth: CGFloat = 390
 
     /// Whether the completion screen is laid out on a narrow phone (375 pt), where its numbers step down.
-    private var isNarrowCompletion: Bool { completionWidth < 390 }
+    private var isNarrowCompletion: Bool { completionWidth < Self.narrowCompletionWidth }
 
     /// The user-facing label for a perceived-difficulty rating.
     private static func ratingLabel(_ difficulty: PerceivedDifficulty) -> String {
@@ -1262,6 +1265,9 @@ struct ActiveSessionView: View {
                     unit: CountWording.noun(for: summary.completedSetCount, singular: "set", plural: "sets")
                 )
             }
+            // The numbers take their width before the coverage column, which wraps into what is left;
+            // shared evenly, the column's flexibility squeezed a number until "11" broke into "1 / 1".
+            .layoutPriority(1)
 
             if !summary.coverageText.isEmpty {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
@@ -1296,6 +1302,9 @@ struct ActiveSessionView: View {
                 .font(isNarrowCompletion ? Self.narrowStatFont : Self.statFont)
                 .tracking(Theme.Typography.timerTracking * (isNarrowCompletion ? 48 : 64))
                 .foregroundStyle(tone.color)
+                // A number never splits across lines; where even its own line will not fit, it shrinks.
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
             Text(unit)
                 .font(Self.statUnitFont)
                 .foregroundStyle(Theme.Colors.textSecondary)
