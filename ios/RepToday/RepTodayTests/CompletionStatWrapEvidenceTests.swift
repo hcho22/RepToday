@@ -3,7 +3,7 @@ import SwiftUI
 @testable import RepToday
 
 /// The completion screen's summary card keeps each number on one line. A resumed session that finished
-/// at 11 minutes showed "11" broken into "1" over "1" beside "15 sets" on a 393 pt phone at the default
+/// at 11 minutes showed "11" broken into "1" over "1" beside its sets count on a 393 pt phone at the default
 /// text size, and at the largest non-accessibility size a sets count broke the same way on 375 pt and
 /// 430 pt phones: the card shared its width evenly with the "You trained" column, whose flexibility
 /// squeezed the numbers. This finishes a real resumed session on the production `ActiveSessionView` at
