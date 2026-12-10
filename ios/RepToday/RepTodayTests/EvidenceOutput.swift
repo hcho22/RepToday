@@ -46,6 +46,7 @@ enum EvidenceOutput {
         static let fixedTargets = "fixed-targets"
         static let onboardingStory = "onboarding-story"
         static let legsHingeRotation = "US-SC06"
+        static let completionStatWrap = "completion-stat-wrap"
     }
 
     /// The directory `story`'s evidence is written to for this run.
