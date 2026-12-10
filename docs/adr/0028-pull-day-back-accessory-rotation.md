@@ -53,6 +53,7 @@ The captain asked to add Bird Dog, Prone Y-T-W Raises and Scapula Push-Up to Pul
 ## Consequences
 
 - Consecutive Pull Days differ at every length and level; a beginner's swap on a pull station now usually finds an alternative.
+- During an advanced user's cold-start week the Start Seed band (difficulty 3-4) leaves the stability ladder no rung, so their first Pull Days train the row ladder and Prone Y-T-W Raises each time; the turns start once cold start hands off. Before this, those Pull Days held one pull station, Supine Floor Row.
 - The catalog has 85 movements, of which the app serves 72; nothing is held for version 2.
 - Each new movement opens at the bottom of its range and climbs on its own logs; an accessory ladder is worked every other Pull Day, so it climbs half as fast as the row ladder.
 - A beginner's 20-30 minute Practice Movement usually previews the accessory ladder (Reverse Snow Angel, Scapula Push-Up, or Bird Dog at volume reps) instead of Supine Floor Row, unless Arms steers it to the row ladder.
