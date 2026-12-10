@@ -326,7 +326,7 @@ final class ExcludedPairTests: XCTestCase {
         ]
     }
 
-    /// A Pull Day that worked both pull ladders in one session, as every real Pull Day does.
+    /// A Pull Day that worked the row ladder and the posture ladder in one session (ADR-0028).
     private func pullLog(row: String, postural: String, daysAgo: Int = 3) -> WorkoutLog {
         TrainingDayFixtures.log([
             TrainingDayFixtures.station(row, pattern: .pull, value: 20, earned: 20),

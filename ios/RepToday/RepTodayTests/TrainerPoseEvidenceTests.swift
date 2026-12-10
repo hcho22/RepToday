@@ -343,6 +343,27 @@ final class TrainerPoseEvidenceTests: XCTestCase {
         }
     }
 
+    /// The three movements ADR-0028 added to Pull Day - Bird Dog (its own pull entry, sharing the core
+    /// Bird Dog's drawing), Scapula Push-Up and Prone Y-T-W Raises - show their start/end pair for both
+    /// Trainers on every phone size, so none of them falls back to the glyph.
+    func testThePullDayAdditionsShowTheirPairForBothTrainers() throws {
+        let movements: [(id: String, name: String)] = [
+            ("pull_bird_dog", "Bird Dog"),
+            ("pull_scapula_push_up", "Scapula Push-Up"),
+            ("pull_ytw", "Prone Y-T-W Raises"),
+        ]
+        for movement in movements {
+            let session = workout([("Strength", .strength, [try prescription(movement.id, sets: 4)])])
+            for sex in [Sex.male, .female] {
+                for variant in variants {
+                    host(ActiveSessionView(workout: session, user: user(sex: sex)), variant)
+                    assertPoseLabel("\(movement.name), trainer showing start and end positions", exerciseName: movement.name)
+                    try capture("05-pair-\(movement.id)-\(sex.rawValue)", variant)
+                }
+            }
+        }
+    }
+
     /// No served movement is drawn in one pose today, but a partial art drop still renders: hosted with
     /// a lookup holding only the end pose, the illustration names the one pose it shows.
     func testSinglePoseArtNamesTheOnePose() throws {

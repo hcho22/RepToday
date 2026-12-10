@@ -19,8 +19,8 @@ import Foundation
 ///   a chain (`RepGrammar.isAdvancementMet`, US-TD03): four clean sets at the top of the user's range on
 ///   the entry movement, at earned reps, in a session not rated too hard. A line with several counting chains needs only one chain's entry
 ///   cleared - demonstrating a real push / squat / hinge / core, not every variation. Legs has two
-///   lines (Squat and Hinge) and needs both; Pull counts only its horizontal chain, so the postural
-///   chain never clears it (ADR-0006).
+///   lines (Squat and Hinge) and needs both; Pull counts only its horizontal chain, so the posture and
+///   stability ladders never clear it (ADR-0006, ADR-0028).
 ///
 /// Consistency-only (a faithful shower-upper who has not progressed the foundations) or
 /// competence-only (a strong-but-inconsistent user) both stay `.discipline`, as does a fresh user.
@@ -137,7 +137,7 @@ enum PhaseEvaluator {
     /// Whether the user has cleared the entry tier of at least one of `line`'s counting chains. A
     /// line may hold several chains (e.g. push has a horizontal and a vertical chain); clearing any
     /// one chain's entry demonstrates the fundamental, so only one is required. Pull's line counts
-    /// only its horizontal chain, so a postural-chain entry never satisfies it.
+    /// only its horizontal chain, so a posture- or stability-ladder entry never satisfies it.
     private static func hasClearedEntryTier(
         of line: FoundationLine,
         logs: [WorkoutLog],
