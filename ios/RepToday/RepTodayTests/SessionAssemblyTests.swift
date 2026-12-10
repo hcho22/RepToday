@@ -258,8 +258,10 @@ final class SessionAssemblyTests: XCTestCase {
 
     /// A session that would still run past its length with every rep at the short-session floor gives up its
     /// extras (ADR-0027): a cold-start intermediate's 15-minute Pull Day with
-    /// Abs, fit into 13 minutes, gives up the Abs extra Core Sprinkle, keeping its two main slots and the
-    /// base Core Sprinkle. (Since the 0:30 bookend holds, ADR-0022, the plan fits its own 15 minutes.)
+    /// Abs, fit into 14 minutes, gives up the Abs extra Core Sprinkle, keeping its two main slots and the
+    /// base Core Sprinkle. (Since the 0:30 bookend holds, ADR-0022, the plan fits its own 15 minutes; since
+    /// ADR-0028 its two main slots are two ladders - the row ladder and today's back accessory - whose floors
+    /// alone run past 13 minutes, so the squeeze is 14.)
     func testAnOverlongSessionDropsTheAbsExtraCoreSprinkleFirst() {
         var coldStart = TrainingDayFixtures.user(level: .intermediate, focusAreas: [.abs])
         coldStart.coldStart = User.ColdStart(sessionsLogged: 0, active: true)
@@ -270,8 +272,8 @@ final class SessionAssemblyTests: XCTestCase {
         )
         XCTAssertEqual(plan.stations.filter { $0.role == .core }.count, 2, "Abs asks for two Core Sprinkles at 15 minutes")
         let before = plan.stations
-        SessionAssembly.fit(&plan, targetSeconds: 13 * 60)
-        XCTAssertLessThanOrEqual(plan.totalSeconds, 13 * 60)
+        SessionAssembly.fit(&plan, targetSeconds: 14 * 60)
+        XCTAssertLessThanOrEqual(plan.totalSeconds, 14 * 60)
         let core = plan.stations.filter { $0.role == .core }.map(\.exercise.id)
         XCTAssertEqual(core, [before.first { $0.role == .core }!.exercise.id], "the last-added Core Sprinkle goes, the base one stays")
         XCTAssertEqual(

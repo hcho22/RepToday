@@ -2243,3 +2243,18 @@ It is honored where `SessionAssembly`'s Builder claims a station (`isClaimable`)
 Before this, an advanced new user's first 20- and 30-minute Pull Day held both rows (Single-Arm as the Practice Movement), and in simulation so did 34 of 38 intermediate and 37 of 38 advanced 30-minute Pull Days.
 `ExcludedPairTests` holds the reproduction, the fall-through, the Return and Start Seed rules, the loader and swap checks and the standing guard (`docs/test-coverage.md`).
 Live Simulator walks on the change's head (iPhone 16, iOS 18.6, fresh install, onboarded advanced and intermediate, Pull Day at 30 and 20 minutes, three Different workout presses at each length) passed and never listed both rows; Today showed Supine Floor Row without Single-Arm on every screen, and an advanced user's third 30-minute Pull Day took Superman Hold as the Practice instead of Single-Arm.
+
+## Pull Day back-accessory rotation (ADR-0028, 2026-12-09)
+
+A Pull Day now trains the row ladder and **today's back accessory**, taking turns between a posture ladder and a new stability ladder, so consecutive Pull Days differ ([ADR-0028](adr/0028-pull-day-back-accessory-rotation.md)).
+- **Catalog.** `pull_stability` is new: Bird Dog (`pull_bird_dog`, a pull-pattern copy of the core rung, beginner, 10 per side) then Scapula Push-Up (`pull_scapula_push_up`, beginner, difficulty 2, 35 s per 10 reps, with a cue).
+  Prone Y-T-W Raises leaves `version2` as an intermediate staple at the top of the posture ladder, counted per lift at 35 s per 10 reps with a cue that says so, and Reverse Snow Angel becomes an intermediate staple too.
+  The catalog has 85 movements, 72 served.
+- **Engine.** `TrainingDay.pull.ladders` is the row ladder (`pullRowLadder`, the Pull foundation's counting chain) plus `pullAccessoryLadders`; `SessionAssembly` `ladderSelections` takes the row ladder and the more due accessory ladder (at 5 minutes the most due of the three), ordered by `isDue`, so a press can hand the accessory turn to the other ladder.
+  The Practice slot follows the floor-row change's fall-through (no Practice on a Return, inside the Start Seed band during cold start), so on a Pull Day it usually previews today's accessory, and `pull_bird_dog` excludes `core_bird_dog` through the same `Exercise.excludes`.
+  `FocusArea.back` covers every pull movement.
+- **Art.** `tools/import-trainer-art.py` maps `scapula-push-up` and `prone-y-t-w-raise` and copies the core Bird Dog drawing to `pull_bird_dog` too (`ALSO_SHOWN_AS`); the new pairs were aligned with `tools/align-trainer-art.py` from copies of the captain's files (the regenerated Prone Y-T-W end poses arrived at 1254 px and were resized to the 600 px canvas of their start poses first; each pair registers at scale 1.00 with the feet within 0 px).
+- **Title.** `MovementTitleRow` puts a word joiner after each hyphen, so the player never breaks a line inside a hyphenated name (Prone Y-T-W Raises broke after "Y-T-" in the Simulator); VoiceOver still reads the plain name.
+  It adds the joiners only while the name's longest word fits the row's width, so at the largest text sizes a word like "Figure-Four" still wraps at its hyphen rather than between letters.
+- **Timing.** Counted per Y-T-W cycle at 45 s per 10, Prone Y-T-W Raises made an advanced 15-minute Pull Day plan 138 s over its length; counted per lift it costs what Reverse Snow Angel did at the floor, so no Pull Day runs further past its length than before (`PullDayRotationTests`).
+- **Evidence.** A 150-day simulation of new users at every level and length (a throwaway test, not committed) is summarised in the ADR's context and the PR.

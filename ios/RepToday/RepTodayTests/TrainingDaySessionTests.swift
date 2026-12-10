@@ -117,34 +117,50 @@ final class TrainingDaySessionTests: XCTestCase {
     }
 
     func testPracticeBypassesTheStapleGateButNeverAWithdrawnRung() throws {
-        // At 30 minutes the Practice slot goes to the day's first ladder, so the row ladder was worked
-        // yesterday and the postural ladder leads.
-        let rowsYesterday = TrainingDayFixtures.log(
-            [TrainingDayFixtures.station("pull_wall_scapular_pull", pattern: .pull, earned: 15)],
+        // The row and stability ladders were worked yesterday, so the posture ladder is today's back
+        // accessory (ADR-0028), and - worked longer ago than the row ladder - it leads and takes the Practice
+        // slot at 30 minutes.
+        let yesterday = TrainingDayFixtures.log(
+            [
+                TrainingDayFixtures.station("pull_wall_scapular_pull", pattern: .pull, earned: 15),
+                TrainingDayFixtures.station("pull_bird_dog", pattern: .pull, value: 5, earned: 5),
+            ],
             completedAt: TrainingDayFixtures.date(daysAgo: 1)
         )
         // A beginner on Superman Hold practices Reverse Snow Angel, which is not a beginner staple.
-        let beginner = stations(session(.pull, minutes: 30, level: .beginner, logs: [rowsYesterday]))
+        let beginner = stations(session(.pull, minutes: 30, level: .beginner, logs: [yesterday]))
         XCTAssertTrue(beginner.contains { $0.role == .practice && $0.exercise.id == "pull_reverse_snow_angel" })
         let staples = MovementAccess.available(in: library, level: .beginner, phase: .discipline).map(\.id)
         XCTAssertFalse(staples.contains("pull_reverse_snow_angel"))
 
-        // An advanced user already on Reverse Snow Angel would practice Prone Y-T-W Raises, which is
-        // withdrawn, so the slot falls through to the row ladder's harder rung before any rung below
-        // (ADR-0015, amendment).
+        // With Prone Y-T-W Raises withdrawn again (a copy of the catalog), an intermediate already on Reverse
+        // Snow Angel cannot practice it, so the slot falls through to the row ladder's harder rung before
+        // any rung below (ADR-0015, amendment).
+        let data = try Data(contentsOf: Bundle.main.url(forResource: "Exercises", withExtension: "json")!)
+        var catalog = try JSONDecoder().decode([Exercise].self, from: data)
+        let ytw = try XCTUnwrap(catalog.firstIndex { $0.id == "pull_ytw" })
+        catalog[ytw].audience = .version2
         let atSnowAngel = TrainingDayFixtures.log(
             [TrainingDayFixtures.station("pull_reverse_snow_angel", pattern: .pull, value: 20, earned: 20)],
             completedAt: TrainingDayFixtures.date(daysAgo: 2)
         )
-        let advanced = stations(session(.pull, minutes: 30, level: .advanced, logs: [atSnowAngel, rowsYesterday]))
-        let postural = advanced.filter { $0.exercise.progressionChainId == "pull_postural" }
+        let withheld = SessionAssembly.assemble(
+            requestedMinutes: 30,
+            user: TrainingDayFixtures.user(level: .intermediate),
+            library: catalog,
+            recentLogs: [atSnowAngel, yesterday],
+            trainingDay: .pull,
+            asOf: TrainingDayFixtures.asOf,
+            calendar: TrainingDayFixtures.calendar
+        )
+        let postural = stations(withheld).filter { $0.exercise.progressionChainId == "pull_postural" }
         XCTAssertEqual(postural.first { $0.role == .main }?.exercise.id, "pull_reverse_snow_angel")
         XCTAssertNil(postural.first { $0.role == .practice }, "the posture ladder's withdrawn rung above is not previewed")
-        let row = try XCTUnwrap(advanced.first { $0.exercise.progressionChainId == "pull_horizontal" && $0.role == .main })
-        let practice = try XCTUnwrap(advanced.first { $0.role == .practice })
+        let row = try XCTUnwrap(stations(withheld).first { $0.exercise.progressionChainId == "pull_horizontal" && $0.role == .main })
+        let practice = try XCTUnwrap(stations(withheld).first { $0.role == .practice })
         XCTAssertEqual(practice.exercise.progressionChainId, "pull_horizontal")
         XCTAssertEqual(practice.exercise.progressionOrder, row.exercise.progressionOrder + 1)
-        XCTAssertFalse(advanced.contains { $0.exercise.id == "pull_ytw" })
+        XCTAssertFalse(stations(withheld).contains { $0.exercise.id == "pull_ytw" })
     }
 
     func testPracticeNeverBypassesAStrengthPhaseLock() throws {
@@ -253,17 +269,17 @@ final class TrainingDaySessionTests: XCTestCase {
 
     // MARK: Catalog (US-TD01)
 
-    func testPrimalIsRetiredAndPullYTWSitsWithdrawnAtTheTopOfThePosturalChain() throws {
+    func testPrimalIsRetiredAndProneYTWRaisesIsServedAtTheTopOfThePosturalChain() throws {
         let data = try Data(contentsOf: Bundle.main.url(forResource: "Exercises", withExtension: "json")!)
         let catalog = try JSONDecoder().decode([Exercise].self, from: data)
-        XCTAssertEqual(catalog.count, 83)
+        XCTAssertEqual(catalog.count, 85)
         XCTAssertTrue(catalog.filter { $0.pillar == .primal }.allSatisfy { $0.audience == .retired })
-        XCTAssertEqual(library.count, 69)
+        XCTAssertEqual(library.count, 72)
         XCTAssertFalse(library.contains { MovementAccess.isWithdrawn($0) })
-        let ytw = try XCTUnwrap(catalog.first { $0.id == "pull_ytw" })
+        let ytw = try XCTUnwrap(library.first { $0.id == "pull_ytw" }, "served again (ADR-0028)")
         XCTAssertEqual(ytw.progressionChainId, "pull_postural")
         XCTAssertEqual(ytw.regressionId, "pull_reverse_snow_angel")
-        XCTAssertTrue(MovementAccess.isWithdrawn(ytw))
+        XCTAssertEqual(ytw.audience, .intermediate)
     }
 
     func testTheLoaderRejectsAWithdrawnRungBelowALiveOne() throws {

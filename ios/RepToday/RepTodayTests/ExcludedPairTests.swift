@@ -33,20 +33,21 @@ final class ExcludedPairTests: XCTestCase {
     }
 
     /// A seasoned intermediate standing on Supine Floor Row at 30 minutes - the scout's 34-in-38 Pull Days -
-    /// now previews the posture ladder's rung above instead: the Practice slot falls through to the next
-    /// ladder's harder rung before it ever drops to a rung below.
+    /// whose Arms Focus Area gives the row ladder the Practice slot first now previews today's back
+    /// accessory's rung above instead (Scapula Push-Up, ADR-0028): the Practice slot falls through to the
+    /// next ladder's harder rung before it ever drops to a rung below.
     func testAPracticeBlockedByAnExclusionFallsThroughToTheNextLaddersHarderRung() throws {
         let logs = [pullLog(row: floorRow, postural: "pull_superman")]
-        let workout = assemble(30, user: TrainingDayFixtures.user(level: .intermediate), logs: logs, day: .pull)
+        let workout = assemble(30, user: TrainingDayFixtures.user(level: .intermediate, focusAreas: [.arms]), logs: logs, day: .pull)
         let served = ids(workout)
         XCTAssertTrue(served.contains(floorRow), "\(served.sorted())")
         XCTAssertFalse(served.contains(singleArmFloorRow), "\(served.sorted())")
         let practice = try XCTUnwrap(stations(workout).first { $0.role == .practice }, "the slot still holds a Practice Movement")
-        XCTAssertEqual(practice.exercise.id, "pull_reverse_snow_angel", "the posture ladder's rung above, not the row ladder's rung below")
+        XCTAssertEqual(practice.exercise.id, "pull_scapula_push_up", "today's accessory's rung above, not the row ladder's rung below")
     }
 
     /// At the top of the row ladder the rung below is Supine Floor Row, which the session must not hold
-    /// beside Single-Arm, so the slot goes to the other ladder's harder rung.
+    /// beside Single-Arm, so the slot goes to today's back accessory's harder rung (ADR-0028).
     func testAtTheTopRungThePracticeIsNotTheExcludedRungBelow() throws {
         let logs = [pullLog(row: singleArmFloorRow, postural: "pull_superman")]
         for level in FitnessLevel.allCases {
@@ -55,7 +56,7 @@ final class ExcludedPairTests: XCTestCase {
             XCTAssertTrue(served.contains(singleArmFloorRow), "\(level): \(served.sorted())")
             XCTAssertFalse(served.contains(floorRow), "\(level): both floor rows: \(served.sorted())")
             let practice = try XCTUnwrap(stations(workout).first { $0.role == .practice }, "\(level)")
-            XCTAssertEqual(practice.exercise.id, "pull_reverse_snow_angel", "\(level)")
+            XCTAssertEqual(practice.exercise.id, "pull_scapula_push_up", "\(level)")
         }
     }
 
@@ -325,7 +326,7 @@ final class ExcludedPairTests: XCTestCase {
         ]
     }
 
-    /// A Pull Day that worked both pull ladders in one session, as every real Pull Day does.
+    /// A Pull Day that worked the row ladder and the posture ladder in one session (ADR-0028).
     private func pullLog(row: String, postural: String, daysAgo: Int = 3) -> WorkoutLog {
         TrainingDayFixtures.log([
             TrainingDayFixtures.station(row, pattern: .pull, value: 20, earned: 20),

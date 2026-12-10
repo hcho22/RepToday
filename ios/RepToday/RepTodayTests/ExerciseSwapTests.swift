@@ -284,8 +284,9 @@ final class ExerciseSwapTests: XCTestCase {
         let strength = library.filter { $0.pillar == .strength }
 
         // A Fixed Target movement (Forearm Plank, Dead Bug, ADR-0022) sits at its target at every point and
-        // only ever substitutes in at it, so an advanced 3:00 plank slot finds no peer close in time.
-        for (point, expectedSwapped) in [("bottom", 38), ("middle", 26), ("top", 16)] {
+        // only ever substitutes in at it, so an advanced 3:00 plank slot finds no peer close in time. The Pull
+        // Day stability ladder and the returned Prone Y-T-W Raises (ADR-0028) gave pull slots more peers.
+        for (point, expectedSwapped) in [("bottom", 43), ("middle", 29), ("top", 17)] {
             var swapped = 0
             var declined: [String] = []
             for movement in strength {

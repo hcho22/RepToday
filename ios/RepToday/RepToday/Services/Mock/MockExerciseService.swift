@@ -245,7 +245,8 @@ final class MockExerciseService: ExerciseServiceProtocol {
         // A withdrawn movement sits only at the top of a chain (US-TD01): an offered movement may point up
         // at a withdrawn rung only when every rung above it is withdrawn too, and never back down at one.
         // So a chain is either withdrawn whole, or a live ladder with a withdrawn tail kept for version 2
-        // (`pull_reverse_snow_angel` -> `pull_ytw`), and the live rungs stay one contiguous ladder.
+        // (`pull_ytw` sat above `pull_reverse_snow_angel` that way until ADR-0028 brought it back), and the
+        // live rungs stay one contiguous ladder.
         for exercise in library.sorted(by: { $0.id < $1.id }) where !MovementAccess.isWithdrawn(exercise) {
             if let previousId = exercise.regressionId, let previous = byId[previousId], MovementAccess.isWithdrawn(previous) {
                 throw ExerciseLibraryError.withdrawnMovementInLiveChain(exerciseId: exercise.id, withdrawnId: previousId)

@@ -28,18 +28,29 @@ enum TrainingDay: String, Codable, CaseIterable, Identifiable, Hashable {
     }
 
     /// The day's ladders (`progressionChainId`s) in their canonical order, the tie-break when two are
-    /// equally due. Push and Pull have two each, so a 20-30 minute session's third main slot is a Practice
-    /// Movement. A Legs Day has four but trains three at most (ADR-0027): the squat and lunge ladders and
-    /// **today's hinge**, the bridge ladder one Legs Day and the hip-hinge ladder the next, whichever was
-    /// worked longer ago (`SessionAssembly`); a shorter Legs Day trains the stalest squat-side ladder and
-    /// today's hinge.
+    /// equally due. A Push Day has two, so a 20-30 minute session's third main slot is a Practice
+    /// Movement. A Pull Day has three but trains two at most (ADR-0028): the row ladder and **today's back
+    /// accessory**, the posture ladder one Pull Day and the stability ladder the next, whichever is more due
+    /// (`SessionAssembly`), with a Practice Movement in the third slot at 20-30 minutes. A Legs Day has four
+    /// but trains three at most (ADR-0027): the squat and lunge ladders and **today's hinge**, the bridge
+    /// ladder one Legs Day and the hip-hinge ladder the next, whichever was worked longer ago; a shorter Legs
+    /// Day trains the stalest squat-side ladder and today's hinge.
     var ladders: [String] {
         switch self {
         case .push: return ["push_horizontal", "push_vertical"]
-        case .pull: return ["pull_horizontal", "pull_postural"]
+        case .pull: return [Self.pullRowLadder] + Self.pullAccessoryLadders
         case .legs: return Self.squatSideLadders + Self.hingeLadders
         }
     }
+
+    /// A Pull Day's row ladder, trained on every Pull Day of 10 minutes or more: the only Pull ladder that
+    /// counts toward the Pull Foundation (`FoundationLine.pullCountingChainId`).
+    static let pullRowLadder = FoundationLine.pullCountingChainId
+
+    /// A Pull Day's back-accessory ladders, in canonical order (posture wins a tie): one of them trains
+    /// beside the row ladder each Pull Day, whichever is more due, so they take turns (ADR-0028). Neither
+    /// counts toward a Foundation.
+    static let pullAccessoryLadders = ["pull_postural", "pull_stability"]
 
     /// A Legs Day's squat-side ladders, in canonical order: the Squat side of the Legs Foundation.
     static let squatSideLadders = ["squat", "lunge"]

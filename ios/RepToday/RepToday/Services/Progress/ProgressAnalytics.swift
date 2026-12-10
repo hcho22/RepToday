@@ -160,7 +160,7 @@ struct ProgressAnalytics: Equatable {
 
         return StrengthFoundation.allLines.map { line in
             // Only movements on the line's counting chains: Pull is its horizontal chain alone, so
-            // postural pull work never becomes Pull's "current movement". Chains this user gets nothing
+            // accessory pull work never becomes Pull's "current movement". Chains this user gets nothing
             // from are set aside.
             let inPattern = worked.compactMap { instance -> (WorkedInstance, Exercise)? in
                 let id = instance.logged.exerciseId

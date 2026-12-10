@@ -167,7 +167,15 @@ final class TrainerTests: XCTestCase {
                     end: "Trainer/\(trainer.rawValue)/pull_reverse_snow_angel-end"
                 )
             )
-            XCTAssertEqual(resolver.art(exerciseId: "pull_ytw", trainer: trainer), .none)
+            XCTAssertEqual(
+                resolver.art(exerciseId: "pull_ytw", trainer: trainer),
+                .pair(start: "Trainer/\(trainer.rawValue)/pull_ytw-start", end: "Trainer/\(trainer.rawValue)/pull_ytw-end")
+            )
+            XCTAssertEqual(
+                resolver.art(exerciseId: "pull_bird_dog", trainer: trainer),
+                .pair(start: "Trainer/\(trainer.rawValue)/pull_bird_dog-start", end: "Trainer/\(trainer.rawValue)/pull_bird_dog-end"),
+                "the pull Bird Dog shows the core Bird Dog's drawing under its own id (ADR-0028)"
+            )
             XCTAssertEqual(resolver.art(exerciseId: "not_a_movement", trainer: trainer), .none)
         }
     }
@@ -228,9 +236,9 @@ final class TrainerTests: XCTestCase {
 
     // MARK: - US-TP02: bundled art
 
-    /// The bundle carries art for every served movement that has art, keyed by exercise id: 78 full
-    /// pairs per Trainer and nothing for the withheld `version2` movements (the three crawls, decision
-    /// 16, and Prone Y-T-W Raises, whose source art never matched one movement).
+    /// The bundle carries art for every served movement that has art, keyed by exercise id: 81 full
+    /// pairs per Trainer (Prone Y-T-W Raises, Scapula Push-Up and the pull Bird Dog joined with ADR-0028)
+    /// and nothing for a withheld `version2` movement.
     func testTheBundleCarriesArtForEveryServedMovementAndNoneForVersion2() throws {
         let url = try XCTUnwrap(Bundle(for: AppState.self).url(forResource: "Exercises", withExtension: "json"))
         let catalog = try JSONDecoder().decode([Exercise].self, from: Data(contentsOf: url))
@@ -245,7 +253,7 @@ final class TrainerTests: XCTestCase {
                 }
                 if case .pair = art { pairs += 1 }
             }
-            XCTAssertEqual(pairs, 78, "\(trainer) full pairs")
+            XCTAssertEqual(pairs, 81, "\(trainer) full pairs")
         }
     }
 

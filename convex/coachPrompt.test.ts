@@ -128,20 +128,24 @@ describe("contextMessage", () => {
     const catalog = catalogMessage();
     expect(catalog).toContain("- push_standard: Standard Push-Up (push");
     expect(catalog).toContain("- squat_burpee: Burpee (squat");
-    expect(catalog).not.toContain("pull_ytw");
+    expect(catalog).toContain("- pull_ytw: Prone Y-T-W Raises (pull");
+    expect(catalog).toContain("- pull_bird_dog: Bird Dog (pull");
+    expect(catalog).toContain("- pull_scapula_push_up: Scapula Push-Up (pull");
     for (const removed of ["push_wall", "push_incline", "push_knee", "hinge_nordic_assisted", "hinge_nordic", "push_side_to_side"]) {
       expect(catalog).not.toContain(`- ${removed}:`);
     }
-    expect(SERVED_CATALOG.length).toBe(69);
+    expect(SERVED_CATALOG.length).toBe(72);
   });
 
-  test("the catalog tells the model the two floor rows never share a workout, and no other movement says so", () => {
+  test("the catalog tells the model the two floor rows and the two Bird Dogs never share a workout, and no other movement says so", () => {
     const catalog = catalogMessage();
     expect(catalog).toContain("- pull_floor_row: Supine Floor Row (pull, difficulty 3, never in the same workout as Single-Arm Supine Floor Row)");
     expect(catalog).toContain(
       "- pull_floor_row_single_arm: Single-Arm Supine Floor Row (pull, per side, difficulty 4, never in the same workout as Supine Floor Row)",
     );
-    expect(catalog.split("\n").filter((line) => line.includes("never in the same workout"))).toHaveLength(2);
+    expect(catalog).toContain("- core_bird_dog: Bird Dog (core, per side, difficulty 1, never in the same workout as pull_bird_dog)");
+    expect(catalog).toContain("- pull_bird_dog: Bird Dog (pull, per side, difficulty 1, never in the same workout as core_bird_dog)");
+    expect(catalog.split("\n").filter((line) => line.includes("never in the same workout"))).toHaveLength(4);
   });
 
   test("the catalog gives Forearm Plank and Dead Bug their target at each level, and no other movement one (US-FT08)", () => {
