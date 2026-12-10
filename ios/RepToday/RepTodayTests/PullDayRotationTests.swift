@@ -20,14 +20,20 @@ final class PullDayRotationTests: XCTestCase {
 
     /// `count` Pull Days in a row at `minutes`, three days apart, each logged complete and rated "just right"
     /// before the next is built.
-    private func pullDays(_ count: Int, minutes: Int, level: FitnessLevel) -> [Workout] {
-        let user = TrainingDayFixtures.user(level: level)
+    private func pullDays(
+        _ count: Int,
+        minutes: Int,
+        level: FitnessLevel,
+        focusAreas: [FocusArea] = [],
+        library: [Exercise]? = nil
+    ) -> [Workout] {
+        let user = TrainingDayFixtures.user(level: level, focusAreas: focusAreas)
         var logs: [WorkoutLog] = []
         var days: [Workout] = []
         for index in 0..<count {
             let asOf = calendar.date(byAdding: .day, value: index * 3, to: TrainingDayFixtures.asOf)!
             let workout = SessionAssembly.assemble(
-                requestedMinutes: minutes, user: user, library: library, recentLogs: logs,
+                requestedMinutes: minutes, user: user, library: library ?? self.library, recentLogs: logs,
                 trainingDay: .pull, asOf: asOf, calendar: calendar
             )
             days.append(workout)
@@ -132,6 +138,60 @@ final class PullDayRotationTests: XCTestCase {
             XCTAssertNotEqual(shownAccessory, pressedAccessory, "\(level): the press trains the other accessory ladder")
             XCTAssertTrue(mainLadders(pressed).contains(TrainingDay.pullRowLadder), "\(level): the press keeps the row ladder")
         }
+    }
+
+    /// A brand-new advanced user's Start Seed band (difficulty 3-4) withholds Wall Scapular Pull and the
+    /// stability ladder, and with the two floor rows kept apart their first Pull Day used to hold one pull
+    /// station. The posture ladder now opens at Prone Y-T-W Raises inside the band, so that Pull Day trains
+    /// the row ladder and a back accessory at every length from 10 minutes, and nothing below the band.
+    func testAnAdvancedNewUsersFirstPullDayTrainsTheRowLadderAndABackAccessory() {
+        var user = TrainingDayFixtures.user(level: .advanced)
+        user.coldStart = User.ColdStart(sessionsLogged: 0, active: true)
+        let policy = SessionPolicy.seeded(forFitnessLevel: .advanced)
+        let floor = SessionPolicy.ColdStartContract.startingDifficultyFloor(for: .advanced)
+        for minutes in [10, 15, 20, 30] {
+            let workout = SessionAssembly.assemble(
+                requestedMinutes: minutes, user: user, library: library, recentLogs: [], sessionPolicy: policy,
+                trainingDay: .pull, asOf: TrainingDayFixtures.asOf, calendar: calendar
+            )
+            let mains = workout.blocks.flatMap(\.exercises).filter { $0.role == .main }.map(\.exercise.id)
+            XCTAssertEqual(Set(mains), ["pull_floor_row", "pull_ytw"], "\(minutes) min: \(mains)")
+            for station in trainingStations(workout) {
+                XCTAssertGreaterThanOrEqual(station.exercise.difficulty, floor, "\(minutes) min: \(station.exercise.id)")
+            }
+        }
+    }
+
+    // MARK: - The two Bird Dogs
+
+    /// The pull Bird Dog and the core Bird Dog never share a session (each lists the other in
+    /// `Exercise.excludes`): when the pull one is a station, the Core Sprinkle takes the next core ladder.
+    /// Without the pair declared, the same Pull Days do put both in one session.
+    func testThePullBirdDogNeverSharesASessionWithTheCoreBirdDog() throws {
+        func bothBirdDogs(_ workout: Workout) -> Bool {
+            Set(workout.blocks.flatMap(\.exercises).map(\.exercise.id)).isSuperset(of: ["pull_bird_dog", "core_bird_dog"])
+        }
+        let pullBirdDog = try XCTUnwrap(library.first { $0.id == "pull_bird_dog" })
+        let coreBirdDog = try XCTUnwrap(library.first { $0.id == "core_bird_dog" })
+        XCTAssertEqual(pullBirdDog.excludes, ["core_bird_dog"])
+        XCTAssertEqual(coreBirdDog.excludes, ["pull_bird_dog"])
+        var unguarded = library
+        for index in unguarded.indices where unguarded[index].id.hasSuffix("bird_dog") { unguarded[index].excludes = nil }
+
+        var pairedWithoutTheRule = 0
+        var pullBirdDogDays = 0
+        for minutes in [15, 20, 30] {
+            for focusAreas in [[], [FocusArea.abs]] {
+                for day in pullDays(8, minutes: minutes, level: .beginner, focusAreas: focusAreas) {
+                    XCTAssertFalse(bothBirdDogs(day), "\(minutes) min \(focusAreas): both Bird Dogs in one session")
+                    if day.blocks.flatMap(\.exercises).contains(where: { $0.exercise.id == "pull_bird_dog" }) { pullBirdDogDays += 1 }
+                }
+                pairedWithoutTheRule += pullDays(8, minutes: minutes, level: .beginner, focusAreas: focusAreas, library: unguarded)
+                    .filter(bothBirdDogs).count
+            }
+        }
+        XCTAssertGreaterThan(pullBirdDogDays, 0, "the sweep reaches Pull Days with the pull Bird Dog")
+        XCTAssertGreaterThan(pairedWithoutTheRule, 0, "without the pair declared the sweep does pair them, so the guard is not vacuous")
     }
 
     // MARK: - Who gets what

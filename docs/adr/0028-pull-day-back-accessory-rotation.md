@@ -3,8 +3,8 @@
 - Status: Accepted (decided 2026-12-09); implemented 2026-12-09 (`Models/TrainingDay.swift`, `Services/Engine/SessionAssembly.swift`, `Resources/Exercises.json`, `Models/FocusArea.swift`, `tools/import-trainer-art.py`).
 - Date: 2026-12-09
 - Deciders: captain, after the Pull Day rotation scout report (2026-12-09): "pull day rotation - A", and for its follow-up questions "1. recommendated, 2. both to intermediate".
-- Amends: [ADR-0007](0007-staple-movements-for-beginner-and-intermediate.md) - Reverse Snow Angel and Prone Y-T-W Raises become intermediate staples, and Prone Y-T-W Raises is no longer held for version 2; [ADR-0015](0015-practice-movement-bypasses-staple-gate.md) - a Return offers no Practice Movement, and a rung-below Practice never reaches a movement the Start Seed band held out of reach.
-- Relates to: [ADR-0006](0006-foundations-push-pull-legs-core.md) (the Pull foundation stays the row ladder alone), [ADR-0012](0012-push-pull-legs-rotation-with-rest-day.md), [ADR-0027](0027-thirty-minute-session-cap.md) (the Legs Day hinge rotation this follows, and the 90-second fit bound); `CONTEXT.md` -> "Training Day", "Practice Movement", "Staple movement", "Foundation", "Different workout", "Focus Area".
+- Amends: [ADR-0007](0007-staple-movements-for-beginner-and-intermediate.md) - Reverse Snow Angel and Prone Y-T-W Raises become intermediate staples, and Prone Y-T-W Raises is no longer held for version 2.
+- Relates to: [ADR-0015](0015-practice-movement-bypasses-staple-gate.md) and its amendment (the Practice fall-through and `Exercise.excludes`, which this reuses), [ADR-0006](0006-foundations-push-pull-legs-core.md) (the Pull foundation stays the row ladder alone), [ADR-0012](0012-push-pull-legs-rotation-with-rest-day.md), [ADR-0027](0027-thirty-minute-session-cap.md) (the Legs Day hinge rotation this follows, and the 90-second fit bound); `CONTEXT.md` -> "Training Day", "Practice Movement", "Staple movement", "Foundation", "Different workout", "Focus Area".
 
 ## Context
 
@@ -25,7 +25,7 @@ The captain asked to add Bird Dog, Prone Y-T-W Raises and Scapula Push-Up to Pul
 2. **The back-accessory rotation.**
    Every Pull Day of 10 minutes or more trains the row ladder and **today's back accessory**: of the posture and stability ladders, the one more due (never worked first, then worked longer ago, posture on a tie).
    The row ladder is worked on every such Pull Day, so today's accessory leads the circuit and the two accessory ladders take turns, one per Pull Day.
-   At 20-30 minutes the third slot is a Practice Movement, which goes to the first ladder in Practice order - usually today's accessory.
+   At 20-30 minutes the third slot is a Practice Movement, which follows ADR-0015's fall-through - every ladder's harder rung before any rung below - so it usually previews today's accessory.
    At 5 minutes the one slot goes to whichever of the three ladders is most due, so it cycles row, posture, stability.
    A Different workout press may hand the accessory turn to the other ladder (as it varies which squat-side ladder fills a Legs Day); it never drops the row ladder.
    This differs from the Legs Day hinge, which a press never changes, because no accessory ladder counts toward a foundation.
@@ -33,17 +33,14 @@ The captain asked to add Bird Dog, Prone Y-T-W Raises and Scapula Push-Up to Pul
    Wall Scapular Pull, Superman Hold, Bird Dog and Scapula Push-Up for beginners and up; Supine Floor Row, Reverse Snow Angel and Prone Y-T-W Raises for intermediates and up; Single-Arm Supine Floor Row for advanced users.
 4. **Bird Dog on Pull Day is its own catalog entry**, `pull_bird_dog`, a pull movement sharing the core Bird Dog's Trainer art (the importer bundles the drawing under both ids).
    A Pull Day cannot serve the core `core_bird_dog` as a main or Practice station: a log's Training Day is the one group all of its main and Practice stations belong to (`WorkoutLog.trainingDay`), so a core station there would make the session count as no Training Day and stall the Rotation.
-   The two Bird Dogs never share a session: the pull one excludes the core one.
+   The two Bird Dogs never share a session: each lists the other in `Exercise.excludes`, so when the pull Bird Dog is a station the Core Sprinkle takes the next core ladder.
    They keep separate Earned Reps.
 5. **Prone Y-T-W Raises counts every lift as one rep**, Y, T and W in turn, at 35 seconds per 10 reps - the same cost at the short-session floor as Reverse Snow Angel, so a Pull Day never runs further past its length than it did with Reverse Snow Angel and ADR-0027's 90-second bound is not widened.
    Counted per Y-T-W cycle (45 seconds per 10) it made an advanced 15-minute Pull Day plan 138 seconds over.
    Its card says so: "Lift your arms into a Y, lower, then a T, then pull your elbows down into a W. Every lift is one rep."
    Scapula Push-Up is priced the same way (35 seconds per 10 reps, about two and a half seconds a rep after setup).
-6. **Practice rules.**
-   A Return offers no Practice Movement.
-   A Practice Movement that falls back to the rung below never takes one the Start Seed band held out of reach, so an advanced user's cold-start week never trains below its band through the Practice slot.
-7. **Back covers every Pull Day movement**; Arms still covers the two floor rows.
-8. **The Pull foundation is unchanged**: it clears only on the row ladder's entry rung, and the posture and stability ladders never count.
+6. **Back covers every Pull Day movement**; Arms still covers the two floor rows.
+7. **The Pull foundation is unchanged**: it clears only on the row ladder's entry rung, and the posture and stability ladders never count.
 
 ## Considered Options
 

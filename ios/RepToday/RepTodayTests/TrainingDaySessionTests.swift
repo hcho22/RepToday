@@ -134,7 +134,8 @@ final class TrainingDaySessionTests: XCTestCase {
         XCTAssertFalse(staples.contains("pull_reverse_snow_angel"))
 
         // With Prone Y-T-W Raises withdrawn again (a copy of the catalog), an intermediate already on Reverse
-        // Snow Angel cannot practice it, so the slot takes the rung below at volume reps instead.
+        // Snow Angel cannot practice it, so the slot falls through to the row ladder's harder rung before
+        // any rung below (ADR-0015, amendment).
         let data = try Data(contentsOf: Bundle.main.url(forResource: "Exercises", withExtension: "json")!)
         var catalog = try JSONDecoder().decode([Exercise].self, from: data)
         let ytw = try XCTUnwrap(catalog.firstIndex { $0.id == "pull_ytw" })
@@ -154,7 +155,11 @@ final class TrainingDaySessionTests: XCTestCase {
         )
         let postural = stations(withheld).filter { $0.exercise.progressionChainId == "pull_postural" }
         XCTAssertEqual(postural.first { $0.role == .main }?.exercise.id, "pull_reverse_snow_angel")
-        XCTAssertEqual(postural.first { $0.role == .practice }?.exercise.id, "pull_superman")
+        XCTAssertNil(postural.first { $0.role == .practice }, "the posture ladder's withdrawn rung above is not previewed")
+        let row = try XCTUnwrap(stations(withheld).first { $0.exercise.progressionChainId == "pull_horizontal" && $0.role == .main })
+        let practice = try XCTUnwrap(stations(withheld).first { $0.role == .practice })
+        XCTAssertEqual(practice.exercise.progressionChainId, "pull_horizontal")
+        XCTAssertEqual(practice.exercise.progressionOrder, row.exercise.progressionOrder + 1)
         XCTAssertFalse(stations(withheld).contains { $0.exercise.id == "pull_ytw" })
     }
 

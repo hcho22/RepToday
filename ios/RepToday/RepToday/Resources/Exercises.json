@@ -786,7 +786,8 @@
     "progressionOrder": 0,
     "progressionId": "core_dead_bug",
     "advancementCriteria": "4 clean sets per side at the top of your rep range",
-    "apartmentFriendly": true
+    "apartmentFriendly": true,
+    "excludes": ["pull_bird_dog"]
   },
   {
     "id": "core_dead_bug",
@@ -1015,7 +1016,8 @@
     "progressionOrder": 0,
     "progressionId": "pull_scapula_push_up",
     "advancementCriteria": "4 clean sets per side at the top of your rep range",
-    "apartmentFriendly": true
+    "apartmentFriendly": true,
+    "excludes": ["core_bird_dog"]
   },
   {
     "id": "pull_scapula_push_up",
@@ -1438,7 +1440,8 @@
     "regressionId": "pull_wall_scapular_pull",
     "progressionId": "pull_floor_row_single_arm",
     "advancementCriteria": "4 clean sets at the top of your rep range",
-    "apartmentFriendly": true
+    "apartmentFriendly": true,
+    "excludes": ["pull_floor_row_single_arm"]
   },
   {
     "id": "pull_floor_row_single_arm",
@@ -1459,7 +1462,8 @@
     "progressionOrder": 2,
     "regressionId": "pull_floor_row",
     "advancementCriteria": "4 clean sets per side at the top of your rep range",
-    "apartmentFriendly": true
+    "apartmentFriendly": true,
+    "excludes": ["pull_floor_row"]
   },
   {
     "id": "primal_gorilla_walk",

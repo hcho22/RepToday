@@ -197,8 +197,9 @@ The core movement added to a Training Day: one at 15-30 minutes (none at 5-10), 
 
 The next harder rung of a ladder, prescribed at low reps beside the current rung on longer sessions.
 It runs at 4 x 10 (per side 4 x 5, holds 15 seconds) - a **Fixed Target** movement at its level's target instead ([ADR-0022](docs/adr/0022-fixed-targets-for-forearm-plank-and-dead-bug.md)) - previews progression but never advances it (`LoggedExercise.countsForProgression`), and may sit above the user's staple level ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md)).
-With no harder rung the slot takes the rung below at volume reps - never one the cold-start Start Seed band held out of reach; with neither, the session has one fewer movement.
-A Return offers no Practice Movement ([ADR-0028](docs/adr/0028-pull-day-back-accessory-rotation.md)).
+Every ladder is asked for its harder rung before any ladder's rung below is taken at volume reps; with neither, the session has one fewer movement.
+A Practice Movement is never one the session must not hold beside a movement already in it (`Exercise.excludes`: Supine Floor Row and Single-Arm Supine Floor Row never share a session), and a Return offers none ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md), amendment).
+During cold start a Practice Movement stays inside the Start Seed band, and on a Pull Day it usually previews today's back accessory ([ADR-0028](docs/adr/0028-pull-day-back-accessory-rotation.md)).
 
 ## Variation (retired)
 
@@ -249,6 +250,7 @@ The owning code is `Models/OutsideActivity.swift` (stored on-device as `CDOutsid
 A workout written by the **Coach** from the user's workout history, status and injury areas, which the user reviews, edits (swap, remove, reorder, change sets, reps, time or rest) and accepts before it plays ([ADR-0017](docs/adr/0017-coach-agent-on-convex.md)).
 It is a separate artifact, never a `SessionPolicy` write: a proposal lives only in the Coach conversation, and only an accepted Custom Workout is saved (on the device, in the Local store, and synced to the **Account**) or played (FR-11).
 Any bodyweight movement is allowed: a catalog movement shows its Trainer art, any other step is text only and never tracked.
+A draft never holds two catalog movements that never share a session (`Exercise.excludes`): the Coach's validator drops the later one ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md), amendment).
 It plays in the hands-free player, and a played one is recorded as an **Outside Activity**, never a session, so it counts as showing up and never advances progression, Earned Reps or a Foundation.
 The group it gives at least a day off is the one with strictly the most sets among its catalog steps (squat and hinge count as Legs); a tie, or no grouped catalog step, names no group (FR-8).
 The owning code is `Models/CustomWorkout.swift`, `Services/Coach/CustomWorkoutService.swift` and `CustomWorkoutCompletionRecorder` (`Services/Coach/CoachProposalApplier.swift`).

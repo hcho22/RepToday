@@ -356,6 +356,7 @@ enum SessionAssembly {
             reentryScale: AdaptiveOverload.neutralReentryScale,
             isReturn: false,
             practiceDifficultyCap: nil,
+            isColdStart: false,
             startingRepMultiplier: AdaptiveOverload.neutralStartingRepMultiplier,
             withheldByStartSeed: [],
             sitsLong: user.profile.sitsLong,
@@ -515,6 +516,7 @@ enum SessionAssembly {
             reentryScale: ReturnOverride.reentryScale(isReturn: isReturn, recentLogs: recentLogs),
             isReturn: isReturn,
             practiceDifficultyCap: user.coldStart.active ? sessionPolicy.coldStartContract?.cappedMaxDifficulty : nil,
+            isColdStart: user.coldStart.active,
             startingRepMultiplier: startSeed.volume.repMultiplier,
             withheldByStartSeed: withheld,
             sitsLong: user.profile.sitsLong,
@@ -1011,6 +1013,8 @@ private struct Builder {
     /// `nil` outside the cold-start window. A Practice Movement bypasses the staple gate only, never
     /// this safety cap.
     let practiceDifficultyCap: Int?
+    /// Whether cold start is in force, when a Practice Movement also stays inside the Start Seed band.
+    let isColdStart: Bool
     /// Cold-start Start Seed: lifts a no-history opening number (never to the top of the range).
     let startingRepMultiplier: Double
     /// Movements the Start Seed band held out of reach, so a chain's entry is not mistaken for fresh.
@@ -1047,6 +1051,7 @@ private struct Builder {
         reentryScale: Double,
         isReturn: Bool,
         practiceDifficultyCap: Int?,
+        isColdStart: Bool,
         startingRepMultiplier: Double,
         withheldByStartSeed: Set<String>,
         sitsLong: Bool,
@@ -1070,6 +1075,7 @@ private struct Builder {
         self.reentryScale = reentryScale
         self.isReturn = isReturn
         self.practiceDifficultyCap = practiceDifficultyCap
+        self.isColdStart = isColdStart
         self.startingRepMultiplier = startingRepMultiplier
         self.withheldByStartSeed = withheldByStartSeed
         self.sitsLong = sitsLong
@@ -1134,10 +1140,14 @@ private struct Builder {
 
     /// The main and Practice stations (decisions 8-11, ADR-0018, ADR-0027, ADR-0028): each due ladder's
     /// current rung, in slot order, then - on a Push or Pull Day, for the slots its ladders do not fill - a
-    /// Practice Movement for the first ladder, then the second. A Legs Day takes no Practice Movement: its
-    /// slots are its ladders' current rungs (`ladderSelections`), and a slot no eligible ladder fills stays
-    /// empty for the fit to fill with reps and rest. A ladder with no eligible rung (movement access, an
-    /// injury) contributes nothing.
+    /// Practice Movement, at most one per ladder: every ladder in Practice order is asked for the rung
+    /// above its current one first, and only then for the rung below (ADR-0015), so a ladder whose rung
+    /// above cannot join the session (it is not eligible, or the session holds a movement it never shares
+    /// a session with, `Exercise.excludes`) hands the slot to the next ladder's rung above rather than to
+    /// its own rung below. A Return offers no Practice Movement. A Legs Day takes no Practice Movement:
+    /// its slots are its ladders' current rungs (`ladderSelections`), and a slot no eligible ladder fills
+    /// stays empty for the fit to fill with reps and rest. A ladder with no eligible rung (movement
+    /// access, an injury) contributes nothing.
     ///
     /// Focus Areas (decision 20): a ladder whose current rung a Focus Area covers goes ahead of the others
     /// (behind only a Different workout press, which asks for other moves), and the Practice slot goes
@@ -1149,12 +1159,19 @@ private struct Builder {
         }
         let mains = Array(ladders.prefix(slots))
         var items = mains.compactMap { mainItem(for: $0.exercise, role: .main) }
-        guard day != .legs else { return items }
+        guard day != .legs, !isReturn else { return items }
         let practiceOrder = focusFirst(mains) { main in
             focusAreas.covers(main.exercise) || nextRung(above: main).map(focusAreas.covers) == true
         }
-        for main in practiceOrder.prefix(max(0, slots - mains.count)) {
-            if let practice = practiceItem(for: main) { items.append(practice) }
+        let open = max(0, slots - mains.count)
+        var practiced: Set<String> = []
+        for step in [1, -1] {
+            for main in practiceOrder where practiced.count < open && !practiced.contains(main.chainId) {
+                if let practice = practiceItem(for: main, step: step) {
+                    items.append(practice)
+                    practiced.insert(main.chainId)
+                }
+            }
         }
         return items
     }
@@ -1278,7 +1295,7 @@ private struct Builder {
     /// on a Return or ramp session, which is never padded. A Fixed Target's range is its target alone, so
     /// it is never padded either.
     private mutating func mainItem(for exercise: Exercise, role: StationRole) -> PlannedItem? {
-        guard !usedIds.contains(exercise.id) else { return nil }
+        guard isClaimable(exercise) else { return nil }
         usedIds.insert(exercise.id)
         let kind = RepGrammar.kind(of: exercise)
         let target = AdaptiveOverload.target(
@@ -1308,38 +1325,43 @@ private struct Builder {
         )
     }
 
-    /// The Practice Movement for `main` (decisions 9-10, ADR-0015): the next harder rung at Practice
-    /// reps. It bypasses the staple gate but never an injury, a Strength-Phase lock, a withdrawn rung or
-    /// the cold-start difficulty cap. With no such rung, the rung below at volume reps - never one the Start
-    /// Seed band held out of reach, so a cold-start week (and the sessions after it) never trains below the
-    /// band through its Practice slot; with neither, no station. A Return offers no Practice Movement at all.
-    /// A Fixed Target rung previews at its level's target (`RepGrammar.practiceValue(for:
-    /// level:)`, ADR-0022), which a short session may cut toward the short-session floor like any station;
-    /// the fit leaves every other Practice value where it is, as it always has.
-    private mutating func practiceItem(for main: ChainSelection) -> PlannedItem? {
-        guard !isReturn else { return nil }
-        let chain = library.filter { $0.progressionChainId == main.chainId }
-        if let harder = chain.first(where: { $0.progressionOrder == main.order + 1 }),
-           isPracticeEligible(harder), !usedIds.contains(harder.id) {
-            usedIds.insert(harder.id)
-            let value = RepGrammar.practiceValue(for: harder, level: level)
+    /// Whether `exercise` may still join the session: no earlier slot claimed it, and no claimed movement
+    /// is one it never shares a session with (`Exercise.excludes`). Every main, Practice and core station
+    /// passes through here, so the catalog's exclusions hold however the slots fill.
+    private func isClaimable(_ exercise: Exercise) -> Bool {
+        !usedIds.contains(exercise.id) && exercise.canJoin(library.filter { usedIds.contains($0.id) })
+    }
+
+    /// A Practice Movement for `main` (decisions 9-10, ADR-0015) one rung away on its ladder: `step` 1
+    /// is the next harder rung at Practice reps, `step` -1 the rung below at volume reps. It bypasses the
+    /// staple gate but never an injury, a Strength-Phase lock, a withdrawn rung, the cold-start difficulty
+    /// cap or the Start Seed band (`isPracticeEligible`), nor a movement the session already holds or
+    /// never shares a session with (`isClaimable`); with no such rung, no station. A Fixed Target rung
+    /// previews at its level's target (`RepGrammar.practiceValue(for:level:)`, ADR-0022), which a short
+    /// session may cut toward the short-session floor like any station; the fit leaves every other
+    /// Practice value where it is, as it always has.
+    private mutating func practiceItem(for main: ChainSelection, step: Int) -> PlannedItem? {
+        guard let rung = library.first(where: {
+            $0.progressionChainId == main.chainId && $0.progressionOrder == main.order + step
+        }), isPracticeEligible(rung) else { return nil }
+        if step > 0 {
+            guard isClaimable(rung) else { return nil }
+            usedIds.insert(rung.id)
+            let value = RepGrammar.practiceValue(for: rung, level: level)
             return PlannedItem(
-                exercise: harder,
+                exercise: rung,
                 role: .practice,
                 value: value,
                 earned: nil,
                 sets: RepGrammar.setsPerStation,
-                floor: RepGrammar.fixedTarget(for: harder, level: level) == nil
+                floor: RepGrammar.fixedTarget(for: rung, level: level) == nil
                     ? value
-                    : RepGrammar.shortSessionFloor(for: RepGrammar.kind(of: harder)),
+                    : RepGrammar.shortSessionFloor(for: RepGrammar.kind(of: rung)),
                 ceiling: value,
-                isFocused: focusAreas.covers(harder)
+                isFocused: focusAreas.covers(rung)
             )
         }
-        guard let lower = chain.first(where: { $0.progressionOrder == main.order - 1 }),
-              isPracticeEligible(lower),
-              !withheldByStartSeed.contains(lower.id),
-              let item = mainItem(for: lower, role: .practice) else { return nil }
+        guard let item = mainItem(for: rung, role: .practice) else { return nil }
         return PlannedItem(
             exercise: item.exercise,
             role: .practice,
@@ -1353,13 +1375,15 @@ private struct Builder {
     }
 
     /// Practice eligibility: in the offered catalog (never withdrawn), its phase earned, safe for the
-    /// user's injuries, and inside the cold-start difficulty cap while that is in force. Only the staple
+    /// user's injuries, and while cold start is in force inside its difficulty cap and the Start Seed band
+    /// (a rung below the band stays out of reach, as it does for every other station). Only the staple
     /// restriction does not apply (ADR-0015).
     private func isPracticeEligible(_ exercise: Exercise) -> Bool {
         !MovementAccess.isWithdrawn(exercise)
             && MovementAccess.isPhaseEarned(exercise, phase: phase)
             && ExercisePoolFilter.isInjurySafe(exercise, injuries: injuries)
             && practiceDifficultyCap.map { exercise.difficulty <= $0 } ?? true
+            && !(isColdStart && withheldByStartSeed.contains(exercise.id))
     }
 
     // MARK: Core Sprinkle
