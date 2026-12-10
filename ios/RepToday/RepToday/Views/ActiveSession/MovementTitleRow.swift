@@ -5,7 +5,8 @@ import SwiftUI
 ///
 /// The name wraps beside the target while its longest word still fits there, so a long name takes two
 /// lines with the target on its first; only when even that word cannot fit beside the target - the
-/// largest text sizes - does the target drop below the name. A word is never broken across lines.
+/// largest text sizes - does the target drop below the name. A word is never broken across lines, not
+/// even at a hyphen: "Prone Y-T-W Raises" wraps before "Y-T-W", never after "Y-T-" (`unbreakable`).
 struct MovementTitleRow: View {
     let name: String
     let target: String
@@ -22,7 +23,7 @@ struct MovementTitleRow: View {
     static let spacing = Theme.Spacing.smd
 
     var body: some View {
-        let nameText = Text(name)
+        let nameText = Text(Self.unbreakable(name))
             .font(nameFont)
             .tracking(Theme.Typography.displayTracking * nameFont.size)
             .foregroundStyle(nameColor)
@@ -47,6 +48,13 @@ struct MovementTitleRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// `name` with a word joiner (U+2060) after each hyphen, so a line never breaks inside a hyphenated word
+    /// ("Y-T-W", "Push-Up", "Single-Arm") while the hyphen keeps its own glyph. The joiner is invisible and
+    /// takes no width; the row's callers give VoiceOver the plain name.
+    static func unbreakable(_ name: String) -> String {
+        name.replacingOccurrences(of: "-", with: "-\u{2060}")
     }
 
     /// Whether the target and the name's longest word fit side by side in `width`.
