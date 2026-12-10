@@ -276,12 +276,17 @@ final class BookendComplementSelectionTests: XCTestCase {
         return result
     }
 
-    /// Press after press, a Discipline beginner's 15 and 20 minute Pull Day stays all-pull: the first press
-    /// rotates the Core Sprinkle, the second differs from the session it replaces only by going back to the
-    /// default (so it never needs an unmatched stretch), and the sequence alternates between the two.
+    /// Press after press, a Discipline beginner's 15 and 20 minute Pull Day stays all-pull: no press needs an
+    /// unmatched stretch, because a Pull Day always has another back-accessory ladder or Core Sprinkle to
+    /// show (ADR-0028). The first press trains the other accessory ladder, and every press changes the
+    /// session it replaces.
     func testRepeatedPressesOnABeginnerShortPullDayStayAllPull() async throws {
         let library = try await library()
         let user = TrainingDayFixtures.user(level: .beginner)
+        func accessory(_ workout: Workout) -> Set<String> {
+            Set(workout.blocks.flatMap(\.exercises).filter { $0.role == .main }.map(\.exercise.progressionChainId))
+                .intersection(TrainingDay.pullAccessoryLadders)
+        }
         for minutes in [15, 20] {
             let sequence = pressSequence(5, minutes: minutes, day: .pull, user: user, library: library)
             let ids = sequence.map(SessionVariation.exerciseIds(in:))
@@ -289,9 +294,9 @@ final class BookendComplementSelectionTests: XCTestCase {
                 let stretches = bookendStretches(workout)
                 XCTAssertTrue(stretches.allSatisfy { matches($0, .pull) }, "\(minutes) min press \(index): \(stretches.map(\.id))")
             }
-            XCTAssertNotEqual(ids[1], ids[0], "\(minutes) min: the first press changed nothing")
-            for index in 2..<ids.count {
-                XCTAssertEqual(ids[index], ids[index - 2], "\(minutes) min press \(index)")
+            XCTAssertNotEqual(accessory(sequence[1]), accessory(sequence[0]), "\(minutes) min: the first press trains the other accessory ladder")
+            for index in 1..<ids.count {
+                XCTAssertNotEqual(ids[index], ids[index - 1], "\(minutes) min press \(index) changed nothing")
             }
         }
     }

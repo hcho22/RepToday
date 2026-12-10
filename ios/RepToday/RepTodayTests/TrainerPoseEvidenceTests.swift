@@ -354,14 +354,15 @@ final class TrainerPoseEvidenceTests: XCTestCase {
         assertPoseLabel("Wall Scapular Pull, trainer showing end position", exerciseName: "Wall Scapular Pull")
     }
 
-    /// Prone Y-T-W Raises has no usable art: today's glyph with today's label. It is withdrawn until
-    /// version 2, but a paused session written before that still carries it and resumes with it.
+    /// Gorilla Walk has no bundled art: today's glyph with today's label. It is retired with the primal
+    /// pillar, but a paused session written before that still carries it and resumes with it. (Prone Y-T-W
+    /// Raises played this part until ADR-0028 gave it art.)
     func testNoArtMovementKeepsTheGlyphFallback() throws {
-        let session = workout([("Strength", .strength, [try prescription("pull_ytw", sets: 2)])])
+        let session = workout([("Strength", .strength, [try prescription("primal_gorilla_walk", sets: 2)])])
         for variant in variants {
             host(ActiveSessionView(workout: session, user: user(sex: .female)), variant)
-            XCTAssertTrue(pump(until: { self.labels().contains("Prone Y-T-W Raises demonstration") }, timeout: 5), "\(labels())")
-            XCTAssertFalse(labels().contains { $0.hasPrefix("Prone Y-T-W Raises, trainer showing") })
+            XCTAssertTrue(pump(until: { self.labels().contains("Gorilla Walk demonstration") }, timeout: 5), "\(labels())")
+            XCTAssertFalse(labels().contains { $0.hasPrefix("Gorilla Walk, trainer showing") })
             XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix("Work window, ") } }, timeout: 5), "\(labels())")
             assertTimerAboveTheFold(prefix: "Work window, ", primary: "Done")
             try capture("06-no-art-fallback", variant)
@@ -424,8 +425,8 @@ final class TrainerPoseEvidenceTests: XCTestCase {
             ),
             FoldState(
                 name: "no-art-fallback",
-                session: workout([("Strength", .strength, [try prescription("pull_ytw", sets: 4)])]),
-                posesLabel: "Prone Y-T-W Raises demonstration",
+                session: workout([("Strength", .strength, [try prescription("primal_gorilla_walk", sets: 4)])]),
+                posesLabel: "Gorilla Walk demonstration",
                 ready: { $0.hasPrefix("Work window, ") }
             ),
         ]
