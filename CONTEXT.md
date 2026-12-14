@@ -249,6 +249,7 @@ The owning code is `Models/OutsideActivity.swift` (stored on-device as `CDOutsid
 
 A workout written by the **Coach** from the user's workout history, status and injury areas, which the user reviews, edits (swap, remove, reorder, change sets, reps, time or rest) and accepts before it plays ([ADR-0017](docs/adr/0017-coach-agent-on-convex.md)).
 *Decided, not built ([ADR-0031](docs/adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md)):* a Premium user will also build one without the Coach, and replay saved ones from Today; it counts the same way, as showing up only, whoever wrote it.
+When Premium ends, saved ones still play but none can be built or changed.
 It is a separate artifact, never a `SessionPolicy` write: a proposal lives only in the Coach conversation, and only an accepted Custom Workout is saved (on the device, in the Local store, and synced to the **Account**) or played (FR-11).
 Any bodyweight movement is allowed: a catalog movement shows its Trainer art, any other step is text only and never tracked.
 A draft never holds two catalog movements that never share a session (`Exercise.excludes`): the Coach's validator drops the later one ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md), amendment).
@@ -260,6 +261,8 @@ The owning code is `Models/CustomWorkout.swift`, `Services/Coach/CustomWorkoutSe
 
 *Decided, not built ([ADR-0029](docs/adr/0029-goal-plans-read-progress-and-never-steer.md)).*
 A Premium view of the way to one harder move, such as a first one-arm push-up: the rungs still to climb, the next checkpoint, and an estimated date that moves with the user's pace.
+A user has one at a time and finds it on Progress.
+It is **reached** the first session the user completes that move as their own rung; a Practice Movement of it does not count.
 It reads the user's progress and changes nothing: today's session, the Rotation, the climb and the earning of the **Strength Phase** are the same with or without one.
 
 ## Spoken Coaching

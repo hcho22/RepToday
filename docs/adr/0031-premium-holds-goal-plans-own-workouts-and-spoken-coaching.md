@@ -12,3 +12,5 @@ Spoken coaching could have been free, since it changes no workout, but it gives 
 - Premium is offered only to people 18 or over with an account ([ADR-0026](0026-age-rules-for-accounts-coach-and-premium.md)), so these three are too.
 - A workout a user builds is a Custom Workout like a Coach-written one: it counts as showing up and never advances a ladder.
 - The public site says building a workout from scratch is not offered, which has to change when this ships.
+- When Premium ends, saved workouts still play and can be deleted, but none can be built or changed. Goal plans are hidden and return on renewal, and the voice stops.
+- Today shows the saved-workouts row to Premium members and to anyone who has a saved workout, so a free user with none sees Today as before.
