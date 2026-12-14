@@ -2276,4 +2276,4 @@ A Premium user builds a Custom Workout of their own and replays it, or one the C
 - **The Coach.** `convex/coachPrompt.ts` says of each saved workout whether the Coach wrote it or the user built it, so it never claims one it did not write.
   It reads what the app already syncs, so the backend can be deployed before or after the app; until it is, the Coach may take a built workout for its own.
 - **Usage data.** The Premium screen reports `my_workouts` as where it was opened from; there is no new event.
-- **Testing.** The Simulator cannot buy Premium, so a Debug build with the on-device sign-in stand-in takes `-RepTodayPremium YES` (`PremiumStandIn`, compiled out of Release).
+- **Testing.** The Simulator cannot buy Premium, so the touch test launches a Debug build with `-RepTodaySubscription premium` (`ServiceContainer.resolveSubscriptionService`), as the goal plan suite does.
