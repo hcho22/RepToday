@@ -96,6 +96,8 @@ enum EntryPoint: String, Codable, CaseIterable, Identifiable, Hashable {
     /// the Profile tab opens the paywall carrying this, so the funnel can tell a coach upsell apart
     /// from the Progress-tab one.
     case coachUpsell = "coach_upsell"
+    /// Building or editing a workout without Premium, from My workouts (US-OW03).
+    case myWorkouts = "my_workouts"
 
     var id: String { rawValue }
 }

@@ -504,10 +504,9 @@ final class CoachViewModel {
 
     /// What the player needs to play an accepted workout (FR-11: only an accepted one).
     func playback(of workout: CustomWorkout) async -> CustomWorkoutPlayback? {
-        guard workout.isAccepted else { return nil }
         let library = (try? await exerciseService.exercises()) ?? []
-        guard let user = try? await userService.currentUser() else { return nil }
-        return CustomWorkoutPlayback(workout: workout, playable: workout.playableWorkout(library: library, now: now()), library: library, user: user)
+        let user = try? await userService.currentUser()
+        return CustomWorkoutPlayback(workout: workout, library: library, user: user, now: now())
     }
 
     /// Records a proposal's outcome with the server, keeping it on the phone until the server stores it.
@@ -539,15 +538,6 @@ final class CoachViewModel {
               let proposalIndex = messages[index].proposals.firstIndex(where: { $0.id == proposalId }) else { return }
         messages[index].proposals[proposalIndex].status = status
     }
-}
-
-/// An accepted Custom Workout, ready for the hands-free player.
-struct CustomWorkoutPlayback: Identifiable {
-    let workout: CustomWorkout
-    let playable: Workout
-    let library: [Exercise]
-    let user: User
-    var id: UUID { playable.id }
 }
 
 /// The Coach's copy, one source for the tab, its cards and the tests that pin it. Identity-framed and

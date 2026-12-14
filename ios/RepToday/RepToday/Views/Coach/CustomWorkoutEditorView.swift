@@ -1,113 +1,312 @@
 import SwiftUI
 
-/// Review and edit a Custom Workout before accepting it (M4, US-CA05): swap a movement, remove one,
-/// reorder them, and change sets, reps, time or rest. Nothing is saved - and nothing can play - until
-/// **Accept** (FR-11); **Cancel** keeps the Coach's proposal as it was.
+/// Edits a Custom Workout's steps, in one of two modes (US-CA05, US-OW01): swap, remove and reorder them,
+/// and change sets, reps, time or rest.
+///
+/// - **Review** a Coach proposal. Nothing is saved - and nothing can play - until **Accept** (FR-11);
+///   **Cancel** keeps the Coach's proposal as it was.
+/// - **Build** a workout, or edit a saved one: also name it, add movements from the app's list and type a
+///   move of one's own. **Save workout** stores it on the phone.
 struct CustomWorkoutEditorView: View {
+    private enum Mode {
+        /// The edited workout, and whether to play it straight away.
+        case review(onAccept: (CustomWorkout, Bool) -> Void)
+        /// Returns whether the workout was saved.
+        case build(isNew: Bool, injuries: [String], onSave: (CustomWorkout) async -> Bool)
+    }
+
     let library: [Exercise]
     let trainer: Trainer?
-    /// The edited workout, and whether to play it straight away.
-    let onAccept: (CustomWorkout, Bool) -> Void
+    private let mode: Mode
+    private let original: CustomWorkout
 
     @Environment(\.dismiss) private var dismiss
     @State private var workout: CustomWorkout
     @State private var editingStep: CustomWorkoutStep?
     @State private var swappingStep: CustomWorkoutStep?
+    @State private var addingMovement = false
+    @State private var typedStep: CustomWorkoutStep?
+    @State private var confirmsDiscard = false
+    @State private var isSaving = false
+    @State private var saveFailed = false
+    @FocusState private var nameFocused: Bool
 
+    /// Reviews a Coach proposal.
     init(workout: CustomWorkout, library: [Exercise], trainer: Trainer?, onAccept: @escaping (CustomWorkout, Bool) -> Void) {
+        self.init(workout: workout, library: library, trainer: trainer, mode: .review(onAccept: onAccept))
+    }
+
+    /// Builds a new workout, or edits a saved one.
+    init(
+        building workout: CustomWorkout,
+        isNew: Bool,
+        library: [Exercise],
+        injuries: [String],
+        trainer: Trainer?,
+        onSave: @escaping (CustomWorkout) async -> Bool
+    ) {
+        self.init(workout: workout, library: library, trainer: trainer, mode: .build(isNew: isNew, injuries: injuries, onSave: onSave))
+    }
+
+    private init(workout: CustomWorkout, library: [Exercise], trainer: Trainer?, mode: Mode) {
         _workout = State(initialValue: workout)
+        original = workout
         self.library = library
         self.trainer = trainer
-        self.onAccept = onAccept
+        self.mode = mode
     }
 
     private var prescriptions: [PrescribedExercise] { workout.prescriptions(library: library) }
 
+    private var isBuilding: Bool {
+        if case .build = mode { return true }
+        return false
+    }
+
+    private var title: String {
+        guard case .build(let isNew, _, _) = mode else { return workout.title }
+        return isNew ? MyWorkoutsCopy.newTitle : MyWorkoutsCopy.editTitle
+    }
+
+    private var hasUnsavedChanges: Bool { isBuilding && workout != original }
+
+    /// The Coach's proposal keeps at least one step, since Accept is always on. A workout being built may be
+    /// emptied and refilled: Save waits for a step.
+    private var minimumSteps: Int { isBuilding ? 0 : 1 }
+
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Text(workout.note)
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("About \(workout.estimatedMinutes) min · plays hands-free · counts like an Outside Activity")
-                        .font(Theme.Typography.footnote)
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                if isBuilding {
+                    nameSection
+                } else {
+                    Section {
+                        Text(workout.note)
+                            .font(Theme.Typography.body)
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("About \(workout.estimatedMinutes) min · plays hands-free · counts like an Outside Activity")
+                            .font(Theme.Typography.footnote)
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .listRowBackground(Theme.Colors.surface1)
+                    .listRowSeparatorTint(Theme.Colors.line)
                 }
-                .listRowBackground(Theme.Colors.surface1)
-                .listRowSeparatorTint(Theme.Colors.line)
 
-                Section {
-                    ForEach(prescriptions) { prescription in
-                        Button {
-                            editingStep = workout.steps.first { $0.id == prescription.id }
-                        } label: {
-                            HStack {
-                                CustomWorkoutStepRow(prescription: prescription, trainer: trainer)
-                                IconView(icon: .chevr, size: 18)
-                                    .foregroundStyle(Theme.Colors.textTertiary)
-                            }
-                            .frame(minHeight: Theme.Spacing.minTouchTarget)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Change sets, reps or time, or swap this movement")
-                        .swipeActions(edge: .leading) {
-                            Button("Swap") { swappingStep = workout.steps.first { $0.id == prescription.id } }
-                                .tint(Theme.Colors.accentFill)
-                        }
-                    }
-                    .onMove { from, to in workout.steps.move(fromOffsets: from, toOffset: to) }
-                    .onDelete { offsets in
-                        guard workout.steps.count - offsets.count >= 1 else { return }
-                        workout.steps.remove(atOffsets: offsets)
-                    }
-                } header: {
-                    Text("Steps".uppercased())
-                        .overlineStyle()
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .accessibilityLabel("Steps")
-                } footer: {
-                    Text("Tap a step to change it. Use Edit to reorder or remove steps.")
-                        .font(Theme.Typography.footnote)
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                }
-                .listRowBackground(Theme.Colors.surface1)
-                .listRowSeparatorTint(Theme.Colors.line)
+                if !workout.steps.isEmpty { stepsSection }
+                if isBuilding { addSection }
             }
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .background(Theme.Colors.background)
             .tint(Theme.Colors.sun)
-            .navigationTitle(workout.title)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        if hasUnsavedChanges { confirmsDiscard = true } else { dismiss() }
+                    }
+                    .disabled(isSaving)
+                    .confirmationDialog(MyWorkoutsCopy.discardTitle, isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                        Button(MyWorkoutsCopy.discard, role: .destructive) { dismiss() }
+                        Button(MyWorkoutsCopy.keepEditing, role: .cancel) {}
+                    }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    EditButton()
+                    if !workout.steps.isEmpty { EditButton() }
                 }
             }
-            .safeAreaInset(edge: .bottom) { acceptBar }
+            .safeAreaInset(edge: .bottom) {
+                if isBuilding { saveBar } else { acceptBar }
+            }
             .sheet(item: $editingStep) { step in
                 CustomWorkoutStepEditor(
                     step: step,
-                    library: library,
-                    canRemove: workout.steps.count > 1,
-                    onSave: { edited in replace(edited) },
-                    onRemove: { workout.steps.removeAll { $0.id == step.id } },
-                    onSwap: { swappingStep = step }
+                    purpose: .edit(
+                        canRemove: workout.steps.count > minimumSteps,
+                        rewritesTypedMove: isBuilding && step.exerciseId == nil,
+                        onRemove: { workout.steps.removeAll { $0.id == step.id } },
+                        onSwap: { swappingStep = step }
+                    ),
+                    onSave: { edited in replace(edited) }
                 )
             }
             .sheet(item: $swappingStep) { step in
-                MovementPickerView(library: library, current: step.exerciseId) { exercise in
+                MovementPickerView(title: "Swap movement", movements: movements(besides: step), current: step.exerciseId, footer: pickerFooter) { exercise in
                     replace(step.swapped(to: exercise))
                 }
             }
+            .sheet(isPresented: $addingMovement) {
+                MovementPickerView(title: MyWorkoutsCopy.addMovement, movements: movements(besides: nil), current: nil, footer: pickerFooter) { exercise in
+                    append(.new(exercise))
+                }
+            }
+            .sheet(item: $typedStep) { step in
+                CustomWorkoutStepEditor(step: step, purpose: .typeMove, onSave: append)
+            }
+        }
+        .interactiveDismissDisabled(hasUnsavedChanges || isSaving)
+    }
+
+    private var stepsSection: some View {
+        Section {
+            ForEach(prescriptions) { prescription in
+                Button {
+                    editingStep = workout.steps.first { $0.id == prescription.id }
+                } label: {
+                    HStack {
+                        CustomWorkoutStepRow(prescription: prescription, trainer: trainer)
+                        IconView(icon: .chevr, size: 18)
+                            .foregroundStyle(Theme.Colors.textTertiary)
+                    }
+                    .frame(minHeight: Theme.Spacing.minTouchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Change sets, reps or time, or swap this movement")
+                .swipeActions(edge: .leading) {
+                    Button("Swap") { swappingStep = workout.steps.first { $0.id == prescription.id } }
+                        .tint(Theme.Colors.accentFill)
+                }
+            }
+            .onMove { from, to in workout.steps.move(fromOffsets: from, toOffset: to) }
+            .onDelete { offsets in
+                guard workout.steps.count - offsets.count >= minimumSteps else { return }
+                workout.steps.remove(atOffsets: offsets)
+            }
+        } header: {
+            Text("Steps".uppercased())
+                .overlineStyle()
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .accessibilityLabel("Steps")
+        } footer: {
+            Text("Tap a step to change it. Use Edit to reorder or remove steps.")
+                .font(Theme.Typography.footnote)
+                .foregroundStyle(Theme.Colors.textSecondary)
+        }
+        .listRowBackground(Theme.Colors.surface1)
+        .listRowSeparatorTint(Theme.Colors.line)
+    }
+
+    // MARK: - Build
+
+    private var nameSection: some View {
+        Section {
+            TextField(CustomWorkout.defaultTitle, text: $workout.title.limited(to: CustomWorkout.maxTitleLength))
+                .focused($nameFocused)
+                .submitLabel(.done)
+                .themeInputField(isFocused: nameFocused)
+                .accessibilityLabel(MyWorkoutsCopy.nameLabel)
+                .listRowInsets(EdgeInsets())
+        } header: {
+            FieldLabel(MyWorkoutsCopy.nameLabel)
+                .textCase(nil)
+                .accessibilityHidden(true)
+        } footer: {
+            if !workout.steps.isEmpty {
+                Text("About \(workout.estimatedMinutes) min · plays hands-free")
+                    .font(Theme.Typography.footnote)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+            }
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    private var addSection: some View {
+        Section {
+            if workout.steps.count < CustomWorkout.maxSteps {
+                addRow(.plus, MyWorkoutsCopy.addMovement) { addingMovement = true }
+                addRow(.other, MyWorkoutsCopy.typeMove) { typedStep = .blankTyped }
+            }
+        } footer: {
+            if workout.steps.count >= CustomWorkout.maxSteps {
+                Text(MyWorkoutsCopy.full)
+                    .font(Theme.Typography.footnote)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+            }
+        }
+        .listRowBackground(Theme.Colors.surface1)
+        .listRowSeparatorTint(Theme.Colors.line)
+    }
+
+    private func addRow(_ icon: AppIcon, _ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            nameFocused = false
+            action()
+        } label: {
+            HStack(spacing: Theme.Spacing.smd) {
+                ScaledIcon(icon: icon, size: 22)
+                    .foregroundStyle(Theme.Colors.sun)
+                Text(title)
+                    .font(Theme.Typography.headline)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: Theme.Spacing.minTouchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+
+    private var saveBar: some View {
+        VStack(spacing: Theme.Spacing.sm) {
+            if saveFailed {
+                Text(MyWorkoutsCopy.couldNotSave)
+                    .font(Theme.Typography.footnote)
+                    .foregroundStyle(Theme.Colors.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button(action: save) {
+                Text(MyWorkoutsCopy.save)
+                    .font(Theme.Typography.button)
+                    .capsuleLabelInset(MyWorkoutsCopy.save)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: Theme.Spacing.buttonHeight)
+            }
+            .accentFilledButtonStyle()
+            .disabled(workout.steps.isEmpty || isSaving)
+            .accessibilityHint(workout.steps.isEmpty ? "Add a step first" : "")
+        }
+        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .padding(.vertical, Theme.Spacing.smd)
+        .background(Theme.Colors.background)
+    }
+
+    private func save() {
+        guard case .build(_, _, let onSave) = mode else { return }
+        isSaving = true
+        saveFailed = false
+        Task {
+            let saved = await onSave(workout)
+            isSaving = false
+            if saved { dismiss() } else { saveFailed = true }
         }
     }
+
+    /// What the movement list offers: while reviewing, every served movement; while building, only those
+    /// that suit the user's injuries and may share a workout with its other steps (`MyWorkoutMovements`).
+    private func movements(besides step: CustomWorkoutStep?) -> [Exercise] {
+        guard case .build(_, let injuries, _) = mode else {
+            return library.filter { !MovementAccess.isWithdrawn($0) && $0.equipment.isEmpty }
+        }
+        var others = workout
+        others.steps.removeAll { $0.id == step?.id }
+        return MyWorkoutMovements.offered(library: library, injuries: injuries, alongside: others.movements(library: library))
+    }
+
+    private var pickerFooter: String? { isBuilding ? MyWorkoutsCopy.listLeavesOut : nil }
+
+    private func append(_ step: CustomWorkoutStep) {
+        guard workout.steps.count < CustomWorkout.maxSteps else { return }
+        workout.steps.append(step)
+    }
+
+    // MARK: - Review
 
     private var acceptBar: some View {
         // Side by side while both labels fit on one line; otherwise stacked, so neither wraps.
@@ -128,7 +327,7 @@ struct CustomWorkoutEditorView: View {
 
     private func acceptButton(singleLine: Bool) -> some View {
         Button {
-            onAccept(workout, false)
+            accept(play: false)
             dismiss()
         } label: {
             Text("Accept")
@@ -144,7 +343,7 @@ struct CustomWorkoutEditorView: View {
 
     private func acceptAndPlayButton(singleLine: Bool) -> some View {
         Button {
-            onAccept(workout, true)
+            accept(play: true)
             dismiss()
         } label: {
             HStack(spacing: Theme.Spacing.sm) {
@@ -160,13 +359,40 @@ struct CustomWorkoutEditorView: View {
         .accentFilledButtonStyle()
     }
 
+    private func accept(play: Bool) {
+        guard case .review(let onAccept) = mode else { return }
+        onAccept(workout, play)
+    }
+
     private func replace(_ step: CustomWorkoutStep) {
         guard let index = workout.steps.firstIndex(where: { $0.id == step.id }) else { return }
         workout.steps[index] = step
     }
 }
 
+private extension Binding where Value == String {
+    /// The text, never longer than `length`: typing or pasting past it stops there.
+    func limited(to length: Int) -> Binding<String> {
+        Binding(get: { wrappedValue }, set: { wrappedValue = String($0.prefix(length)) })
+    }
+}
+
 extension CustomWorkoutStep {
+    /// What a new step starts at, before the user changes it.
+    private static let newSets = 3
+    private static let newRestSeconds = 30
+
+    /// A new step of a catalog movement, at that movement's own reps or time.
+    static func new(_ exercise: Exercise) -> CustomWorkoutStep {
+        CustomWorkoutStep(id: UUID(), name: "", exerciseId: nil, sets: newSets, reps: nil, seconds: nil, perSide: false, restSeconds: newRestSeconds)
+            .swapped(to: exercise)
+    }
+
+    /// A new step for a move the user types. It names no catalog movement, so it shows as text only.
+    static var blankTyped: CustomWorkoutStep {
+        CustomWorkoutStep(id: UUID(), name: "", exerciseId: nil, sets: newSets, reps: 10, seconds: nil, perSide: false, restSeconds: newRestSeconds)
+    }
+
     /// This step done as a different catalog movement: its name, its hold or rep shape and its per-side
     /// flag follow the new movement, while sets and rest stay.
     func swapped(to exercise: Exercise) -> CustomWorkoutStep {
@@ -185,29 +411,47 @@ extension CustomWorkoutStep {
     }
 }
 
-/// Edits one step's sets, reps or time and rest.
+/// Edits one step's sets, reps or time and rest. A move the user typed also has its name, reps or time, and
+/// sides to set.
 private struct CustomWorkoutStepEditor: View {
-    let library: [Exercise]
-    let canRemove: Bool
+    enum Purpose {
+        /// `rewritesTypedMove`: the step is the user's own typed move, so its name, shape and sides can change.
+        case edit(canRemove: Bool, rewritesTypedMove: Bool, onRemove: () -> Void, onSwap: () -> Void)
+        case typeMove
+    }
+
+    let purpose: Purpose
     let onSave: (CustomWorkoutStep) -> Void
-    let onRemove: () -> Void
-    let onSwap: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var step: CustomWorkoutStep
+    @FocusState private var nameFocused: Bool
 
-    init(step: CustomWorkoutStep, library: [Exercise], canRemove: Bool, onSave: @escaping (CustomWorkoutStep) -> Void, onRemove: @escaping () -> Void, onSwap: @escaping () -> Void) {
+    init(step: CustomWorkoutStep, purpose: Purpose, onSave: @escaping (CustomWorkoutStep) -> Void) {
         _step = State(initialValue: step)
-        self.library = library
-        self.canRemove = canRemove
+        self.purpose = purpose
         self.onSave = onSave
-        self.onRemove = onRemove
-        self.onSwap = onSwap
+    }
+
+    private var isNew: Bool {
+        if case .typeMove = purpose { return true }
+        return false
+    }
+
+    private var isTypedMove: Bool {
+        if case .edit(_, let rewritesTypedMove, _, _) = purpose { return rewritesTypedMove }
+        return true
+    }
+
+    private var cleanedName: String {
+        CustomWorkout.singleLineName(step.name, limit: CustomWorkout.maxTypedNameLength)
     }
 
     var body: some View {
         NavigationStack {
             Form {
+                if isTypedMove { typedMoveSection }
+
                 Section {
                     stepper("Sets", value: $step.sets, range: CustomWorkout.setRange, step: 1) { "\($0)" }
                     if step.isTimed {
@@ -216,11 +460,20 @@ private struct CustomWorkoutStepEditor: View {
                         stepper("Reps per set", value: repsBinding, range: CustomWorkout.repRange, step: 1) { "\($0)" }
                     }
                     stepper("Rest after each set", value: $step.restSeconds, range: CustomWorkout.restRange, step: 5) { "\($0) sec" }
+                    if isTypedMove {
+                        Toggle("Per side", isOn: $step.perSide)
+                            .toggleStyle(ThemeToggleStyle())
+                            .font(Theme.Typography.headline)
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .frame(minHeight: Theme.Spacing.minTouchTarget)
+                    }
                 } header: {
-                    Text(step.name)
-                        .font(Theme.Typography.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .textCase(nil)
+                    if !isTypedMove {
+                        Text(step.name)
+                            .font(Theme.Typography.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                            .textCase(nil)
+                    }
                 } footer: {
                     if step.perSide {
                         Text("Per side: each set is done on both sides.")
@@ -231,58 +484,98 @@ private struct CustomWorkoutStepEditor: View {
                 .listRowBackground(Theme.Colors.surface1)
                 .listRowSeparatorTint(Theme.Colors.line)
 
-                Section {
-                    Button {
-                        dismiss()
-                        onSwap()
-                    } label: {
-                        HStack(spacing: Theme.Spacing.smd) {
-                            ScaledIcon(icon: .swap, size: 22)
-                                .foregroundStyle(Theme.Colors.textSecondary)
-                            Text("Swap for another movement")
-                                .font(Theme.Typography.headline)
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                        }
-                        .frame(minHeight: Theme.Spacing.minTouchTarget)
-                    }
-                    if canRemove {
-                        Button(role: .destructive) {
-                            onRemove()
-                            dismiss()
-                        } label: {
-                            HStack(spacing: Theme.Spacing.smd) {
-                                ScaledIcon(icon: .trash, size: 22)
-                                Text("Remove this step")
-                                    .font(Theme.Typography.headline)
-                            }
-                            .foregroundStyle(Theme.Colors.danger)
-                            .frame(minHeight: Theme.Spacing.minTouchTarget)
-                        }
-                    }
+                if case .edit(let canRemove, _, let onRemove, let onSwap) = purpose {
+                    changeSection(canRemove: canRemove, onRemove: onRemove, onSwap: onSwap)
                 }
-                .listRowBackground(Theme.Colors.surface1)
-                .listRowSeparatorTint(Theme.Colors.line)
             }
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .background(Theme.Colors.background)
-            .navigationTitle("Edit step")
+            .navigationTitle(isNew ? MyWorkoutsCopy.typeMove : "Edit step")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button(isNew ? "Add" : "Done") {
+                        if isTypedMove { step.name = cleanedName }
                         onSave(step)
                         dismiss()
                     }
                     .fontWeight(.semibold)
                     .tint(Theme.Colors.sun)
+                    .disabled(isTypedMove && cleanedName.isEmpty)
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(isTypedMove ? [.large] : [.medium, .large])
         .sheetSurface()
+    }
+
+    private var typedMoveSection: some View {
+        Section {
+            TextField("Bear crawl", text: $step.name.limited(to: CustomWorkout.maxTypedNameLength))
+                .focused($nameFocused)
+                .submitLabel(.done)
+                .themeInputField(isFocused: nameFocused)
+                .accessibilityLabel(MyWorkoutsCopy.nameLabel)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Theme.Spacing.smd, trailing: 0))
+            ThemeSegmentedPicker(label: "Reps or time", options: [false, true], selection: timedBinding) { $0 ? "Time" : "Reps" }
+                .listRowInsets(EdgeInsets())
+        } header: {
+            FieldLabel(MyWorkoutsCopy.nameLabel)
+                .textCase(nil)
+                .accessibilityHidden(true)
+        } footer: {
+            Text(MyWorkoutsCopy.typedFooter)
+                .font(Theme.Typography.footnote)
+                .foregroundStyle(Theme.Colors.textSecondary)
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    private func changeSection(canRemove: Bool, onRemove: @escaping () -> Void, onSwap: @escaping () -> Void) -> some View {
+        Section {
+            Button {
+                dismiss()
+                onSwap()
+            } label: {
+                HStack(spacing: Theme.Spacing.smd) {
+                    ScaledIcon(icon: .swap, size: 22)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                    Text("Swap for another movement")
+                        .font(Theme.Typography.headline)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                }
+                .frame(minHeight: Theme.Spacing.minTouchTarget)
+            }
+            if canRemove {
+                Button(role: .destructive) {
+                    onRemove()
+                    dismiss()
+                } label: {
+                    HStack(spacing: Theme.Spacing.smd) {
+                        ScaledIcon(icon: .trash, size: 22)
+                        Text("Remove this step")
+                            .font(Theme.Typography.headline)
+                    }
+                    .foregroundStyle(Theme.Colors.danger)
+                    .frame(minHeight: Theme.Spacing.minTouchTarget)
+                }
+            }
+        }
+        .listRowBackground(Theme.Colors.surface1)
+        .listRowSeparatorTint(Theme.Colors.line)
+    }
+
+    private var timedBinding: Binding<Bool> {
+        Binding(get: { step.isTimed }, set: { timed in
+            guard timed != step.isTimed else { return }
+            step.seconds = timed ? 30 : nil
+            step.reps = timed ? nil : 10
+        })
     }
 
     private var repsBinding: Binding<Int> {
@@ -366,56 +659,69 @@ private struct StepRowStepper: View {
     }
 }
 
-/// Picks a catalog movement to swap a step to: the served movements, searchable, grouped by pattern.
+/// Picks a catalog movement to add or to swap a step to: the movements offered, searchable, grouped by
+/// pattern.
 private struct MovementPickerView: View {
-    let library: [Exercise]
+    let title: String
+    let movements: [Exercise]
     let current: String?
+    /// What the list leaves out, when it does.
+    let footer: String?
     let onPick: (Exercise) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
-    private var served: [Exercise] {
-        library
-            .filter { !MovementAccess.isWithdrawn($0) && $0.equipment.isEmpty }
+    private var shown: [Exercise] {
+        movements
             .filter { query.isEmpty || $0.displayName.localizedCaseInsensitiveContains(query) }
             .sorted { ($0.movementPattern.rawValue, $0.difficulty, $0.displayName) < ($1.movementPattern.rawValue, $1.difficulty, $1.displayName) }
     }
 
     var body: some View {
         NavigationStack {
-            List(served, id: \.id) { exercise in
-                Button {
-                    onPick(exercise)
-                    dismiss()
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(exercise.displayName)
-                                .font(Theme.Typography.body)
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Text(exercise.movementPattern.rawValue.capitalized)
-                                .font(Theme.Typography.footnote)
-                                .foregroundStyle(Theme.Colors.textSecondary)
+            List {
+                Section {
+                    ForEach(shown, id: \.id) { exercise in
+                        Button {
+                            onPick(exercise)
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(exercise.displayName)
+                                        .font(Theme.Typography.body)
+                                        .foregroundStyle(Theme.Colors.textPrimary)
+                                    Text(exercise.movementPattern.rawValue.capitalized)
+                                        .font(Theme.Typography.footnote)
+                                        .foregroundStyle(Theme.Colors.textSecondary)
+                                }
+                                Spacer(minLength: Theme.Spacing.sm)
+                                if exercise.id == current {
+                                    IconView(icon: .check, size: 20)
+                                        .foregroundStyle(Theme.Colors.accent)
+                                }
+                            }
+                            .frame(minHeight: Theme.Spacing.minTouchTarget)
+                            .contentShape(Rectangle())
                         }
-                        Spacer(minLength: Theme.Spacing.sm)
-                        if exercise.id == current {
-                            IconView(icon: .check, size: 20)
-                                .foregroundStyle(Theme.Colors.accent)
-                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(exercise.id == current ? [.isButton, .isSelected] : .isButton)
+                        .listRowBackground(Theme.Colors.surface1)
+                        .listRowSeparatorTint(Theme.Colors.line)
                     }
-                    .frame(minHeight: Theme.Spacing.minTouchTarget)
-                    .contentShape(Rectangle())
+                } footer: {
+                    if let footer {
+                        Text(footer)
+                            .font(Theme.Typography.footnote)
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(exercise.id == current ? [.isButton, .isSelected] : .isButton)
-                .listRowBackground(Theme.Colors.surface1)
-                .listRowSeparatorTint(Theme.Colors.line)
             }
             .scrollContentBackground(.hidden)
             .background(Theme.Colors.background)
             .searchable(text: $query, prompt: "Search movements")
-            .navigationTitle("Swap movement")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

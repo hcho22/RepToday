@@ -1,13 +1,15 @@
 import Foundation
 
-/// A Coach-written workout the user reviewed, edited and accepted (M4, US-CA04/US-CA05, decision 27,
-/// `CONTEXT.md` "Custom Workout").
+/// A workout of the user's own: one they built themselves (US-OW01, ADR-0031), or one the Coach wrote
+/// that they reviewed, edited and accepted (M4, US-CA04/US-CA05, decision 27). `CONTEXT.md` "Custom
+/// Workout" owns the term.
 ///
 /// It is a separate artifact from the engine's sessions, never a `SessionPolicy` write (ADR-0017,
 /// Two-Writer Policy Safety unchanged):
 ///
 /// - **Nothing plays until it is accepted** (FR-11). A proposal lives only in the Coach conversation;
 ///   a `CustomWorkout` exists only once the user tapped Accept, and only an accepted one can be played.
+///   Saving a workout the user built is accepting it.
 /// - **Any movement is allowed.** A step naming a served catalog movement (`exerciseId`) shows its
 ///   Trainer art; any other step is text only and is never tracked.
 /// - **It counts like an Outside Activity** and never advances progression. A played Custom Workout is
@@ -22,7 +24,8 @@ struct CustomWorkout: Codable, Equatable, Identifiable, Sendable {
     var title: String
     var note: String
     var steps: [CustomWorkoutStep]
-    /// The Coach message and proposal it came from, so the conversation can show it was accepted.
+    /// The Coach message and proposal it came from, so the conversation can show it was accepted. Both
+    /// `nil` for a workout the user built.
     var messageId: String?
     var proposalId: String?
     var createdAt: Date
@@ -32,6 +35,9 @@ struct CustomWorkout: Codable, Equatable, Identifiable, Sendable {
     var playedAt: [Date] = []
 
     var isAccepted: Bool { acceptedAt != nil }
+
+    /// Whether the Coach wrote it, rather than the user building it themselves.
+    var isCoachWritten: Bool { proposalId != nil }
 }
 
 /// One step of a Custom Workout.
@@ -58,6 +64,24 @@ extension CustomWorkout {
     static let secondsRange = 5...300
     static let restRange = 0...180
     static let maxSteps = 12
+    /// As long as the Coach's own titles, so a built workout reads the same wherever its title shows.
+    static let maxTitleLength = 40
+    static let maxTypedNameLength = 60
+    static let defaultTitle = "My workout"
+
+    /// An empty workout for the user to build (US-OW01). It names no Coach message, and it is accepted when
+    /// it is saved (`MyWorkoutsViewModel.save`).
+    static func blank(now: Date) -> CustomWorkout {
+        CustomWorkout(id: UUID(), title: "", note: "", steps: [], messageId: nil, proposalId: nil, createdAt: now, acceptedAt: nil)
+    }
+
+    /// `text` as a one-line name: line breaks, control characters and repeated spaces become single spaces,
+    /// and it stops at `limit` characters.
+    static func singleLineName(_ text: String, limit: Int) -> String {
+        let separators = CharacterSet.whitespacesAndNewlines.union(.controlCharacters)
+        let words = text.components(separatedBy: separators).filter { !$0.isEmpty }
+        return String(words.joined(separator: " ").prefix(limit)).trimmingCharacters(in: .whitespaces)
+    }
 
     /// Builds the reviewable workout from the Coach's draft. Not yet accepted.
     init(draft: CustomWorkoutDraft, messageId: String?, proposalId: String?, library: [Exercise], now: Date) {
@@ -191,6 +215,12 @@ extension CustomWorkout {
             }
         }
         return byId
+    }
+
+    /// The catalog movements its steps name, in order.
+    func movements(library: [Exercise]) -> [Exercise] {
+        let byId = Self.catalog(library)
+        return steps.compactMap { $0.exerciseId.flatMap { byId[$0] } }
     }
 
     private static func textOnlyExercise(for step: CustomWorkoutStep) -> Exercise {

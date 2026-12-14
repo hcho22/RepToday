@@ -42,8 +42,9 @@ final class AccountSignOutServiceTests: XCTestCase {
         }
     }
 
-    /// A signed-in phone with every kind of account data on it, synced, plus one workout logged since.
-    private func makeFixture() async throws -> (Fixture, AccountDeletionService) {
+    /// A signed-in phone with every kind of account data on it, synced, plus one workout logged since. Two
+    /// phones given one `server` are on one account.
+    private func makeFixture(server: FakeAccountServer = FakeAccountServer()) async throws -> (Fixture, AccountDeletionService) {
         let stack = SyncTestStack()
         let user = SyncFixtures.user(phase: .strength)
         try await stack.users.save(user)
@@ -55,7 +56,6 @@ final class AccountSignOutServiceTests: XCTestCase {
             createdAt: SyncFixtures.base, acceptedAt: SyncFixtures.base
         ))
         try await stack.activeSessions.save(ActiveSessionState(fresh: Self.workout()), for: user.id)
-        let server = FakeAccountServer()
         let cursor = InMemorySyncCursorStore()
         let engine = stack.engine(server, cursor: cursor)
         try await engine.sync()
@@ -208,6 +208,36 @@ final class AccountSignOutServiceTests: XCTestCase {
         try await assertNothingOfTheAccountLeft(fixture)
         let uploadedLogs = await fixture.server.rows(of: .workoutLog)
         XCTAssertEqual(uploadedLogs.count, 1, "the unsaved workout never reached the account")
+    }
+
+    /// PRD M4, VT-4.5 (US-OW02): a workout the user built on one phone reaches their other one, and signing
+    /// out takes it off each.
+    func testABuiltWorkoutReachesTheOtherPhoneAndLeavesEachAtSignOut() async throws {
+        let (first, firstEraser) = try await makeFixture()
+        let (second, secondEraser) = try await makeFixture(server: first.server)
+        var built = CustomWorkout.blank(now: SyncFixtures.base.addingTimeInterval(60))
+        built.title = "Garage circuit"
+        built.acceptedAt = built.createdAt
+        built.steps = [
+            CustomWorkoutStep(id: UUID(), name: "Standard Push-Up", exerciseId: "push_standard", sets: 3, reps: 12, seconds: nil, perSide: false, restSeconds: 30),
+            CustomWorkoutStep(id: UUID(), name: "Bear crawl", exerciseId: nil, sets: 2, reps: nil, seconds: 40, perSide: false, restSeconds: 20),
+        ]
+        try await first.stack.customWorkouts.save(built)
+
+        try await first.engine.sync()
+        try await second.engine.sync()
+
+        for phone in [first, second] {
+            let stored = try await phone.stack.customWorkouts.workout(id: built.id)
+            XCTAssertEqual(stored, built)
+        }
+        for (phone, eraser) in [(first, firstEraser), (second, secondEraser)] {
+            try await phone.service(eraser: eraser).signOut(appState: phone.appState)
+            let left = try await phone.stack.customWorkouts.workouts()
+            XCTAssertEqual(left, [])
+        }
+        let kept = await first.server.row(.customWorkout, recordId: built.id.uuidString)
+        XCTAssertNotNil(kept, "the account keeps it for the next sign-in")
     }
 
     func testASecondSignOutIsANoOp() async throws {

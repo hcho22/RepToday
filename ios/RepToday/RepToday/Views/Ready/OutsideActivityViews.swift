@@ -57,10 +57,10 @@ enum OutsideActivityCopy {
         return [activity.label, CountWording.phrase(activity.durationMinutes, singular: "minute", plural: "minutes")].joined(separator: ", ")
     }
 
-    /// The icon an activity row shows: the kind of workout, or the Coach's mark for a Custom Workout it
-    /// wrote.
+    /// The icon an activity row shows: the kind of workout. A Custom Workout is `.other`, never the Coach's
+    /// mark: the record does not say whether the Coach wrote it or the user built it.
     static func icon(of activity: OutsideActivity) -> AppIcon {
-        activity.isCustomWorkout ? .coach : activity.type.icon
+        activity.type.icon
     }
 
     /// "Run · 30 min · 3.1 mi"

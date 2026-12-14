@@ -92,17 +92,7 @@ struct CoachTabView: View {
             }
         }
         .fullScreenCover(item: $playback) { playback in
-            ActiveSessionView(
-                workout: playback.playable,
-                user: playback.user,
-                completionService: CustomWorkoutCompletionRecorder(
-                    workout: playback.workout,
-                    library: playback.library,
-                    outsideActivityService: services.outsideActivityService,
-                    customWorkouts: services.customWorkoutService
-                ),
-                userService: services.userService
-            ) { completed in
+            CustomWorkoutPlayerView(playback: playback, services: services) { completed in
                 if completed { appState?.markPlanInputsChanged() }
             }
         }

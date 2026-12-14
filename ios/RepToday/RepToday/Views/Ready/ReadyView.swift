@@ -31,6 +31,9 @@ struct ReadyView: View {
     /// Start, or an abandoned session resumed from the Ready Screen. The `.fullScreenCover` presents
     /// the player for it and clears it on dismiss.
     @State private var presentedPlayer: PlayerPresentation?
+    /// My workouts (US-OW02), read here because the row shows only for someone who can use it.
+    @State private var myWorkouts: MyWorkoutsViewModel
+    @State private var showsMyWorkouts = false
     /// Whether the one-time classics note (ADR-0007) is on screen. Raised once, on the first Ready
     /// Screen an eligible install reaches; the note itself persists that it was shown.
     @State private var showClassicsNote = false
@@ -44,6 +47,7 @@ struct ReadyView: View {
     /// evidence surface pinned to a fixture date does not lose its history as the wall clock moves on.
     init(services: ServiceContainer, now: @escaping () -> Date = { Date() }) {
         self.services = services
+        _myWorkouts = State(initialValue: MyWorkoutsViewModel(services: services, now: now))
         _viewModel = State(
             initialValue: ReadyViewModel(
                 userService: services.userService,
@@ -106,8 +110,11 @@ struct ReadyView: View {
         // save new Focus Areas (US-HO02), so the session on screen is rebuilt against what they just set
         // rather than what was in force when the tab was last opened.
         .task(id: "\(appState?.injuryFlagsRevision ?? 0)-\(appState?.planInputsRevision ?? 0)") {
+            // Beside Today's own load, never before it, so the row cannot hold Start back.
+            async let savedWorkouts: Void = myWorkouts.load()
             await viewModel.load()
             await refreshHealthSuggestions()
+            await savedWorkouts
         }
         // A workout recorded on a watch while the app sat in the background is offered on return.
         .onChange(of: scenePhase) { _, phase in
@@ -115,6 +122,9 @@ struct ReadyView: View {
         }
         .sheet(item: $activitySheet) { sheet in
             activitySheetView(sheet)
+        }
+        .sheet(isPresented: $showsMyWorkouts) {
+            MyWorkoutsView(viewModel: myWorkouts, services: services)
         }
         .fullScreenCover(item: $presentedPlayer) { presentation in
             switch presentation {
@@ -313,6 +323,10 @@ struct ReadyView: View {
                     onTrainAnyway: { Task { await viewModel.trainAnyway() } }
                 )
 
+                if myWorkouts.access.showsRow {
+                    MyWorkoutsRestDayRow { showsMyWorkouts = true }
+                }
+
                 if let consistency = viewModel.consistency {
                     ConsistencyCard(consistency: consistency)
                 }
@@ -434,6 +448,20 @@ struct ReadyView: View {
     /// the Ready Screen never gates Start behind an unanswered question. Tapping it opens the
     /// active-session player (US-K01) for the already-generated session.
     private var startBar: some View {
+        VStack(spacing: Theme.Spacing.xs) {
+            startButton
+            if myWorkouts.access.showsRow {
+                MyWorkoutsStartRow { showsMyWorkouts = true }
+            }
+        }
+        .screenColumn()
+        .padding(.top, 10)
+        // The row's own touch target already leaves room under its words.
+        .padding(.bottom, myWorkouts.access.showsRow ? 0 : Theme.Spacing.sm)
+        .background(Theme.Colors.background)
+    }
+
+    private var startButton: some View {
         Button(action: {
             guard let workout = viewModel.workout else { return }
             // Starting fresh while a paused session is still resumable overwrites it in the store, so
@@ -455,10 +483,6 @@ struct ReadyView: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
         .primaryButtonStyle(tone.color)
-        .screenColumn()
-        .padding(.top, 10)
-        .padding(.bottom, Theme.Spacing.sm)
-        .background(Theme.Colors.background)
     }
 
     private var emptyState: some View {
