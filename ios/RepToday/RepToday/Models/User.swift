@@ -199,6 +199,11 @@ struct UserProfile: Codable, Equatable {
     /// persisted before it existed decodes unchanged, and a build without it ignores the key.
     /// Written only through `UserServiceProtocol.saveTrainerChoice(_:)`.
     var trainer: Trainer? = nil
+    /// The catalog id of the move the user's Goal Plan climbs toward (M5), or `nil` when they have none. It
+    /// lives on the synced profile for the same reasons as `trainer`, and only `GoalPlan` reads it: no
+    /// session is built from it (ADR-0029). A build that does not know a later catalog's id shows no goal
+    /// and keeps the id. Written only through `UserServiceProtocol.saveGoal(_:)`.
+    var goalExerciseId: String? = nil
 
     init(
         age: Int,
@@ -210,7 +215,8 @@ struct UserProfile: Codable, Equatable {
         sitsLong: Bool,
         injuries: [String],
         typicalAvailableMinutes: Int,
-        trainer: Trainer? = nil
+        trainer: Trainer? = nil,
+        goalExerciseId: String? = nil
     ) {
         self.age = age
         self.sex = sex
@@ -222,6 +228,7 @@ struct UserProfile: Codable, Equatable {
         self.injuries = injuries
         self.typicalAvailableMinutes = typicalAvailableMinutes
         self.trainer = trainer
+        self.goalExerciseId = goalExerciseId
     }
 }
 
@@ -229,7 +236,7 @@ struct UserProfile: Codable, Equatable {
 
 extension UserProfile {
     private enum CodingKeys: String, CodingKey {
-        case age, ageRecordedAt, sex, heightCm, weightKg, fitnessLevel, focusAreas, sitsLong, injuries, typicalAvailableMinutes, trainer
+        case age, ageRecordedAt, sex, heightCm, weightKg, fitnessLevel, focusAreas, sitsLong, injuries, typicalAvailableMinutes, trainer, goalExerciseId
         /// The retired goal field (`PrimaryGoal`, replaced by Focus Areas in M2).
         case legacyPrimaryGoal = "primaryGoal"
     }
@@ -254,6 +261,7 @@ extension UserProfile {
         injuries = try container.decode([String].self, forKey: .injuries)
         typicalAvailableMinutes = try container.decode(Int.self, forKey: .typicalAvailableMinutes)
         trainer = try container.decodeIfPresent(Trainer.self, forKey: .trainer)
+        goalExerciseId = try container.decodeIfPresent(String.self, forKey: .goalExerciseId)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -270,6 +278,7 @@ extension UserProfile {
         try container.encode(injuries, forKey: .injuries)
         try container.encode(typicalAvailableMinutes, forKey: .typicalAvailableMinutes)
         try container.encodeIfPresent(trainer, forKey: .trainer)
+        try container.encodeIfPresent(goalExerciseId, forKey: .goalExerciseId)
     }
 }
 

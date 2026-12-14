@@ -49,6 +49,18 @@ final class ProgressViewModel {
     /// there is no user, or when the library read fails.
     private(set) var phaseProgress: PhaseProgress?
 
+    /// The Goal Plan (M5), and the moves the user may pick as a goal. Both stay empty without Premium, so
+    /// nothing about a stored goal reaches the screen; the goal itself stays on the profile and the plan is
+    /// back when Premium is.
+    private(set) var goalPlan: GoalPlan?
+    private(set) var goalChoices = GoalChoices(topMoves: [], others: [])
+
+    /// Whether the goal section has anything to show: a plan, or a move left to pick.
+    var showsGoalSection: Bool { isPremium && (goalPlan != nil || !goalChoices.isEmpty) }
+
+    /// What the last load read, so saving a goal redraws the plan without reloading the tab.
+    private var goalInputs: (user: User, logs: [WorkoutLog], library: [Exercise])?
+
     /// True while the first load is in flight.
     private(set) var isLoading = false
 
@@ -161,7 +173,8 @@ final class ProgressViewModel {
         // over the same full history, plus the entitlement that gates the deep layer at render time.
         // Both are best-effort: a library or entitlement read that fails leaves the free surfaces
         // rendering and simply omits or gates the deep layer rather than failing the whole tab.
-        if let library = try? await exerciseService.exercises() {
+        let library = try? await exerciseService.exercises()
+        if let library {
             analytics = ProgressAnalytics.from(
                 logs: logs,
                 library: library,
@@ -186,5 +199,27 @@ final class ProgressViewModel {
         // whether the card is shown at all (only while still climbing, i.e. `.discipline`).
         phase = user.phase
         phaseProgress = try? await phaseService.progress(for: user, recentLogs: logs)
+
+        goalInputs = library.map { (user, logs, $0) }
+        refreshGoal()
+    }
+
+    /// Saves `exerciseId` as the user's goal, or removes the goal with `nil`. Returns whether it was saved.
+    @MainActor
+    func saveGoal(_ exerciseId: String?) async -> Bool {
+        guard isPremium, let saved = try? await userService.saveGoal(exerciseId) else { return false }
+        goalInputs?.user = saved
+        refreshGoal()
+        return true
+    }
+
+    private func refreshGoal() {
+        guard isPremium, let (user, logs, library) = goalInputs else {
+            goalPlan = nil
+            goalChoices = GoalChoices(topMoves: [], others: [])
+            return
+        }
+        goalPlan = GoalPlan.make(for: user, logs: logs, library: library, asOf: now(), calendar: calendar)
+        goalChoices = GoalChoices.make(for: user, logs: logs, library: library)
     }
 }

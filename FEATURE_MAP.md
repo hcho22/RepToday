@@ -441,12 +441,20 @@ What: saves the workout and starts it.
 
 ## Progress
 Where: the third tab.
-What: look back at your training; before the first session it shows one short note.
+What: look back at your training; before the first session it shows one short note and, for Premium, the goal.
 Code: `Views/Progress/ProgressTabView.swift`
 
 ### Consistency Score
 Where: the big number at the top, with session and minute totals below it.
 What: shows how steadily you have trained.
+
+### Your goal
+Where: the card below the score, for Premium; below the note before the first session.
+What: "Pick a goal" chooses one harder move; the card then shows the moves left, the next checkpoint and an estimated date.
+"Change goal" picks another or removes it.
+It never changes your sessions.
+Also called: Goal Plan.
+Code: `Views/Progress/GoalPlanCard.swift`, `Services/Progress/GoalPlan.swift`
 
 ### Your climb to Strength
 Where: the next card, until you earn the Strength Phase.

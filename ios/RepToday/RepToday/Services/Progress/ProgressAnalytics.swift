@@ -157,6 +157,7 @@ struct ProgressAnalytics: Equatable {
         let placementById = exercisesById.values.reduce(into: [String: Exercise]()) { placement, exercise in
             for replacedId in exercise.replaces ?? [] { placement[replacedId] = exercise }
         }
+        let workedIds = Set(worked.map(\.logged.exerciseId))
 
         return StrengthFoundation.allLines.map { line in
             // Only movements on the line's counting chains: Pull is its horizontal chain alone, so
@@ -184,18 +185,12 @@ struct ProgressAnalytics: Equatable {
             let activeChainId = mostRecent.1.progressionChainId
             let chain = tiersByChain[activeChainId] ?? []
 
-            // The frontier within that active chain: the highest-order worked tier, moved down to the
-            // closest rung this user gets when the tier they worked is no longer theirs.
-            let workedFrontier = inPattern
-                .filter { $0.1.progressionChainId == activeChainId }
-                .max { $0.1.progressionOrder < $1.1.progressionOrder }!
-                .1
-            let frontier = MovementAccess.closestAvailableRung(
-                in: chain,
-                atOrBelow: workedFrontier.progressionOrder,
+            let frontier = LadderStanding(
+                chain: chain,
+                workedIds: workedIds,
                 level: access.level,
                 phase: access.phase
-            ) ?? workedFrontier
+            ).frontier ?? mostRecent.1
 
             // Report against only the reachable tiers of the active chain, so a locked tier never
             // inflates the length or claims to be "in reach".
@@ -254,32 +249,12 @@ struct ProgressAnalytics: Equatable {
                 ?? canonicalChainId(for: line, tiersByChain: tiersByChain, exercisesById: exercisesById, access: access)
 
             let members = chainId.flatMap { tiersByChain[$0] } ?? []
-            // Entry tier first, up to the summit; id break keeps a stable order if two share an order.
-            let ordered = members.sorted {
-                if $0.progressionOrder != $1.progressionOrder { return $0.progressionOrder < $1.progressionOrder }
-                return $0.id < $1.id
-            }
-
-            let rungs = ordered.map { exercise -> LadderRung in
-                let state: LadderRung.State
-                if let frontier {
-                    if exercise.id == frontier.id { state = .current }
-                    else if exercise.progressionOrder < frontier.progressionOrder { state = .cleared }
-                    else { state = .ahead }
-                } else {
-                    // Never trained this pattern: nothing cleared, nothing current - the whole ladder
-                    // lies ahead.
-                    state = .ahead
-                }
-                return LadderRung(
-                    exerciseId: exercise.id,
-                    displayName: exercise.displayName,
-                    difficulty: exercise.difficulty,
-                    isStrengthSkill: exercise.phase == .strength,
-                    isLocked: !access.allows(exercise),
-                    state: state
-                )
-            }
+            let rungs = LadderStanding(
+                chain: members,
+                frontier: frontier,
+                level: access.level,
+                phase: access.phase
+            ).rungs
 
             return PatternLadder(line: line, rungs: rungs, hasStarted: frontier != nil)
         }
@@ -557,6 +532,61 @@ struct ChainPositionSummary: Equatable, Identifiable {
 
     /// Whether the user has trained this line at all.
     var hasStarted: Bool { currentExercise != nil }
+}
+
+/// Where a user stands on one progression chain: their frontier and every rung's state. The chain
+/// positions, the progression map and the Goal Plan (M5) all read a ladder through this, so no two of them
+/// can put the user on different rungs or disagree about what is locked.
+struct LadderStanding: Equatable {
+    /// The highest rung the user has worked toward progression, moved to the closest rung they still get
+    /// when that one is no longer theirs (ADR-0007); `nil` when they have never trained the chain.
+    let frontier: Exercise?
+    /// Entry rung first.
+    let rungs: [LadderRung]
+
+    /// - Parameter workedIds: the movements worked toward progression (`workedIds(in:)`). A removed movement
+    ///   among them stands on the rung that took its place (`Exercise.placementIds`, ADR-0020).
+    init(chain: [Exercise], workedIds: Set<String>, level: FitnessLevel, phase: Phase) {
+        let worked = chain
+            .filter { $0.placementIds.contains(where: workedIds.contains) }
+            .max { $0.progressionOrder < $1.progressionOrder }
+        let frontier = worked.map { worked in
+            MovementAccess.closestAvailableRung(
+                in: chain,
+                atOrBelow: worked.progressionOrder,
+                level: level,
+                phase: phase
+            ) ?? worked
+        }
+        self.init(chain: chain, frontier: frontier, level: level, phase: phase)
+    }
+
+    init(chain: [Exercise], frontier: Exercise?, level: FitnessLevel, phase: Phase) {
+        self.frontier = frontier
+        rungs = chain
+            .sorted { ($0.progressionOrder, $0.id) < ($1.progressionOrder, $1.id) }
+            .map { exercise in
+                let state: LadderRung.State
+                if let frontier {
+                    state = exercise.id == frontier.id ? .current
+                        : exercise.progressionOrder < frontier.progressionOrder ? .cleared : .ahead
+                } else {
+                    state = .ahead
+                }
+                return LadderRung(
+                    exerciseId: exercise.id,
+                    displayName: exercise.displayName,
+                    difficulty: exercise.difficulty,
+                    isStrengthSkill: exercise.phase == .strength,
+                    isLocked: !MovementAccess.isAvailable(exercise, level: level, phase: phase),
+                    state: state
+                )
+            }
+    }
+
+    static func workedIds(in logs: [WorkoutLog]) -> Set<String> {
+        Set(logs.flatMap(\.exercises).filter { $0.wasPerformed && $0.countsForProgression }.map(\.exerciseId))
+    }
 }
 
 /// The per-line progression map (US-SP05, free): one ladder per foundation line, in

@@ -106,6 +106,8 @@ final class TestApp {
     ///     for the suite that asserts it is kept. Every other launch starts without one.
     ///   - syncOffline: takes the account backend offline for this launch (Debug builds only), the
     ///     Simulator's stand-in for airplane mode.
+    ///   - subscription: the tier this launch has (`premium`, `free`; Debug builds only), for the screens a
+    ///     StoreKit test session cannot open here. `nil` asks StoreKit, as the shipped app does.
     func launch(
         _ posture: TelemetryPosture,
         onboarded: Bool = true,
@@ -117,7 +119,8 @@ final class TestApp {
         accountMethod: String? = nil,
         appleDeletion: String? = nil,
         syncOffline: Bool = false,
-        keepsRefusedAge: Bool = false
+        keepsRefusedAge: Bool = false,
+        subscription: String? = nil
     ) {
         // Sign-in is the on-device stub (`-RepTodayAccountStub YES`): no XCUITest talks to Clerk, and
         // with no session token nothing syncs. An onboarded launch is also linked to an account, so it
@@ -144,6 +147,9 @@ final class TestApp {
         }
         if syncOffline {
             arguments += ["-RepTodaySyncOffline", "YES"]
+        }
+        if let subscription {
+            arguments += ["-RepTodaySubscription", subscription]
         }
         app.launchArguments = arguments + posture.arguments
         app.launch()

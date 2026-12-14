@@ -14,6 +14,7 @@ import SwiftUI
 struct ProgressTabView: View {
     @State private var viewModel: ProgressViewModel
     @State private var showPaywall = false
+    @State private var showGoalPicker = false
 
     /// Whether the one-time "foundations are now Push, Pull, Legs, Core" note (ADR-0006) is up on the
     /// climb card. Decided when that card appears; the persisted one-shot flag is flipped when the note
@@ -81,6 +82,13 @@ struct ProgressTabView: View {
         .task {
             await viewModel.load()
         }
+        .sheet(isPresented: $showGoalPicker) {
+            GoalPickerView(
+                choices: viewModel.goalChoices,
+                currentGoalId: viewModel.goalPlan?.goalId,
+                save: viewModel.saveGoal
+            )
+        }
         .sheet(isPresented: $showPaywall) {
             // The paywall accepts the exact verified grant into the shared authority before dismissal
             // and this callback, so the gated layer survives an immediately lagging entitlement read.
@@ -108,6 +116,8 @@ struct ProgressTabView: View {
                     if let consistency = viewModel.consistency {
                         ConsistencyHeadlineCard(consistency: consistency)
                     }
+
+                    goalSection
 
                     // The free "visible climb" toward the Strength Phase (US-SP04). Shown only while
                     // the user is still earning it (`.discipline`); once earned, US-SP06's graduation
@@ -152,12 +162,31 @@ struct ProgressTabView: View {
                     }
                 } else {
                     emptyState
+                    goalSection
+                    if !viewModel.isPremium && viewModel.offersPremium {
+                        PremiumUpsellCard(action: { showPaywall = true })
+                    }
                 }
             }
             .screenColumn()
             .padding(.top, Theme.Spacing.sm)
             .padding(.bottom, Theme.Spacing.mlg)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The Goal Plan (M5), for Premium only. It shows with no history too, since a goal can be picked before
+    /// the first session.
+    @ViewBuilder
+    private var goalSection: some View {
+        if viewModel.showsGoalSection {
+            GoalPlanCard(
+                plan: viewModel.goalPlan,
+                hasChoices: !viewModel.goalChoices.isEmpty,
+                calendar: viewModel.displayCalendar,
+                onPick: { showGoalPicker = true },
+                onRemove: { await viewModel.saveGoal(nil) }
+            )
         }
     }
 
@@ -874,11 +903,15 @@ private struct LadderView: View {
 
 /// A single rung: a connector-and-marker rail on the left, the movement name and its state on the
 /// right. No control - the whole row is a static accessibility element, not a button.
-private struct LadderRungRow: View {
+struct LadderRungRow: View {
     let rung: LadderRung
     /// The ladder's foundation color: the climbed part of the rail and its cleared marks.
     let tone: DayTone
     let isLast: Bool
+    /// What a Goal Plan says about the rung in place of the map's own state note.
+    var planNote: String?
+    /// The plan's next checkpoint, the one rung its note sets apart.
+    var isNextCheckpoint = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -934,6 +967,7 @@ private struct LadderRungRow: View {
 
     /// The one-line state note under the movement name - identity-framed, never loss-framed.
     private var stateNote: String {
+        if let planNote { return planNote }
         switch rung.state {
         case .cleared: return "Cleared"
         case .current: return "You're here"
@@ -944,6 +978,7 @@ private struct LadderRungRow: View {
     }
 
     private var stateNoteFont: ThemeFont {
+        if isNextCheckpoint { return Theme.Typography.footnote.weight(.heavy) }
         switch rung.state {
         case .current: return Theme.Typography.footnote.weight(.heavy)
         case .cleared: return Theme.Typography.footnote.weight(.semibold)
@@ -953,6 +988,7 @@ private struct LadderRungRow: View {
 
     private var stateNoteColor: Color {
         if rung.state == .current { return Theme.Colors.sun }
+        if isNextCheckpoint { return tone.color }
         return Theme.Colors.textSecondary
     }
 
@@ -1460,7 +1496,7 @@ private struct PremiumUpsellCard: View {
                     IconView(icon: .chevr, size: 20)
                         .foregroundStyle(Theme.Colors.sun)
                 }
-                Text("Unlock pattern-by-pattern balance, your weekly training volume, and how your sessions have felt over time.")
+                Text("Follow a plan to one goal move, and see your pattern-by-pattern balance, your weekly training volume, and how your sessions have felt over time.")
                     .font(Theme.Typography.callout)
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1478,7 +1514,7 @@ private struct PremiumUpsellCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Go deeper with Premium. Unlock pattern-by-pattern balance, weekly training volume, and how your sessions have felt. Your workouts are always free.")
+        .accessibilityLabel("Go deeper with Premium. Follow a plan to one goal move, and see your pattern-by-pattern balance, weekly training volume, and how your sessions have felt. Your workouts are always free.")
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -1642,7 +1678,7 @@ private struct PhaseProgressCard: View {
 
 /// A line's title with a note beside it - or, when the note is too long for the row (a long headline, or
 /// large text), under it - so the title never wraps into a sliver next to a wrapped note.
-private struct TitleNoteRow: View {
+struct TitleNoteRow: View {
     let title: String
     let titleFont: ThemeFont
     var titleColor: Color = Theme.Colors.textPrimary
@@ -1876,7 +1912,7 @@ private struct ProgressAnalyticsBar: View {
 
 extension View {
     /// A Progress card: `surface1`, radius 24, 18 pt padding, full width.
-    fileprivate func progressCard() -> some View {
+    func progressCard() -> some View {
         padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardSurface()
@@ -1884,7 +1920,7 @@ extension View {
 }
 
 /// A card's title (Title, Bricolage 22) and its supporting line (Callout, `text2`).
-private struct CardHeader: View {
+struct CardHeader: View {
     let title: String
     let detail: String
 
@@ -1933,7 +1969,7 @@ private struct FoundationLabel: View {
 }
 
 /// A rung's marker on the ladder rail.
-private enum LadderMarker {
+enum LadderMarker {
     /// Climbed past: a filled circle in the foundation's color with a black check.
     case cleared(Color)
     /// Where the user is: a `sun` ring on black with a `sun`-tint halo.
@@ -1945,7 +1981,7 @@ private enum LadderMarker {
 }
 
 /// The rail down the left of a ladder: a 28 pt marker, then a 3 pt connector down to the next rung.
-private struct LadderRail: View {
+struct LadderRail: View {
     let marker: LadderMarker
     /// The connector's color, or `nil` on the top rung.
     let connector: Color?
@@ -1994,7 +2030,7 @@ private struct LadderRail: View {
     }
 }
 
-private extension StrengthFoundation {
+extension StrengthFoundation {
     /// The foundation's color on Progress: each Training Day's own, and `sun` for Core.
     var tone: DayTone {
         switch self {

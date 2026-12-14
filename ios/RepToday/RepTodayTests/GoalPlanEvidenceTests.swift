@@ -1,0 +1,187 @@
+import SwiftUI
+import XCTest
+@testable import RepToday
+
+/// The Goal Plan on the production Progress tab (M5): VT-5.5, what a free, a Premium and a lapsed user see
+/// with and without history, and VT-5.7, the plan and the picker at the default and the largest text size
+/// and the order VoiceOver reads them in.
+@MainActor
+final class GoalPlanEvidenceTests: XCTestCase {
+    private let calendar = GoalPlanFixtures.calendar
+    private let asOf = GoalPlanFixtures.asOf
+    private let width: CGFloat = 393
+    private let upsell = "Go deeper with Premium"
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window = nil
+        super.tearDown()
+    }
+
+    private func model(
+        premium: Bool, goal: String? = nil, logs: [WorkoutLog] = GoalPlanFixtures.climber(), user: User = GoalPlanFixtures.user()
+    ) async throws -> ProgressViewModel {
+        var user = user
+        user.profile.goalExerciseId = goal
+        let asOf = asOf
+        let model = ProgressViewModel(
+            userService: MockUserService(user: user),
+            workoutLogService: MockWorkoutLogService(logs: logs),
+            exerciseService: try MockExerciseService(),
+            subscriptionService: MockSubscriptionService(
+                subscription: Subscription(tier: premium ? .premium : .free, provider: .apple, expiresAt: nil, trialEndsAt: nil)
+            ),
+            consistencyService: ConsistencyScoreService(now: { asOf }, calendar: calendar),
+            now: { asOf },
+            calendar: calendar
+        )
+        await model.load()
+        return model
+    }
+
+    /// Hosts the tab and returns its labels once its own load has finished.
+    @discardableResult
+    private func show(_ model: ProgressViewModel, height: CGFloat = 5200, textSize: DynamicTypeSize = .large) async throws -> [String] {
+        try await show(ProgressTabView(viewModel: model), height: height, textSize: textSize)
+    }
+
+    @discardableResult
+    private func show(_ view: some View, height: CGFloat, textSize: DynamicTypeSize) async throws -> [String] {
+        let (host, window) = HostedSurface.host(view.environment(\.dynamicTypeSize, textSize), size: CGSize(width: width, height: height))
+        self.window = window
+        try await HostedSurface.settle(until: { AccessibilityTree.labels(in: host.view).count > 2 }, timeout: 10)
+        return AccessibilityTree.labels(in: host.view)
+    }
+
+    /// Captures the hosted surface down to just under `label`.
+    private func capture(through label: String, named name: String) throws {
+        let root = try XCTUnwrap(window?.rootViewController?.view)
+        let last = try XCTUnwrap(AccessibilityTree.element(labeled: label, in: root), "no \(label) to crop to")
+        let size = CGSize(width: width, height: min(last.accessibilityFrame.maxY + 40, root.bounds.height))
+        try EvidenceOutput.write(HostedSurface.capture(root, size: size), named: name, for: EvidenceOutput.Story.goalPlans)
+    }
+
+    private func assertOrder(_ expected: [String], in labels: [String], file: StaticString = #filePath, line: UInt = #line) {
+        var rest = labels[...]
+        for item in expected {
+            guard let index = rest.firstIndex(of: item) else {
+                return XCTFail("\"\(item)\" is missing, or not read after the ones before it: \(labels)", file: file, line: line)
+            }
+            rest = rest[rest.index(after: index)...]
+        }
+    }
+
+    // MARK: - VT-5.5
+
+    func testAFreeUserSeesTheUpsellWithAndWithoutHistory() async throws {
+        for (name, logs) in [("free-history", GoalPlanFixtures.climber()), ("free-empty", [])] {
+            let labels = try await show(try await model(premium: false, logs: logs), height: logs.isEmpty ? 852 : 5200)
+            XCTAssertTrue(labels.contains { $0.hasPrefix(upsell) && $0.contains("plan to one goal move") }, "\(name): \(labels)")
+            XCTAssertFalse(labels.contains("Pick a goal"), name)
+            if logs.isEmpty {
+                try capture(through: try XCTUnwrap(labels.first { $0.hasPrefix(upsell) }), named: "\(name).png")
+            }
+        }
+    }
+
+    func testAPremiumUserPicksAGoalWithAndWithoutHistory() async throws {
+        for (name, logs) in [("premium-history", GoalPlanFixtures.climber()), ("premium-empty", [])] {
+            let model = try await model(premium: true, logs: logs)
+            let labels = try await show(model, height: 5200)
+            XCTAssertTrue(labels.contains("Pick a goal"), "\(name): \(labels)")
+            XCTAssertFalse(labels.contains { $0.hasPrefix(upsell) }, name)
+            try capture(through: "Pick a goal", named: "\(name)-invitation.png")
+
+            let saved = await model.saveGoal("push_one_arm")
+            XCTAssertTrue(saved)
+            let withGoal = try await show(model)
+            XCTAssertTrue(withGoal.contains("Your goal: One-Arm Push-Up"), "\(name): \(withGoal)")
+            XCTAssertTrue(withGoal.contains("Change goal"), name)
+        }
+    }
+
+    func testALapsedUsersPlanIsHiddenAndReturnsWithPremium() async throws {
+        for logs in [GoalPlanFixtures.climber(), []] {
+            let lapsed = try await model(premium: false, goal: "push_one_arm", logs: logs)
+            let hidden = try await show(lapsed)
+            XCTAssertFalse(hidden.contains { $0.hasPrefix("Your goal") || $0 == "Change goal" }, "\(hidden)")
+            XCTAssertTrue(hidden.contains { $0.hasPrefix(upsell) })
+            let refused = await lapsed.saveGoal("squat_pistol")
+            XCTAssertFalse(refused, "no goal is written without Premium")
+
+            let renewed = try await show(try await model(premium: true, goal: "push_one_arm", logs: logs))
+            XCTAssertTrue(renewed.contains("Your goal: One-Arm Push-Up"), "\(renewed)")
+        }
+    }
+
+    // MARK: - US-GP04
+
+    func testAReachedGoalSaysSoAndOffersTheNext() async throws {
+        let done = GoalPlanFixtures.climber() + [GoalPlanFixtures.worked("push_one_leg", .push, at: 15, daysAgo: 0)]
+        let model = try await model(premium: true, goal: "push_one_leg", logs: done)
+        let labels = try await show(model)
+        assertOrder(["Pick your next goal", "Done for now"], in: labels)
+        XCTAssertTrue(labels.contains { $0.hasPrefix("You reached One-Legged Push-Up") && $0.contains("November 10, 2026") }, "\(labels)")
+        try capture(through: "Done for now", named: "reached.png")
+
+        let root = try XCTUnwrap(window?.rootViewController?.view)
+        let doneForNow = try XCTUnwrap(AccessibilityTree.element(labeled: "Done for now", in: root))
+        XCTAssertTrue(doneForNow.accessibilityActivate())
+        try await HostedSurface.settle(until: { model.goalPlan == nil }, timeout: 5)
+        let after = try await show(model)
+        XCTAssertFalse(after.contains { $0.hasPrefix("You reached") }, "it says so once")
+        XCTAssertTrue(after.contains("Pick a goal"))
+    }
+
+    func testAGoalAnInjuryLeavesOutIsShownPausedWithTheReason() async throws {
+        let labels = try await show(try await model(premium: true, goal: "push_one_arm", user: GoalPlanFixtures.user(injuries: ["shoulders"])))
+        XCTAssertTrue(labels.contains { $0.hasPrefix("Paused while you have Shoulders flagged") }, "\(labels)")
+        XCTAssertTrue(labels.contains("Your goal: One-Arm Push-Up"))
+        XCTAssertFalse(labels.contains { $0.hasPrefix("Estimated date") })
+        try capture(through: "Change goal", named: "paused.png")
+    }
+
+    // MARK: - VT-5.7
+
+    private static let planOrder = [
+        "Your goal: One-Arm Push-Up",
+        "Estimated date, Around May 11, 2027, An estimate from how often you train this ladder. It moves as you do.",
+        "Wide Push-Up, You're here.",
+        "One-Legged Push-Up, Next checkpoint.",
+        "Diamond Push-Up, Coming up.",
+        "Earn the Strength Phase. Steady practice: 6 of 8 weeks. Foundations to clear: Legs, squat side.",
+        "Archer Push-Up, Opens with the Strength Phase.",
+        "One-Arm Push-Up, Your goal - opens with the Strength Phase.",
+        "Your daily sessions stay the same with or without a goal.",
+        "Change goal",
+    ]
+
+    func testThePlanAtTheDefaultAndLargestTextSizesAndInVoiceOverOrder() async throws {
+        let model = try await model(premium: true, goal: "push_one_arm")
+        let labels = try await show(model)
+        try capture(through: "Change goal", named: "plan-default.png")
+        assertOrder(Self.planOrder, in: labels)
+
+        let largest = try await show(model, height: 5200, textSize: .accessibility5)
+        try capture(through: "Change goal", named: "plan-largest-text.png")
+        assertOrder(Self.planOrder, in: largest)
+    }
+
+    func testThePickerAtTheDefaultAndLargestTextSizesAndInVoiceOverOrder() async throws {
+        let model = try await model(premium: true, goal: "push_one_arm")
+        let order = ["TOP MOVES", "One-Arm Push-Up", "Single-Arm Supine Floor Row", "Pistol Squat", "Long-Lever Single-Leg Bridge", "L-Sit",
+                     "PUSH", "One-Legged Push-Up", "PULL", "LEGS", "CORE", "Remove goal"]
+        for (name, textSize, height) in [("picker-default", DynamicTypeSize.large, CGFloat(3600)), ("picker-largest-text", .accessibility5, 8200)] {
+            let labels = try await show(
+                GoalPickerView(choices: model.goalChoices, currentGoalId: "push_one_arm", save: { _ in true }),
+                height: height, textSize: textSize
+            )
+            assertOrder(order, in: labels)
+            try capture(through: "Remove goal", named: "\(name).png")
+        }
+        let root = try XCTUnwrap(window?.rootViewController?.view)
+        let goal = try XCTUnwrap(AccessibilityTree.element(labeled: "One-Arm Push-Up", in: root))
+        XCTAssertTrue(goal.accessibilityTraits.contains([.button, .selected]))
+        XCTAssertEqual(goal.accessibilityValue, "Push, Needs the Strength Phase")
+    }
+}
