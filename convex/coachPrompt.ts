@@ -244,11 +244,14 @@ export function contextMessage(records: ContextRecords): string {
 
   if (records.customWorkouts.length > 0) {
     lines.push("");
-    lines.push("Custom Workouts they accepted, newest first:");
+    lines.push("Custom Workouts they saved, newest first:");
     for (const workout of records.customWorkouts) {
       const title = typeof workout.title === "string" ? workout.title : "Custom Workout";
       const played = Array.isArray(workout.playedAt) ? workout.playedAt.length : 0;
-      lines.push(`- ${title}: played ${played} time${played === 1 ? "" : "s"}.`);
+      // Only a workout the Coach wrote names the proposal it came from (ADR-0031). Without the difference
+      // spelled out, the Coach takes credit for workouts the user built.
+      const author = typeof workout.proposalId === "string" ? "you wrote it and they accepted it" : "they built it themselves, not you";
+      lines.push(`- ${title} (${author}): played ${played} time${played === 1 ? "" : "s"}.`);
     }
   }
   return lines.join("\n");
