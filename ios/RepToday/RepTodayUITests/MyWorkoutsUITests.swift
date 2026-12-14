@@ -70,9 +70,13 @@ final class MyWorkoutsUITests: XCTestCase {
         // not finished one.
         XCTAssertTrue(app.buttons["Play Garage circuit"].waitForNonExistence(timeout: 5))
         let activity = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Garage circuit'"))
-        // From above the pinned bar, which My workouts makes taller under Start.
-        scrollUntil(activity.firstMatch.exists && activity.firstMatch.isHittable, in: app, from: 0.65, to: 0.30)
-        XCTAssertEqual(activity.count, 1, "one Outside Activity")
+        // From above the pinned bar, which My workouts makes taller under Start. "Log outside activity" ends
+        // the card, so every row it holds is on screen.
+        let log = app.buttons["Log outside activity"]
+        scrollUntil(log.exists && log.isHittable, in: app, from: 0.65, to: 0.35)
+        // XCUITest reports a row's button twice, one inside the other, so rows are told apart by place.
+        let rows = Set(activity.allElementsBoundByIndex.map { Int($0.frame.midY) })
+        XCTAssertEqual(rows.count, 1, "one Outside Activity, not rows at \(rows)")
         attach("08-today-after-replay")
         app.tab("Progress").tap()
         XCTAssertTrue(app.descendants(matching: .any)
