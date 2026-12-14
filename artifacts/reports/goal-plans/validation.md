@@ -26,7 +26,7 @@ Add `REPTODAY_WRITE_EVIDENCE=1` to the first test command to regenerate the pict
 | VT-5.3 Date | Dates match ones worked out by hand, move later after a missed week, and never fall before the Strength Phase can be earned when the goal needs it. | Pass |
 | VT-5.4 Levels | Beginner, intermediate and advanced users each see their own rungs to a one-arm push-up, with the Strength Phase step before the first locked rung. | Pass |
 | VT-5.5 Surface | A free or lapsed user sees the Premium invitation and a Premium user the goal, with and without history. Today reads the same for all three. | Pass |
-| VT-5.6 Sync | A goal set, changed or removed on one device reaches the other with the profile. A profile stored before goals still opens. | Pass |
+| VT-5.6 Sync | A goal set or removed on one device reaches the other after both sync. A profile stored before goals still opens. | Pass |
 | VT-5.7 Views | The plan and the picker are whole and readable at the default and largest text sizes, and VoiceOver reads them in order. | Pass |
 
 Each new test was also run once against a copy of the app with the behavior it guards broken, and each failed there.
@@ -50,4 +50,4 @@ The date rule needs no change when that lands.
 
 - A real purchase or lapse: the UI test sets the subscription with a Debug-only launch argument, because StoreKit test sessions do not reach an app launched by XCUITest.
 - VoiceOver on a device: the order and words are read from the live accessibility tree in the Simulator.
-- Two physical devices: VT-5.6 passes the profile through the same encoded form the account sync sends.
+- Two physical devices: VT-5.6 uses two separate stores and the app's own sync engine against a stand-in server.
