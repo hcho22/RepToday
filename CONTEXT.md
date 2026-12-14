@@ -248,12 +248,27 @@ The owning code is `Models/OutsideActivity.swift` (stored on-device as `CDOutsid
 ## Custom Workout
 
 A workout written by the **Coach** from the user's workout history, status and injury areas, which the user reviews, edits (swap, remove, reorder, change sets, reps, time or rest) and accepts before it plays ([ADR-0017](docs/adr/0017-coach-agent-on-convex.md)).
+*Decided, not built ([ADR-0031](docs/adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md)):* a Premium user will also build one without the Coach, and replay saved ones from Today; it counts the same way, as showing up only, whoever wrote it.
 It is a separate artifact, never a `SessionPolicy` write: a proposal lives only in the Coach conversation, and only an accepted Custom Workout is saved (on the device, in the Local store, and synced to the **Account**) or played (FR-11).
 Any bodyweight movement is allowed: a catalog movement shows its Trainer art, any other step is text only and never tracked.
 A draft never holds two catalog movements that never share a session (`Exercise.excludes`): the Coach's validator drops the later one ([ADR-0015](docs/adr/0015-practice-movement-bypasses-staple-gate.md), amendment).
 It plays in the hands-free player, and a played one is recorded as an **Outside Activity**, never a session, so it counts as showing up and never advances progression, Earned Reps or a Foundation.
 The group it gives at least a day off is the one with strictly the most sets among its catalog steps (squat and hinge count as Legs); a tie, or no grouped catalog step, names no group (FR-8).
 The owning code is `Models/CustomWorkout.swift`, `Services/Coach/CustomWorkoutService.swift` and `CustomWorkoutCompletionRecorder` (`Services/Coach/CoachProposalApplier.swift`).
+
+## Goal Plan
+
+*Decided, not built ([ADR-0029](docs/adr/0029-goal-plans-read-progress-and-never-steer.md)).*
+A Premium view of the way to one harder move, such as a first one-arm push-up: the rungs still to climb, the next checkpoint, and an estimated date that moves with the user's pace.
+It reads the user's progress and changes nothing: today's session, the Rotation, the climb and the earning of the **Strength Phase** are the same with or without one.
+
+## Spoken Coaching
+
+*Decided, not built ([ADR-0030](docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md)).*
+A Premium voice that guides a running session by ear alone: it names each move with its reps or seconds, says go and halfway, and counts down the last seconds on the clock.
+It does not count reps, so the user sets their own rep speed.
+It is off until the user turns it on, and it keeps going with the phone locked.
+It is not the **Coach**, which is a chat, nor the **Trainer**, who is drawn and silent.
 
 ## Focus Area
 
