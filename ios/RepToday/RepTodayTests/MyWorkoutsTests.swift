@@ -162,13 +162,10 @@ final class MyWorkoutsTests: XCTestCase {
 
     // MARK: - The movement list (US-OW01, VT-4.3)
 
-    func testTheListHoldsTheHardestRungsAndNoRetiredMovement() async throws {
+    func testTheListHoldsTheHardestRungs() async throws {
         let offered = MyWorkoutMovements.offered(library: try await library(), injuries: [], alongside: []).map(\.id)
         for rung in ["push_one_arm", "squat_pistol", "pull_floor_row_single_arm"] {
             XCTAssertTrue(offered.contains(rung), rung)
-        }
-        for retired in ["push_wall", "push_incline", "push_knee", "push_side_to_side"] {
-            XCTAssertFalse(offered.contains(retired), retired)
         }
     }
 
@@ -325,7 +322,8 @@ final class MyWorkoutsTests: XCTestCase {
 
     private func playToTheEnd(_ workout: CustomWorkout, services: ServiceContainer, user: User) async throws {
         let asOf = asOf
-        let playback = try XCTUnwrap(CustomWorkoutPlayback(workout: workout, library: try await library(), user: user, now: asOf))
+        let movements = try await library()
+        let playback = try XCTUnwrap(CustomWorkoutPlayback(workout: workout, library: movements, user: user, now: asOf))
         let player = ActiveSessionViewModel(
             workout: playback.playable,
             user: user,

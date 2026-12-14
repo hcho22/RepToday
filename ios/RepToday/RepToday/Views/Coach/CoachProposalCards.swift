@@ -405,12 +405,17 @@ struct CustomWorkoutStepRow: View {
     let prescription: PrescribedExercise
     let trainer: Trainer?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var thumbnail: CGFloat = 64
 
     private var isTextOnly: Bool { CustomWorkout.isTextOnly(exerciseId: prescription.exercise.id) }
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.smd) {
+        // Stacked at the accessibility sizes, so a movement's name keeps the row's whole width.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.smd))
+        layout {
             Group {
                 if isTextOnly {
                     // A step with no catalog movement has no picture: the empty stage holds a quiet
@@ -439,8 +444,8 @@ struct CustomWorkoutStepRow: View {
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             "\(prescription.exercise.displayName), \(ActiveSessionView.targetAccessibilityText(prescription))"

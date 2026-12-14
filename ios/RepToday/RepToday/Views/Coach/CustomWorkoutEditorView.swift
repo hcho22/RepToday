@@ -21,6 +21,7 @@ struct CustomWorkoutEditorView: View {
     private let original: CustomWorkout
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var workout: CustomWorkout
     @State private var editingStep: CustomWorkoutStep?
     @State private var swappingStep: CustomWorkoutStep?
@@ -194,11 +195,7 @@ struct CustomWorkoutEditorView: View {
 
     private var nameSection: some View {
         Section {
-            TextField(CustomWorkout.defaultTitle, text: $workout.title.limited(to: CustomWorkout.maxTitleLength))
-                .focused($nameFocused)
-                .submitLabel(.done)
-                .themeInputField(isFocused: nameFocused)
-                .accessibilityLabel(MyWorkoutsCopy.nameLabel)
+            WorkoutNameField(placeholder: CustomWorkout.defaultTitle, text: $workout.title, limit: CustomWorkout.maxTitleLength, isFocused: $nameFocused)
                 .listRowInsets(EdgeInsets())
         } header: {
             FieldLabel(MyWorkoutsCopy.nameLabel)
@@ -237,16 +234,19 @@ struct CustomWorkoutEditorView: View {
             nameFocused = false
             action()
         } label: {
-            HStack(spacing: Theme.Spacing.smd) {
+            // Stacked at the accessibility sizes, so the longest word keeps the row's whole width.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
+                : AnyLayout(HStackLayout(spacing: Theme.Spacing.smd))
+            layout {
                 ScaledIcon(icon: icon, size: 22)
                     .foregroundStyle(Theme.Colors.sun)
                 Text(title)
                     .font(Theme.Typography.headline)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
             }
-            .frame(minHeight: Theme.Spacing.minTouchTarget)
+            .frame(maxWidth: .infinity, minHeight: Theme.Spacing.minTouchTarget, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -370,10 +370,30 @@ struct CustomWorkoutEditorView: View {
     }
 }
 
-private extension Binding where Value == String {
-    /// The text, never longer than `length`: typing or pasting past it stops there.
-    func limited(to length: Int) -> Binding<String> {
-        Binding(get: { wrappedValue }, set: { wrappedValue = String($0.prefix(length)) })
+/// The name of a workout or a typed move: one line of at most `limit` characters, which wraps at the
+/// accessibility text sizes rather than being cut short.
+private struct WorkoutNameField: View {
+    let placeholder: String
+    @Binding var text: String
+    let limit: Int
+    @FocusState.Binding var isFocused: Bool
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        TextField(placeholder, text: limited, axis: dynamicTypeSize.isAccessibilitySize ? .vertical : .horizontal)
+            .focused($isFocused)
+            .submitLabel(.done)
+            .themeInputField(isFocused: isFocused)
+            .accessibilityLabel(MyWorkoutsCopy.nameLabel)
+    }
+
+    private var limited: Binding<String> {
+        Binding(get: { text }, set: { entered in
+            text = String(entered.filter { !$0.isNewline }.prefix(limit))
+            // A wrapping field types Return as a line break instead of submitting.
+            if entered.last?.isNewline == true { isFocused = false }
+        })
     }
 }
 
@@ -515,11 +535,7 @@ private struct CustomWorkoutStepEditor: View {
 
     private var typedMoveSection: some View {
         Section {
-            TextField("Bear crawl", text: $step.name.limited(to: CustomWorkout.maxTypedNameLength))
-                .focused($nameFocused)
-                .submitLabel(.done)
-                .themeInputField(isFocused: nameFocused)
-                .accessibilityLabel(MyWorkoutsCopy.nameLabel)
+            WorkoutNameField(placeholder: "Bear crawl", text: $step.name, limit: CustomWorkout.maxTypedNameLength, isFocused: $nameFocused)
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Theme.Spacing.smd, trailing: 0))
             ThemeSegmentedPicker(label: "Reps or time", options: [false, true], selection: timedBinding) { $0 ? "Time" : "Reps" }
                 .listRowInsets(EdgeInsets())

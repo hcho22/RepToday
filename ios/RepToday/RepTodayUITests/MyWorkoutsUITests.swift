@@ -68,8 +68,10 @@ final class MyWorkoutsUITests: XCTestCase {
 
         // One Outside Activity on Today, and no session: Progress is still the page of someone who has
         // not finished one.
+        XCTAssertTrue(app.buttons["Play Garage circuit"].waitForNonExistence(timeout: 5))
         let activity = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Garage circuit'"))
-        scrollUntil(activity.firstMatch.exists, in: app)
+        // From above the pinned bar, which My workouts makes taller under Start.
+        scrollUntil(activity.firstMatch.exists && activity.firstMatch.isHittable, in: app, from: 0.65, to: 0.30)
         XCTAssertEqual(activity.count, 1, "one Outside Activity")
         attach("08-today-after-replay")
         app.tab("Progress").tap()
@@ -84,6 +86,15 @@ final class MyWorkoutsUITests: XCTestCase {
         app.buttons["Build a workout"].tap()
         XCTAssertTrue(app.buttons["Restore purchases"].waitForExistence(timeout: 10), "Build opens the Premium screen")
         attach("11-premium-screen")
+        app.buttons["Close"].firstMatch.tap()
+
+        let delete = app.buttons["Delete Garage circuit"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        delete.tap()
+        app.buttons["Delete workout"].firstMatch.tap()
+        XCTAssertTrue(delete.waitForNonExistence(timeout: 5), "a lapsed member can delete it")
+        app.navigationBars["My workouts"].buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["My workouts"].waitForNonExistence(timeout: 5), "with none saved and no Premium, Today is unchanged again")
     }
 
     // MARK: Helpers
