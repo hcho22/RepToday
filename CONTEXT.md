@@ -259,11 +259,12 @@ The owning code is `Models/CustomWorkout.swift`, `Services/Coach/CustomWorkoutSe
 
 ## Goal Plan
 
-*Decided, not built ([ADR-0029](docs/adr/0029-goal-plans-read-progress-and-never-steer.md)).*
 A Premium view of the way to one harder move, such as a first one-arm push-up: the rungs still to climb, the next checkpoint, and an estimated date that moves with the user's pace.
 A user has one at a time and finds it on Progress.
 It is **reached** the first session the user completes that move as their own rung; a Practice Movement of it does not count.
 It reads the user's progress and changes nothing: today's session, the Rotation, the climb and the earning of the **Strength Phase** are the same with or without one.
+While a flagged injury area leaves the move's ladder out of sessions the plan is **paused**, and while Premium is off it is hidden; the goal is kept through both.
+Authoritative code: `Services/Progress/GoalPlan.swift`; the decision is [ADR-0029](docs/adr/0029-goal-plans-read-progress-and-never-steer.md).
 
 ## Spoken Coaching
 

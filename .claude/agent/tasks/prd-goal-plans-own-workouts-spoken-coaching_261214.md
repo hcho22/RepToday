@@ -1,6 +1,6 @@
 # PRD: Goal plans, your own workouts and spoken coaching (2026-12-14)
 
-- Status: **Approved (2026-12-14).** Nothing here is built yet.
+- Status: **Approved (2026-12-14).** M5 is implemented; see each milestone for the rest.
 - Story prefixes: `US-LC##` (locked-phone check), `US-VC##` (voice), `US-VL##` (voice on a locked phone), `US-OW##` (own workouts), `US-GP##` (goal plans), `US-PW##` (Premium wording).
 - Decisions: [ADR-0029](../../../docs/adr/0029-goal-plans-read-progress-and-never-steer.md), [ADR-0030](../../../docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md), [ADR-0031](../../../docs/adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md), [ADR-0032](../../../docs/adr/0032-goal-plans-own-workouts-and-voice-ship-before-launch.md).
 - Terms: `CONTEXT.md` -> "Goal Plan", "Spoken Coaching", "Custom Workout".
@@ -239,37 +239,37 @@ The words come from one pure function of the session step, so they are testable 
 
 ### US-GP01: Pick a goal
 
-- [ ] On Progress, a Premium user picks one goal, including before any session is logged.
-- [ ] The top moves of the four Foundations are offered first, and any harder rung on a ladder can be chosen.
-- [ ] A move the user already has cannot be chosen.
-- [ ] The goal can be changed or removed at any time.
-- [ ] The goal is stored with the user's profile and syncs with the account.
+- [x] On Progress, a Premium user picks one goal, including before any session is logged.
+- [x] The top moves of the four Foundations are offered first, and any harder rung on a ladder can be chosen.
+- [x] A move the user already has cannot be chosen.
+- [x] The goal can be changed or removed at any time.
+- [x] The goal is stored with the user's profile and syncs with the account.
 
 ### US-GP02: See the way there
 
-- [ ] The plan lists the rungs from the user's own rung to the goal, with the next checkpoint marked.
-- [ ] A goal that needs the Strength Phase shows earning it as a step, with what is still missing.
-- [ ] The plan is read from the same logic as the progression map and the phase progress, so they cannot disagree.
-- [ ] Nothing on the plan starts, locks or changes a session.
+- [x] The plan lists the rungs from the user's own rung to the goal, with the next checkpoint marked.
+- [x] A goal that needs the Strength Phase shows earning it as a step, with what is still missing.
+- [x] The plan is read from the same logic as the progression map and the phase progress, so they cannot disagree.
+- [x] Nothing on the plan starts, locks or changes a session.
 
 ### US-GP03: The estimated date
 
 The date is a pure function of the logs, the profile and an injected clock.
 
-- [ ] Sessions still needed come from the rep range and the climb rules for each rung left, starting at the user's Earned Reps.
-- [ ] The pace is how often that ladder was trained in the last 28 days.
-- [ ] With fewer than two such sessions, the pace comes from the weekly goal.
-- [ ] A goal behind the Strength Phase is never dated earlier than the phase can be earned.
-- [ ] The date is labeled as an estimate, and a missed week only moves it.
-- [ ] No screen says a plan failed or fell behind.
+- [x] Sessions still needed come from the rep range and the climb rules for each rung left, starting at the user's Earned Reps.
+- [x] The pace is how often that ladder was trained in the last 28 days.
+- [x] With fewer than two such sessions, the pace comes from the weekly goal.
+- [x] A goal behind the Strength Phase is never dated earlier than the phase can be earned.
+- [x] The date is labeled as an estimate, and a missed week only moves it.
+- [x] No screen says a plan failed or fell behind.
 
 ### US-GP04: Reached, paused and lapsed
 
-- [ ] The goal is reached the first session the user completes the move as their own rung.
-- [ ] A Practice Movement, a skipped move and a Custom Workout never reach it.
-- [ ] A reached goal says so once and offers the next one.
-- [ ] A goal on a ladder an injury area excludes is shown as paused, with the reason.
-- [ ] When Premium ends the plan is hidden, and it returns on renewal.
+- [x] The goal is reached the first session the user completes the move as their own rung.
+- [x] A Practice Movement, a skipped move and a Custom Workout never reach it.
+- [x] A reached goal says so once and offers the next one.
+- [x] A goal on a ladder an injury area excludes is shown as paused, with the reason.
+- [x] When Premium ends the plan is hidden, and it returns on renewal.
 
 ### Validation tests after M5
 
