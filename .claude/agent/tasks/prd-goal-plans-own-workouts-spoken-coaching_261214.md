@@ -196,28 +196,28 @@ The words come from one pure function of the session step, so they are testable 
 
 ### US-OW01: Build a workout
 
-- [ ] The user names the workout and adds steps from the app's movement list, or types a move with reps or seconds.
-- [ ] A typed name is at most 60 characters and shows as text only.
-- [ ] The existing Custom Workout limits apply.
-- [ ] The list leaves out movements the user's injury areas exclude, and never holds two movements that never share a session (`Exercise.excludes`).
-- [ ] The list includes harder rungs the daily session would not yet give, because a replay never advances a ladder.
-- [ ] Steps can be reordered, changed and removed, using the existing editor.
-- [ ] Building and saving work with no connection and involve no AI.
+- [x] The user names the workout and adds steps from the app's movement list, or types a move with reps or seconds.
+- [x] A typed name is at most 60 characters and shows as text only.
+- [x] The existing Custom Workout limits apply.
+- [x] The list leaves out movements the user's injury areas exclude, and never holds two movements that never share a session (`Exercise.excludes`).
+- [x] The list includes harder rungs the daily session would not yet give, because a replay never advances a ladder.
+- [x] Steps can be reordered, changed and removed, using the existing editor.
+- [x] Building and saving work with no connection and involve no AI.
 
 ### US-OW02: Keep and replay
 
-- [ ] A "My workouts" row under Start on Today opens the list, which holds built and accepted Coach-written workouts.
-- [ ] The row shows for Premium members and for anyone with a saved workout, including on a Rest Day.
-- [ ] A free user with no saved workout sees Today unchanged.
-- [ ] A saved workout plays in the hands-free player, two taps from Today.
-- [ ] A finished replay is recorded as an Outside Activity and gives its main group a day off, as now.
-- [ ] Saved workouts sync with the account and are erased by sign-out and account deletion, as now.
+- [x] A "My workouts" row under Start on Today opens the list, which holds built and accepted Coach-written workouts.
+- [x] The row shows for Premium members and for anyone with a saved workout, including on a Rest Day.
+- [x] A free user with no saved workout sees Today unchanged.
+- [x] A saved workout plays in the hands-free player, two taps from Today.
+- [x] A finished replay is recorded as an Outside Activity and gives its main group a day off, as now.
+- [x] Saved workouts sync with the account and are erased by sign-out and account deletion, as now.
 
 ### US-OW03: When Premium ends
 
-- [ ] Saved workouts still play and can be deleted.
-- [ ] Building and editing open the Premium screen.
-- [ ] Renewing restores building and editing with nothing lost.
+- [x] Saved workouts still play and can be deleted.
+- [x] Building and editing open the Premium screen.
+- [x] Renewing restores building and editing with nothing lost.
 
 ### Validation tests after M4
 
