@@ -250,7 +250,7 @@ final class MyWorkoutsTests: XCTestCase {
     func testTheListHoldsBuiltAndCoachWrittenWorkouts() async throws {
         let built = accepted(try await garageCircuit())
         var coach = CustomWorkout(draft: CoachFixture.draft, messageId: "m", proposalId: "p", library: try await library(), now: asOf.addingTimeInterval(-60))
-        coach.acceptedAt = asOf
+        coach.acceptedAt = asOf.addingTimeInterval(-60)
         let viewModel = try await makeViewModel(subscription: .free, saved: [built, coach])
         XCTAssertEqual(viewModel.workouts.map(\.isCoachWritten), [false, true])
     }
