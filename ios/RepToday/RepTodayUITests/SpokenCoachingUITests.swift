@@ -53,7 +53,7 @@ final class SpokenCoachingUITests: XCTestCase {
 
         row.tap()
 
-        XCTAssertTrue(app.buttons["Restore Purchases"].waitForExistence(timeout: 10), "the Premium screen did not open")
+        XCTAssertTrue(app.staticTexts["Go deeper with Premium"].waitForExistence(timeout: 10), "the Premium screen did not open")
         attachScreenshot(named: "02-premium-screen")
     }
 
