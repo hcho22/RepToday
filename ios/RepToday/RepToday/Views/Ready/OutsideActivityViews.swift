@@ -685,7 +685,7 @@ struct OutsideActivitySheet: View {
     }
 }
 
-private extension ToolbarItem {
+extension ToolbarItem {
     /// The sheet's Cancel and Save as plain text (`screens/T14-Log-Outside-Activity.html`), without the
     /// glass capsule iOS 26 puts behind a toolbar item.
     @ToolbarContentBuilder

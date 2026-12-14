@@ -464,7 +464,7 @@ struct ServiceContainer {
             )
             ?? NoOpAnalyticsService()
         let premiumSessionAuthority = PremiumSessionAuthority()
-        let subscriptionService = StoreKitSubscriptionService.live(
+        let subscriptionService = resolveSubscriptionService(
             analytics: resolvedAnalyticsService,
             premiumSessionAuthority: premiumSessionAuthority
         )
@@ -557,6 +557,23 @@ struct ServiceContainer {
             profilePhotoStore: profilePhotoStore,
             accountProfileImageService: accountProfileImageService
         )
+    }
+
+    /// StoreKit, except on a Debug launch that names a tier (`-RepTodaySubscription premium` or `free`): a
+    /// StoreKit test session does not reach an app XCUITest launches, so a suite could not open a Premium
+    /// screen at all.
+    private static func resolveSubscriptionService(
+        analytics: any AnalyticsServiceProtocol,
+        premiumSessionAuthority: PremiumSessionAuthority
+    ) -> any SubscriptionServiceProtocol {
+        #if DEBUG
+        if let tier = UserDefaults.standard.string(forKey: "RepTodaySubscription").flatMap(SubscriptionTier.init(rawValue:)) {
+            return MockSubscriptionService(
+                subscription: Subscription(tier: tier, provider: .apple, expiresAt: nil, trialEndsAt: nil)
+            )
+        }
+        #endif
+        return StoreKitSubscriptionService.live(analytics: analytics, premiumSessionAuthority: premiumSessionAuthority)
     }
 
     /// The account sign-in for this build: Clerk when the build carries a publishable key. Without
