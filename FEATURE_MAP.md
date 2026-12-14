@@ -306,6 +306,12 @@ What: leaves the session; a session from Today can be resumed there.
 Where: the segmented bar between the X and the pause button.
 What: shows how far through the session you are; it is not a button.
 
+### Spoken coaching
+Where: the speaker button left of Pause, only for a Premium user.
+What: turns the voice that names each move and counts you down on or off.
+Also called: voice, speaker button.
+Code: `Services/SpokenCoaching/`
+
 ### Pause and Resume
 Where: the round button in the top-right corner, while a timer runs.
 What: freezes the timer, then continues it.
@@ -663,6 +669,10 @@ What: opens the Focus Areas screen.
 ### Suggest Apple Health workouts
 Where: the switch under Training.
 What: turns Apple Health suggestions on Today on or off.
+
+### Spoken coaching
+Where: under the Workouts heading.
+What: turns the workout voice on or off for a Premium user; for a free user it is marked Premium and opens the Premium screen.
 
 ### Areas to protect
 Where: under Training safety.

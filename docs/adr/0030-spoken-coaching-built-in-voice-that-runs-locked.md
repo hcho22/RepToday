@@ -1,6 +1,6 @@
 # ADR-0030: Spoken coaching uses the built-in voice and keeps going when the phone is locked
 
-- Status: Accepted (decided 2026-12-14); not built.
+- Status: Accepted (decided 2026-12-14). The voice is built with the app open (US-VC01...US-VC03); keeping a session going with the phone locked is not built.
 
 The continuous-circuit plan (US-CC10) ruled out spoken callouts so the app would not compete with music or VoiceOver, and the player pauses when the app leaves the screen.
 We decided to add an audio-only voice, off until turned on, that lowers other audio, stays quiet under VoiceOver, and keeps the session running with the phone locked.

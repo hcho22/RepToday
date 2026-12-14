@@ -2277,3 +2277,25 @@ A Premium user builds a Custom Workout of their own and replays it, or one the C
   It reads what the app already syncs, so the backend can be deployed before or after the app; until it is, the Coach may take a built workout for its own.
 - **Usage data.** The Premium screen reports `my_workouts` as where it was opened from; there is no new event.
 - **Testing.** The Simulator cannot buy Premium, so the touch test launches a Debug build with `-RepTodaySubscription premium` (`ServiceContainer.resolveSubscriptionService`), as the goal plan suite does.
+
+## Spoken coaching with the app open (M2, US-VC01...US-VC03, 2026-12-14)
+
+A Premium user can follow a session by ear while the app is on screen: a voice names each move, says go and halfway, and counts the last three seconds ([ADR-0030](adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md)).
+Keeping the session going with the phone locked is M3 and is not built: leaving the app still pauses the session, and stops the voice.
+
+- **What it says.** `SpokenCoachingScript.line(for:)` is the one place the words live, a pure function of a `SpokenCoachingMoment`.
+  It names a move by `Exercise.displayName`, so a move the user typed in a Custom Workout is spoken as they typed it, and gives one set's target.
+- **When it says it.** `ActiveSessionViewModel` tells `SpokenCoach` what happened (a rest, an effort, a tick, a pause, added time, a swap, the end) and it picks the line.
+  Every line cuts off the one before it.
+  The last three seconds are three separate lines, each on its own second, so a pause, a skip or added time has no long sentence to leave behind.
+  A pause stops the voice mid-word; resuming says the cut sentence again, except a count or "Halfway.", which would no longer be true.
+  An effort whose move was named during the rest opens with "Go." alone; one reached by a skip, a swap or a cut rest is named first.
+  A countdown is left out, not started part-way, when the opening line has not had time to end.
+- **Other sound.** `SystemSpokenCoachingSpeaker` uses the iPhone's built-in English voice, which needs no network.
+  `SessionAudioDucking` holds the app's one audio session for both the tones and the voice: music is lowered at the first sound and restored after the last.
+  While the voice is audible `fireCue` withholds every tone and keeps every vibration; under VoiceOver the voice and the tones are both silent.
+- **Who has it.** The speaker button and the Settings switch read `PremiumSessionAuthority`.
+  A fresh process starts there as free until something reads the App Store, which used to happen only on Progress, the Coach and the Premium screen, so Today, the workout and Settings now read it too (`ServiceContainer.refreshPremiumAccess()`).
+  Today reads it so the first move of a session is named in full.
+- **The choice** is `AppState.spokenCoachingEnabled`, off by default, kept on the phone and never synced. Signing out or deleting the account leaves it, like the other per-phone choices.
+- **The Premium screen** opened from Settings reports `paywall_shown` with the new `entry_point` value `spoken_coaching`; no event was added.

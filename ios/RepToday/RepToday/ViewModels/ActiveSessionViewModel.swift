@@ -239,8 +239,62 @@ final class ActiveSessionViewModel {
     /// Fire the cue for `cue` through the player, withholding the audio tone (but never the haptic) when
     /// VoiceOver is running so it cannot talk over speech (US-CC10). The single choke point every cue
     /// goes through, so the VoiceOver decision lives in exactly one place.
+    ///
+    /// While the voice is on it speaks in place of the tones, so the tone is withheld then too (US-VC03).
     private func fireCue(_ cue: SessionCue) {
-        cuePlayer.play(cue, suppressAudio: voiceOverActive())
+        cuePlayer.play(cue, suppressAudio: voiceOverActive() || spokenCoach?.isAudible == true)
+    }
+
+    // MARK: - Spoken coaching (US-VC02)
+
+    /// The Premium voice. `nil` until the player screen attaches it: without it a session sounds as it always
+    /// has.
+    @ObservationIgnored private var spokenCoach: SpokenCoach?
+
+    /// Give the session its voice, before `start()`. `isOn` is read at each moment, so turning the voice off
+    /// or losing Premium takes effect at once.
+    func attachSpokenCoaching(speaker: SpokenCoachingSpeaker, isOn: @escaping () -> Bool) {
+        guard spokenCoach == nil else { return }
+        spokenCoach = SpokenCoach(speaker: speaker, isOn: isOn, voiceOverActive: voiceOverActive)
+    }
+
+    /// The voice was turned on or off mid-session, by the user, by Premium or by VoiceOver.
+    func spokenCoachingAudibilityChanged(asOf date: Date) {
+        let isCounting = hasStarted && isCountingDown
+        spokenCoach?.audibilityChanged(
+            situation: isCounting ? currentMoment : nil,
+            isPaused: isRestPaused || isHoldPaused || isWorkWindowPaused,
+            at: date
+        )
+    }
+
+    /// The session closed: nothing more is said.
+    func stopSpokenCoaching() { spokenCoach?.stop() }
+
+    /// Where the session is, for a voice turned on part-way through.
+    private var currentMoment: SpokenCoachingMoment? {
+        guard let move = currentStep?.prescription else { return nil }
+        guard isResting else { return .current(move) }
+        return isSwitchingSides ? .switchSides : .rest(next: move)
+    }
+
+    private func speakRestStart() {
+        guard let move = currentStep?.prescription else { return }
+        spokenCoach?.restStarted(next: move, isSwitchingSides: isSwitchingSides, at: now())
+    }
+
+    private func speakEffortStart() {
+        guard let move = currentStep?.prescription else { return }
+        spokenCoach?.effortStarted(move, at: now())
+    }
+
+    /// Let the voice count a running countdown down. A paused one, or a restored rest running behind the
+    /// first-run explainer before `start()`, says nothing.
+    private func speakCountdown(_ countdown: Countdown?, isEffort: Bool, asOf date: Date) {
+        guard hasStarted, let countdown, !countdown.isPaused else { return }
+        spokenCoach?.tick(
+            remaining: countdown.remaining(asOf: date), total: countdown.total, isEffort: isEffort, at: date
+        )
     }
 
     /// The engine seam the swap runs through (US-C08). `nil` when the player is built without an
@@ -468,7 +522,11 @@ final class ActiveSessionViewModel {
         // Captured before the `startedAt == nil` branch below sets it: a genuine first start enters with
         // no origin, a cold relaunch/resume into an already-started session enters with one.
         let isResumeEntry = startedAt != nil
+        let isFirstStart = !hasStarted
         hasStarted = true
+        // A session resumed in the middle of a rest opens no countdown below, so the voice names that rest
+        // here (US-VC02).
+        if isFirstStart, isResting { speakRestStart() }
         if startedAt == nil {
             startedAt = now()
             // US-T10: `session_started` fires once per session, inside the same `startedAt == nil`
@@ -815,6 +873,7 @@ final class ActiveSessionViewModel {
         // A swap reshapes the slot and ends the running countdown, so any user pause is stale (US-CC06):
         // whether the swap substitutes or comes back `.noAlternative`, a fresh countdown re-arms un-paused.
         clearUserPause()
+        spokenCoach?.stop()
         defer {
             isSwapping = false
             settledSwapCount += 1
@@ -959,12 +1018,14 @@ final class ActiveSessionViewModel {
         restContext = context
         restCue = cue
         if let cue { fireCue(cue) }
+        speakRestStart()
     }
 
     /// End the rest and fire the completion cue exactly once, but only if the running rest has reached
     /// zero. Idempotent and safe to call every tick from the view's timeline (a paused or unfinished
     /// rest is left untouched), so the auto-advance and haptic fire once at the right instant.
     func completeRestIfElapsed(asOf date: Date) {
+        speakCountdown(rest, isEffort: false, asOf: date)
         guard rest?.hasElapsed(asOf: date) == true else { return }
         // The rest itself fires no cue at its end (US-CC10): the boundary-crossing cue belongs to what
         // comes next - the `.go` a revealed work window fires as it auto-starts below - so a rest ending
@@ -1000,6 +1061,7 @@ final class ActiveSessionViewModel {
     func extendRest(by seconds: Int = ActiveSessionViewModel.restExtension) {
         guard isResting, seconds > 0 else { return }
         rest?.extend(by: seconds)
+        spokenCoach?.timeAdded(at: now())
         persist()
     }
 
@@ -1105,6 +1167,7 @@ final class ActiveSessionViewModel {
     func startHold() {
         guard canStartHold, let seconds = holdSecondsPerSide else { return }
         hold = Countdown(seconds: seconds, from: now())
+        speakEffortStart()
     }
 
     /// End the hold leg at zero, firing the completion cue exactly once. On the last side that also
@@ -1114,6 +1177,7 @@ final class ActiveSessionViewModel {
     /// call every tick from the view's ticker (a paused or unfinished leg is left untouched), so the cue fires once at the right instant
     /// and never per-tick.
     func completeHoldIfElapsed(asOf date: Date) {
+        speakCountdown(hold, isEffort: true, asOf: date)
         guard hold?.hasElapsed(asOf: date) == true else { return }
         let sides = holdSidesPerSet
         let finishedSide = holdSide
@@ -1138,6 +1202,7 @@ final class ActiveSessionViewModel {
         // stale (US-CC06) - the step returns to its idle Start-hold state with nothing left to resume.
         clearUserPause()
         endHold(fireFeedback: false)
+        spokenCoach?.stop()
     }
 
     /// Pause the running hold while the app is away, so the countdown freezes rather than blowing past
@@ -1259,6 +1324,7 @@ final class ActiveSessionViewModel {
         // guard makes this fire exactly once per window, never on an idempotent re-entry.
         didFireHalfway = false
         if !suppressGoCue { fireCue(.go) }
+        speakEffortStart()
     }
 
     /// True once the current work window has fired its `.halfway` cue, so the midpoint tone fires exactly
@@ -1287,6 +1353,7 @@ final class ActiveSessionViewModel {
     /// ticker (a paused or unfinished window is left untouched), so the cue fires once at the right
     /// instant and never per tick, and never for a set nobody performed.
     func completeWorkWindowIfElapsed(asOf date: Date) {
+        speakCountdown(workWindow, isEffort: true, asOf: date)
         guard workWindow?.hasElapsed(asOf: date) == true else { return }
         // End with the cue (the timer's verdict), then record + advance through the shared path.
         endWorkWindow(fireFeedback: true)
@@ -1358,6 +1425,7 @@ final class ActiveSessionViewModel {
         } else if isHolding {
             hold?.extend(by: seconds)
         }
+        spokenCoach?.timeAdded(at: now())
     }
 
     // MARK: - User pause (US-CC06)
@@ -1396,6 +1464,7 @@ final class ActiveSessionViewModel {
         pauseRest(asOf: date)
         pauseHold(asOf: date)
         pauseWorkWindow(asOf: date)
+        spokenCoach?.paused(at: date)
     }
 
     /// Resume a user pause (US-CC06), rescheduling the frozen countdown from its exact remainder so the
@@ -1407,6 +1476,7 @@ final class ActiveSessionViewModel {
         resumeRest(asOf: date)
         resumeHold(asOf: date)
         resumeWorkWindow(asOf: date)
+        spokenCoach?.resumed(at: date)
     }
 
     /// Pause every live countdown because the app is backgrounding (US-K02/O03/CC01). Unlike `pause`, it
@@ -1416,6 +1486,7 @@ final class ActiveSessionViewModel {
         pauseRest(asOf: date)
         pauseHold(asOf: date)
         pauseWorkWindow(asOf: date)
+        spokenCoach?.paused(at: date)
     }
 
     /// Resume every countdown paused by backgrounding when the app returns to the foreground - but never
@@ -1427,6 +1498,7 @@ final class ActiveSessionViewModel {
         resumeRest(asOf: date)
         resumeHold(asOf: date)
         resumeWorkWindow(asOf: date)
+        spokenCoach?.resumed(at: date)
     }
 
     /// Clear a user pause because the play head is advancing or the slot is being reshaped (US-CC06): the
@@ -1570,6 +1642,7 @@ final class ActiveSessionViewModel {
         // mid-flight) routes through - so the win is durable even if the user quits on the completion screen.
         completedLog = buildCompletionLog()
         recordCompletion()
+        spokenCoach?.sessionCompleted(at: now())
     }
 
     // MARK: - Lifecycle telemetry (US-T10)

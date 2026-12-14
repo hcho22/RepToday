@@ -98,6 +98,8 @@ enum EntryPoint: String, Codable, CaseIterable, Identifiable, Hashable {
     case coachUpsell = "coach_upsell"
     /// Building or editing a workout without Premium, from My workouts (US-OW03).
     case myWorkouts = "my_workouts"
+    /// The "Spoken coaching" row a free user taps in Settings (US-VC01).
+    case spokenCoaching = "spoken_coaching"
 
     var id: String { rawValue }
 }

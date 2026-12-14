@@ -1,6 +1,6 @@
 # PRD: Goal plans, your own workouts and spoken coaching (2026-12-14)
 
-- Status: **Approved (2026-12-14).** M5 is implemented; see each milestone for the rest.
+- Status: **Approved (2026-12-14).** M2 and M5 are implemented; see each milestone for the rest.
 - Story prefixes: `US-LC##` (locked-phone check), `US-VC##` (voice), `US-VL##` (voice on a locked phone), `US-OW##` (own workouts), `US-GP##` (goal plans), `US-PW##` (Premium wording).
 - Decisions: [ADR-0029](../../../docs/adr/0029-goal-plans-read-progress-and-never-steer.md), [ADR-0030](../../../docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md), [ADR-0031](../../../docs/adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md), [ADR-0032](../../../docs/adr/0032-goal-plans-own-workouts-and-voice-ship-before-launch.md).
 - Terms: `CONTEXT.md` -> "Goal Plan", "Spoken Coaching", "Custom Workout".
@@ -112,11 +112,11 @@ Acceptance criteria:
 
 ### US-VC01: Turn the voice on and off
 
-- [ ] A Premium user sees a speaker button on the workout screen, at least 60 pt, with a spoken label and state.
-- [ ] The voice is off until turned on, and the choice is remembered on that phone.
-- [ ] Settings has a "Spoken coaching" switch. For a free user it is marked Premium and opens the Premium screen.
-- [ ] A free user sees no speaker button during a workout, and no Premium screen ever appears inside a running session.
-- [ ] When Premium ends, the voice stops and tones return.
+- [x] A Premium user sees a speaker button on the workout screen, at least 60 pt, with a spoken label and state.
+- [x] The voice is off until turned on, and the choice is remembered on that phone.
+- [x] Settings has a "Spoken coaching" switch. For a free user it is marked Premium and opens the Premium screen.
+- [x] A free user sees no speaker button during a workout, and no Premium screen ever appears inside a running session.
+- [x] When Premium ends, the voice stops and tones return.
 
 ### US-VC02: What the voice says
 
@@ -132,18 +132,18 @@ The words come from one pure function of the session step, so they are testable 
 | The second side of a per-side hold | "Switch sides." |
 | The session ends | "Session complete." |
 
-- [ ] The voice never counts reps and gives no form advice.
-- [ ] A typed move is spoken by the name the user gave it.
-- [ ] A new cue cuts off a stale one, so the voice never runs behind the clock.
-- [ ] The voice covers daily, Recovery and Custom Workout sessions.
-- [ ] Skip, Swap, Pause and "+ More time" never leave an old sentence speaking or an old countdown firing.
+- [x] The voice never counts reps and gives no form advice.
+- [x] A typed move is spoken by the name the user gave it.
+- [x] A new cue cuts off a stale one, so the voice never runs behind the clock.
+- [x] The voice covers daily, Recovery and Custom Workout sessions.
+- [x] Skip, Swap, Pause and "+ More time" never leave an old sentence speaking or an old countdown firing.
 
 ### US-VC03: Living with other sound
 
-- [ ] The voice lowers music and podcasts and restores them, never stopping them.
-- [ ] It replaces the tones for the moments it speaks, and vibrations stay as now.
-- [ ] With VoiceOver running the voice is silent and vibrations stay.
-- [ ] Speech is on-device, English, and works in airplane mode.
+- [x] The voice lowers music and podcasts and restores them, never stopping them.
+- [x] It replaces the tones for the moments it speaks, and vibrations stay as now.
+- [x] With VoiceOver running the voice is silent and vibrations stay.
+- [x] Speech is on-device, English, and works in airplane mode.
 
 ### Validation tests after M2
 

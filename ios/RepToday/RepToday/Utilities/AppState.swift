@@ -129,6 +129,13 @@ final class AppState {
         }
     }
 
+    /// Whether the user turned the spoken coaching on (US-VC01). Off by default, and this phone's own
+    /// choice: never synced, and kept through sign-out like the phone's other sound settings. Only a
+    /// Premium user hears it, so this records the choice, not the access.
+    var spokenCoachingEnabled: Bool {
+        didSet { userDefaults.set(spokenCoachingEnabled, forKey: Keys.spokenCoachingEnabled) }
+    }
+
     /// Apple Health workouts the user answered "Ignore" to, so they are never suggested again.
     private(set) var dismissedHealthWorkoutIds: Set<UUID> {
         didSet {
@@ -682,6 +689,7 @@ final class AppState {
         hasSeenClassicsUpdateNote = userDefaults.bool(forKey: Keys.hasSeenClassicsUpdateNote)
 
         healthWorkoutSuggestionsEnabled = userDefaults.bool(forKey: Keys.healthWorkoutSuggestionsEnabled)
+        spokenCoachingEnabled = userDefaults.bool(forKey: Keys.spokenCoachingEnabled)
         dismissedHealthWorkoutIds = Set(
             (userDefaults.stringArray(forKey: Keys.dismissedHealthWorkoutIds) ?? []).compactMap(UUID.init(uuidString:))
         )
@@ -808,6 +816,7 @@ final class AppState {
             "Account.legacyICloudDeletionOwed",
         ]
         static let healthWorkoutSuggestionsEnabled = "AppState.healthWorkoutSuggestionsEnabled"
+        static let spokenCoachingEnabled = "AppState.spokenCoachingEnabled"
         static let dismissedHealthWorkoutIds = "AppState.dismissedHealthWorkoutIds"
         static let accountUserId = "AppState.accountUserId"
         static let accountEmail = "AppState.accountEmail"

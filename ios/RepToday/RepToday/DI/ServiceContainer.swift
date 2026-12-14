@@ -54,6 +54,9 @@ struct ServiceContainer {
     let todayChoices: any TodayChoicesStoring
     /// Training reminders, as on-device notifications (M4, US-CA08).
     let reminders: CoachReminderService
+    /// The voice of the spoken coaching (US-VC03): the iPhone's own in the app, silent in the mock container.
+    /// A test swaps in one that records what it is asked to say.
+    var spokenCoachingSpeaker: any SpokenCoachingSpeaker
     /// Whether this phone is linked to an account, read fresh on every call. What asks for sign-in - the
     /// Coach and buying Premium - reads it here, so nothing contacts an account that is not there
     /// (ADR-0024). `true` by default: the mock container stands for a signed-in user.
@@ -87,6 +90,18 @@ struct ServiceContainer {
         accountProfileImageService.map { ProfilePhotoSync(store: profilePhotoStore, remote: $0) }
     }
 
+    /// Read this process's Premium access again, for a screen that shows something only to Premium. A fresh
+    /// app process starts as free until something reads it.
+    @MainActor
+    func refreshPremiumAccess() async {
+        let token = premiumSessionAuthority.beginRead()
+        do {
+            premiumSessionAuthority.acceptSnapshot(try await subscriptionService.currentSubscriptionGrant(), token: token)
+        } catch {
+            premiumSessionAuthority.acceptReadFailure(token: token)
+        }
+    }
+
     init(
         exerciseService: any ExerciseServiceProtocol,
         workoutEngine: any WorkoutEngineProtocol,
@@ -112,6 +127,7 @@ struct ServiceContainer {
             scheduler: RecordingReminderNotificationScheduler()
         ),
         outsideActivityService: any OutsideActivityServiceProtocol = InMemoryOutsideActivityService(),
+        spokenCoachingSpeaker: any SpokenCoachingSpeaker = SilentSpokenCoachingSpeaker(),
         isAccountLinked: @escaping @Sendable () -> Bool = { true },
         accountAuthService: any AccountAuthServiceProtocol = StubAccountAuthService(),
         syncStore: any SyncStore = NoOpSyncStore(),
@@ -142,6 +158,7 @@ struct ServiceContainer {
         self.customWorkoutService = customWorkoutService
         self.todayChoices = todayChoices
         self.reminders = reminders
+        self.spokenCoachingSpeaker = spokenCoachingSpeaker
         self.isAccountLinked = isAccountLinked
         self.accountAuthService = accountAuthService
         self.syncStore = syncStore
@@ -548,6 +565,7 @@ struct ServiceContainer {
             todayChoices: todayChoices,
             reminders: reminders,
             outsideActivityService: outsideActivityService,
+            spokenCoachingSpeaker: SystemSpokenCoachingSpeaker(),
             isAccountLinked: { !(linkedAccountUserId() ?? "").isEmpty },
             accountAuthService: accountAuthService,
             syncStore: syncStore,

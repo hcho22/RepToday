@@ -3,14 +3,13 @@ import Foundation
 #if canImport(UIKit)
 import UIKit
 import AudioToolbox
-import AVFoundation
 #endif
 
 /// A distinct, non-verbal state cue for the hands-free follow-along player (US-CC10).
 ///
-/// The player is watched like a video with no spoken callouts, so each state the flow transitions
-/// through is marked by its own tone (and its own haptic), so the states are tellable apart by ear -
-/// and by touch when the tone is muted or withheld. One case per state:
+/// Each state the flow transitions through is marked by its own tone (and its own haptic), so the states
+/// are tellable apart by ear - and by touch when the tone is muted or withheld. While the Premium voice
+/// is on it speaks in place of the tones (`SpokenCoach`, US-VC03) and the haptics stay. One case per state:
 ///
 /// - `.go` - an effort begins; start the work now. Fires when a work window auto-starts (begin the
 ///   reps), and when a strength/primal training hold's first leg auto-starts (`autoStartHoldIfNeeded`,
@@ -37,12 +36,12 @@ enum SessionCue: CaseIterable {
 ///
 /// Every cue is **always** accompanied by a haptic (the project's "haptics with an audio alternative"
 /// convention), so a muted user - or one running VoiceOver, where the tone is withheld to avoid
-/// talking over speech - still perceives the state change. `suppressAudio` carries that VoiceOver
-/// decision to the boundary so it is observable in tests through the same spy seam: when it is set the
+/// talking over speech - still perceives the state change. `suppressAudio` carries that decision
+/// (VoiceOver running, or the spoken coaching speaking instead) to the boundary so it is observable in tests through the same spy seam: when it is set the
 /// haptic still fires but the tone does not.
 protocol SessionCuePlayer {
     /// Fire the cue for `cue`: a distinct haptic always, plus a distinct audio tone unless
-    /// `suppressAudio` is set (VoiceOver running, so the tone would collide with speech).
+    /// `suppressAudio` is set (VoiceOver or the spoken coaching, so the tone would collide with speech).
     func play(_ cue: SessionCue, suppressAudio: Bool)
 }
 
@@ -61,14 +60,9 @@ func isVoiceOverRunningNow() -> Bool {
 /// headless test process) it is a no-op, so the view model can default to it everywhere without a
 /// compile guard at the call site.
 ///
-/// **Ducking (the load-bearing part of US-CC10's "lowers, does not stop"):** the shared `AVAudioSession`
-/// is configured `.playback` with `.duckOthers`, so playing a tone lowers - rather than interrupts -
-/// any music or podcast, and deactivating with `.notifyOthersOnDeactivation` restores it to full
-/// volume. `.playback` (not `.ambient`) is deliberate: a follow-along workout cue must be audible over
-/// the silent switch while media plays, and the haptic covers a user who has turned media volume down.
-/// The session is activated on the first overlapping tone and deactivated only once the last tone
-/// finishes (a small in-flight counter), so back-to-back cues - a `.done` immediately followed by a
-/// `.transition` - never cut each other's duck short or thrash the session.
+/// **Ducking (the load-bearing part of US-CC10's "lowers, does not stop"):** a tone lowers the user's
+/// music or podcast while it plays and then restores it, through `SessionAudioDucking`, which owns the
+/// audio session the tones and the voice share.
 ///
 /// **VoiceOver coordination:** on-device this is only fully real with VoiceOver actually speaking; the
 /// view model decides suppression from `UIAccessibility.isVoiceOverRunning` and passes it here as
@@ -116,68 +110,17 @@ struct SystemSessionCuePlayer: SessionCuePlayer {
         }
     }
 
-    // MARK: - Ducking lifecycle
-
-    /// Serialises the in-flight tone count and the session activate/deactivate so overlapping cues
-    /// cannot race the shared `AVAudioSession`.
-    private static let duckQueue = DispatchQueue(label: "com.reptoday.session-cue.duck")
-    private static var inFlightTones = 0
-    private static var liveToneTokens: Set<Int> = []
-    private static var nextToneToken = 0
-    private static var didConfigureCategory = false
-
-    /// A ceiling on how long a single tone may keep the session ducked. The built-in cues are short
-    /// (well under a second), so this only ever fires as a safety net when a completion callback is
-    /// missed - long enough never to cut a real tone short, short enough that a dropped callback cannot
-    /// leave the user's audio ducked for more than a beat.
+    /// Longer than any tone, so the music is released even if a completion callback never arrives.
     private static let toneSafetyTimeout: DispatchTimeInterval = .seconds(5)
 
-    /// Duck the user's audio, play the tone, then restore the audio once the tone finishes. Ducking
-    /// begins on the first overlapping tone and ends only when the last one completes, so a rapid
-    /// `.done` -> `.transition` pair ducks once across both rather than restoring between them.
-    ///
-    /// Each tone is retired exactly once - whichever of its completion callback or its safety deadline
-    /// arrives first - so a missed `AudioServicesPlaySystemSoundWithCompletion` callback can never
-    /// strand `inFlightTones` above zero and leave the user's audio permanently ducked.
+    /// Lower the user's audio, play the tone, then restore the audio once the tone finishes.
     private static func playDuckedTone(_ id: SystemSoundID) {
-        duckQueue.async {
-            configureCategoryIfNeeded()
-            if inFlightTones == 0 {
-                try? AVAudioSession.sharedInstance().setActive(true)
-            }
-            let token = nextToneToken
-            nextToneToken += 1
-            liveToneTokens.insert(token)
-            inFlightTones += 1
+        SessionAudioDucking.queue.async {
+            let token = SessionAudioDucking.begin(timeout: toneSafetyTimeout)
             AudioServicesPlaySystemSoundWithCompletion(id) {
-                duckQueue.async { retireTone(token) }
-            }
-            // Safety net: if the completion callback is ever dropped, retire the tone anyway so the
-            // duck is always released. A no-op if the callback already retired this token.
-            duckQueue.asyncAfter(deadline: .now() + toneSafetyTimeout) {
-                retireTone(token)
+                SessionAudioDucking.queue.async { SessionAudioDucking.end(token) }
             }
         }
-    }
-
-    /// Retire a single in-flight tone, restoring the user's audio to full volume once the last one is
-    /// gone. Idempotent per token (guarded by `liveToneTokens`), so the completion callback and the
-    /// safety deadline racing for the same tone decrement `inFlightTones` at most once between them.
-    private static func retireTone(_ token: Int) {
-        guard liveToneTokens.remove(token) != nil else { return }
-        inFlightTones = max(0, inFlightTones - 1)
-        if inFlightTones == 0 {
-            // Restore the user's audio to full volume.
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        }
-    }
-
-    private static func configureCategoryIfNeeded() {
-        guard !didConfigureCategory else { return }
-        // `.playback` + `.duckOthers`: our short tone lowers the user's music/podcast for its duration
-        // instead of stopping it, and is audible over the silent switch during a workout.
-        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
-        didConfigureCategory = true
     }
     #endif
 }

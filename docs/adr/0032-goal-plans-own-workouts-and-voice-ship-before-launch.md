@@ -1,6 +1,6 @@
 # ADR-0032: Goal plans, own workouts and spoken coaching ship before launch, in six milestones
 
-- Status: Accepted (decided 2026-12-14); not built.
+- Status: Accepted (decided 2026-12-14). M2, the voice with the app open, is built; the other milestones are not.
 
 The three Premium additions could have followed the first public App Store release as updates.
 We decided the release waits for all of them, including the voice on a locked phone, so that Premium is complete on the first day.

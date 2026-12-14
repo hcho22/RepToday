@@ -116,6 +116,9 @@ struct ReadyView: View {
             await refreshHealthSuggestions()
             await savedWorkouts
         }
+        // Read here so a Premium session opens already knowing it: the first move is then said aloud in full
+        // (US-VC01).
+        .task { await services.refreshPremiumAccess() }
         // A workout recorded on a watch while the app sat in the background is offered on return.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refreshHealthSuggestions() } }
