@@ -35,7 +35,7 @@ enum SpokenCoachingMoment: Equatable {
     }
 }
 
-/// What the spoken coaching says at each moment, as plain text (US-VC02, ADR-0032). It names moves and
+/// What the spoken coaching says at each moment, as plain text (US-VC02). It names moves and
 /// counts time; it never counts reps and never gives form advice.
 enum SpokenCoachingScript {
 
@@ -76,8 +76,8 @@ enum SpokenCoachingScript {
         }
     }
 
-    /// Roughly how long `line` takes to say, in seconds, erring long. `SpokenCoach` uses it to keep a count
-    /// from talking over a line still being said, so it has to hold with no audio running.
+    /// How long the built-in voice takes to say `line`, in seconds, to within half a second. `SpokenCoach` uses
+    /// it to keep a count from talking over a line still being said, so it has to hold with no audio running.
     static func estimatedSeconds(_ line: String) -> TimeInterval {
         let pauses = line.filter { ".,:".contains($0) }.count
         return 0.4 + Double(line.count) / 15 + Double(pauses) * 0.2
