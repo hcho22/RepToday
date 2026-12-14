@@ -104,6 +104,7 @@ final class TestApp {
     ///     Debug builds only), which the Simulator cannot run for real.
     ///   - keepsRefusedAge: keeps an answer under 16 an earlier launch left on the simulator (ADR-0026),
     ///     for the suite that asserts it is kept. Every other launch starts without one.
+    ///   - voiceOff: starts with the spoken coaching off, whatever an earlier launch left on the simulator.
     ///   - syncOffline: takes the account backend offline for this launch (Debug builds only), the
     ///     Simulator's stand-in for airplane mode.
     ///   - subscription: the tier this launch has (`premium`, `free`; Debug builds only), for the screens a
@@ -118,6 +119,7 @@ final class TestApp {
         offersSignIn: Bool = false,
         accountMethod: String? = nil,
         appleDeletion: String? = nil,
+        voiceOff: Bool = false,
         syncOffline: Bool = false,
         keepsRefusedAge: Bool = false,
         subscription: String? = nil
@@ -144,6 +146,9 @@ final class TestApp {
         }
         if !keepsRefusedAge {
             arguments += ["-AppState.refusedAccountAge", "none"]
+        }
+        if voiceOff {
+            arguments += ["-AppState.spokenCoachingEnabled", "NO"]
         }
         if syncOffline {
             arguments += ["-RepTodaySyncOffline", "YES"]

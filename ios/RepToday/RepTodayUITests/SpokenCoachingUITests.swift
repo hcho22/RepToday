@@ -1,7 +1,8 @@
 import XCTest
 
 /// Who is offered the spoken coaching, through the running app (US-VC01): a Premium user has a speaker button
-/// in the workout, off until pressed; a free user has none, and is offered it only in Settings.
+/// in the workout that turns the voice on and off; a free user has none, and is offered it only in Settings.
+/// `SpokenCoachingControlsTests` owns that the voice is off on a new install.
 final class SpokenCoachingUITests: XCTestCase {
 
     private var app: TestApp!
@@ -19,7 +20,7 @@ final class SpokenCoachingUITests: XCTestCase {
     }
 
     /// Validation test 2.2 of the goal plans, own workouts and spoken coaching PRD.
-    func testOnlyAPremiumUserHasTheSpeakerButtonInAWorkoutAndItStartsOff() {
+    func testOnlyAPremiumUserHasTheSpeakerButtonInAWorkoutAndItTurnsTheVoiceOnAndOff() {
         app.launch(.optedOutWithNoProbe)
         onboardIfNoProfile(in: app)
         openWorkout()
@@ -27,7 +28,7 @@ final class SpokenCoachingUITests: XCTestCase {
         attachScreenshot(named: "01-free-workout")
 
         app.terminate()
-        app.launch(.optedOutWithNoProbe, subscription: "premium")
+        app.launch(.optedOutWithNoProbe, voiceOff: true, subscription: "premium")
         openWorkout()
         XCTAssertTrue(speaker.waitForExistence(timeout: 5), "a Premium user has no speaker button")
         XCTAssertEqual(speaker.value as? String, "Off")
