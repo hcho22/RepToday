@@ -11,7 +11,7 @@ final class ServiceContainerTests: XCTestCase {
 
         XCTAssertEqual(
             Mirror(reflecting: services).children.count,
-            29,
+            30,
             "a service was added to ServiceContainer - resolve it below and update this count"
         )
 
@@ -48,6 +48,8 @@ final class ServiceContainerTests: XCTestCase {
         let workouts = try await services.customWorkoutService.workouts()
         XCTAssertEqual(workouts, [])
         XCTAssertTrue(services.todayChoices.choices(on: "2026-11-11").isEmpty)
+        // The voice (US-VC03): silent in the mock container, so no test run speaks.
+        XCTAssertTrue(services.spokenCoachingSpeaker is SilentSpokenCoachingSpeaker)
         // The account (M3): the mock container signs in on the device only and never syncs.
         XCTAssertTrue(services.isAccountLinked(), "the mock container stands for a signed-in user")
 
