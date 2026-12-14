@@ -1,6 +1,6 @@
 # PRD: Goal plans, your own workouts and spoken coaching (2026-12-14)
 
-- Status: **Proposed, not yet approved.** Nothing here is built.
+- Status: **Approved (2026-12-14).** Nothing here is built yet.
 - Story prefixes: `US-LC##` (locked-phone check), `US-VC##` (voice), `US-VL##` (voice on a locked phone), `US-OW##` (own workouts), `US-GP##` (goal plans), `US-PW##` (Premium wording).
 - Decisions: [ADR-0029](../../../docs/adr/0029-goal-plans-read-progress-and-never-steer.md), [ADR-0030](../../../docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md), [ADR-0031](../../../docs/adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md), [ADR-0032](../../../docs/adr/0032-goal-plans-own-workouts-and-voice-ship-before-launch.md).
 - Terms: `CONTEXT.md` -> "Goal Plan", "Spoken Coaching", "Custom Workout".
@@ -340,7 +340,7 @@ The Coach, the injury and age rules.
 
 ## Choices this PRD adds beyond the interview
 
-These fill gaps the interview did not cover and can be changed before approval.
+These fill gaps the interview did not cover, and were approved with this PRD.
 
 1. The voice choice is remembered per phone and not synced.
 2. With VoiceOver running, locking pauses the session, because the voice would be silent.
