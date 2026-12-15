@@ -69,6 +69,73 @@ struct ProfilePhotoButton: View {
     }
 
     var body: some View {
+        avatarButton
+            .confirmationDialog("Profile photo", isPresented: $isChoosingSource, titleVisibility: .hidden) {
+                switch camera {
+                case .available:
+                    Button("Take Photo") { Task { await takePhoto() } }
+                case .deniedInSettings:
+                    Button("Allow Camera in Settings") { openSettings() }
+                case .unavailable:
+                    EmptyView()
+                }
+                Button("Choose from Library") { isPickingFromLibrary = true }
+                if model.hasPhoto {
+                    Button("Remove Photo", role: .destructive) { model.removePhoto() }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            // The crop opens from the sheet's `onDismiss`, as it does from the camera's cover: a cover
+            // presented while the picker is still sliding away gets no safe area, which put the crop's
+            // header under the status bar and its buttons over the home indicator.
+            .sheet(isPresented: $isPickingFromLibrary, onDismiss: cropLibraryPick) {
+                LibraryPhotoPicker { provider in
+                    libraryPick = provider
+                    isPickingFromLibrary = false
+                }
+                .ignoresSafeArea()
+            }
+            .fullScreenCover(item: $cover, onDismiss: cropCapturedPhoto) { cover in
+                switch cover {
+                case .camera:
+                    CameraCaptureView { image in
+                        capturedPhoto = image
+                        self.cover = nil
+                    } onCancel: {
+                        self.cover = nil
+                    }
+                    .ignoresSafeArea()
+                case .crop(let source):
+                    ProfilePhotoCropView(image: source.image) { jpeg in
+                        model.setPhoto(jpeg)
+                        self.cover = nil
+                    } onCancel: {
+                        self.cover = nil
+                    }
+                }
+            }
+            .alert("Camera access is off", isPresented: $isCameraRefusedAlertPresented) {
+                Button("Open Settings") { openSettings() }
+                Button("Not Now", role: .cancel) {}
+            } message: {
+                Text("To take a profile photo, allow Rep Today to use the camera in Settings. You can still choose a photo from your library.")
+            }
+            .alert("That photo couldn't be opened", isPresented: $isUnreadablePhotoAlertPresented) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Try another photo.")
+            }
+            .alert("Your photo wasn't saved", isPresented: Binding(get: { model.saveFailed }, set: { if !$0 { model.acknowledgeSaveFailure() } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("There wasn't room to save it on this \(DeviceWording.current.phone). Try again after freeing some space.")
+            }
+    }
+
+    /// Its own expression rather than the head of `body`'s modifier chain: Swift 6.4 (Xcode 27)
+    /// runs out of memory type-checking `.buttonStyle(.plain)` together with the dialog, sheet, cover
+    /// and alerts below it as one expression, and the app does not compile.
+    private var avatarButton: some View {
         Button {
             camera = .current
             isChoosingSource = true
@@ -81,66 +148,6 @@ struct ProfilePhotoButton: View {
         .accessibilityLabel("Profile photo")
         .accessibilityValue(model.hasPhoto ? "Photo set" : "No photo")
         .accessibilityHint(model.hasPhoto ? "Change or remove your photo" : "Take a photo or choose one")
-        .confirmationDialog("Profile photo", isPresented: $isChoosingSource, titleVisibility: .hidden) {
-            switch camera {
-            case .available:
-                Button("Take Photo") { Task { await takePhoto() } }
-            case .deniedInSettings:
-                Button("Allow Camera in Settings") { openSettings() }
-            case .unavailable:
-                EmptyView()
-            }
-            Button("Choose from Library") { isPickingFromLibrary = true }
-            if model.hasPhoto {
-                Button("Remove Photo", role: .destructive) { model.removePhoto() }
-            }
-            Button("Cancel", role: .cancel) {}
-        }
-        // The crop opens from the sheet's `onDismiss`, as it does from the camera's cover: a cover
-        // presented while the picker is still sliding away gets no safe area, which put the crop's
-        // header under the status bar and its buttons over the home indicator.
-        .sheet(isPresented: $isPickingFromLibrary, onDismiss: cropLibraryPick) {
-            LibraryPhotoPicker { provider in
-                libraryPick = provider
-                isPickingFromLibrary = false
-            }
-            .ignoresSafeArea()
-        }
-        .fullScreenCover(item: $cover, onDismiss: cropCapturedPhoto) { cover in
-            switch cover {
-            case .camera:
-                CameraCaptureView { image in
-                    capturedPhoto = image
-                    self.cover = nil
-                } onCancel: {
-                    self.cover = nil
-                }
-                .ignoresSafeArea()
-            case .crop(let source):
-                ProfilePhotoCropView(image: source.image) { jpeg in
-                    model.setPhoto(jpeg)
-                    self.cover = nil
-                } onCancel: {
-                    self.cover = nil
-                }
-            }
-        }
-        .alert("Camera access is off", isPresented: $isCameraRefusedAlertPresented) {
-            Button("Open Settings") { openSettings() }
-            Button("Not Now", role: .cancel) {}
-        } message: {
-            Text("To take a profile photo, allow Rep Today to use the camera in Settings. You can still choose a photo from your library.")
-        }
-        .alert("That photo couldn't be opened", isPresented: $isUnreadablePhotoAlertPresented) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Try another photo.")
-        }
-        .alert("Your photo wasn't saved", isPresented: Binding(get: { model.saveFailed }, set: { if !$0 { model.acknowledgeSaveFailure() } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("There wasn't room to save it on this \(DeviceWording.current.phone). Try again after freeing some space.")
-        }
     }
 
     /// The camera mark at the avatar's lower edge, saying the photo can be changed.
