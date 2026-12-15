@@ -181,6 +181,11 @@ final class TestApp {
         app.activate()
     }
 
+    /// Brings the app back from the background - a resume, not a launch.
+    func activate() {
+        app.activate()
+    }
+
     /// Terminates the running app, for the tests that relaunch mid-case into a different posture.
     func terminate() {
         app.terminate()

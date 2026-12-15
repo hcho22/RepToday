@@ -260,6 +260,13 @@ final class ActiveSessionViewModel {
 
     /// The voice was turned on or off mid-session, by the user, by Premium or by VoiceOver.
     func spokenCoachingAudibilityChanged(asOf date: Date) {
+        // Without the voice there is nothing to follow by ear, so a session running off screen pauses as it
+        // would have when the app left the screen (US-VL01).
+        if isRunningOffScreen, spokenCoach?.isAudible != true {
+            stopRunningOffScreen()
+            pauseForBackground(asOf: date)
+        }
+        defer { syncLockedAudio() }
         let isCounting = hasStarted && isCountingDown
         spokenCoach?.audibilityChanged(
             situation: isCounting ? currentMoment : nil,
@@ -269,7 +276,14 @@ final class ActiveSessionViewModel {
     }
 
     /// The session closed: nothing more is said.
-    func stopSpokenCoaching() { spokenCoach?.stop() }
+    func stopSpokenCoaching() {
+        spokenCoach?.stop()
+        stopRunningOffScreen()
+        if isAudioHeld {
+            lockedAudio?.stop()
+            isAudioHeld = false
+        }
+    }
 
     /// Where the session is, for a voice turned on part-way through.
     private var currentMoment: SpokenCoachingMoment? {
@@ -548,6 +562,7 @@ final class ActiveSessionViewModel {
         // on a resume, where the leg re-opens idle and begins fresh (US-O03) with its `.go` withheld like
         // the work window's. Idempotent via `canAutoStartHold`.
         autoStartHoldIfNeeded(suppressGoCue: isResumeEntry)
+        syncLockedAudio()
     }
 
     /// Whether this player's `start()` has run. Never persisted: a resumed snapshot carries the session's
@@ -1025,6 +1040,7 @@ final class ActiveSessionViewModel {
     /// zero. Idempotent and safe to call every tick from the view's timeline (a paused or unfinished
     /// rest is left untouched), so the auto-advance and haptic fire once at the right instant.
     func completeRestIfElapsed(asOf date: Date) {
+        guard isStillRunning(asOf: date) else { return }
         speakCountdown(rest, isEffort: false, asOf: date)
         guard rest?.hasElapsed(asOf: date) == true else { return }
         // The rest itself fires no cue at its end (US-CC10): the boundary-crossing cue belongs to what
@@ -1177,6 +1193,7 @@ final class ActiveSessionViewModel {
     /// call every tick from the view's ticker (a paused or unfinished leg is left untouched), so the cue fires once at the right instant
     /// and never per-tick.
     func completeHoldIfElapsed(asOf date: Date) {
+        guard isStillRunning(asOf: date) else { return }
         speakCountdown(hold, isEffort: true, asOf: date)
         guard hold?.hasElapsed(asOf: date) == true else { return }
         let sides = holdSidesPerSet
@@ -1336,6 +1353,7 @@ final class ActiveSessionViewModel {
     /// after it has already fired, on a paused window (whose remaining is frozen), and on any window too
     /// short to have a meaningful midpoint. Windows one second long have no distinct midpoint tone.
     func fireWorkWindowHalfwayIfReached(asOf date: Date) {
+        guard isStillRunning(asOf: date) else { return }
         guard isRunningWorkWindow, !isWorkWindowPaused, !didFireHalfway else { return }
         let total = workWindowTotalSeconds
         let remaining = workWindowRemaining(asOf: date)
@@ -1353,6 +1371,7 @@ final class ActiveSessionViewModel {
     /// ticker (a paused or unfinished window is left untouched), so the cue fires once at the right
     /// instant and never per tick, and never for a set nobody performed.
     func completeWorkWindowIfElapsed(asOf date: Date) {
+        guard isStillRunning(asOf: date) else { return }
         speakCountdown(workWindow, isEffort: true, asOf: date)
         guard workWindow?.hasElapsed(asOf: date) == true else { return }
         // End with the cue (the timer's verdict), then record + advance through the shared path.
@@ -1428,6 +1447,126 @@ final class ActiveSessionViewModel {
         spokenCoach?.timeAdded(at: now())
     }
 
+    // MARK: - Off screen (US-VL01, US-VL02)
+
+    /// The audio that keeps a voiced session running with the phone locked, and the headphone button.
+    /// `nil` until the player screen attaches it: without it, leaving the screen pauses the session as before.
+    @ObservationIgnored private var lockedAudio: LockedSessionAudio?
+    /// Drives the countdowns while the app is off screen, where no countdown view is drawn.
+    @ObservationIgnored private var offScreenTicker: SessionTicker?
+    @ObservationIgnored private var isAudioHeld = false
+    /// A call or another app took the sound; it is taken back when the member resumes.
+    @ObservationIgnored private var wasAudioInterrupted = false
+    /// The app is off screen and the session runs on by ear, rather than paused for the background.
+    @ObservationIgnored private(set) var isRunningOffScreen = false
+    /// The last moment the app ran while off screen: iOS can stop the whole app around a call and tell it
+    /// only later, so a session pauses from here, not from when it hears (US-LC01).
+    @ObservationIgnored private var lastRanAt: Date?
+
+    /// A gap between two off-screen ticks, which come every half second, longer than this means iOS stopped
+    /// the app in between.
+    static let suspensionGap: TimeInterval = 3
+
+    /// Give the session the audio that keeps it running off screen, before `start()`.
+    func attachLockedSessionAudio(_ audio: LockedSessionAudio, ticker: SessionTicker) {
+        guard lockedAudio == nil else { return }
+        lockedAudio = audio
+        offScreenTicker = ticker
+        audio.onEvent = { [weak self] event in self?.lockedAudioEvent(event) }
+    }
+
+    /// Whether the session keeps running when the app leaves the screen: only with the voice on and heard,
+    /// since that is what the member follows (US-VL01). Off, or silent under VoiceOver, it pauses as before.
+    var keepsRunningOffScreen: Bool {
+        lockedAudio != nil && hasStarted && !isComplete && spokenCoach?.isAudible == true
+    }
+
+    /// The phone was locked or the member switched apps.
+    func appLeftScreen(asOf date: Date) {
+        guard !isRunningOffScreen else { return }
+        guard keepsRunningOffScreen else { return pauseForBackground(asOf: date) }
+        isRunningOffScreen = true
+        lastRanAt = date
+        offScreenTicker?.start { [weak self] in
+            guard let self else { return }
+            tick(asOf: now())
+        }
+        syncLockedAudio()
+    }
+
+    /// The app is on screen again: a session that ran off screen shows the step the voice is on; one paused
+    /// for the background resumes, unless the member had paused it.
+    func appReturned(asOf date: Date) {
+        guard isRunningOffScreen else { return resumeFromForeground(asOf: date) }
+        _ = isStillRunning(asOf: date)
+        stopRunningOffScreen()
+        syncLockedAudio()
+    }
+
+    /// One beat of the session's clock: the work the countdown views do on screen, in one call.
+    func tick(asOf date: Date) {
+        completeRestIfElapsed(asOf: date)
+        completeHoldIfElapsed(asOf: date)
+        fireWorkWindowHalfwayIfReached(asOf: date)
+        completeWorkWindowIfElapsed(asOf: date)
+    }
+
+    private func stopRunningOffScreen() {
+        guard isRunningOffScreen else { return }
+        isRunningOffScreen = false
+        offScreenTicker?.stop()
+        lastRanAt = nil
+    }
+
+    /// `false` when the app was stopped off screen since its last beat: the session is paused from that last
+    /// beat instead of advancing through time nobody heard, and stays paused until the member resumes.
+    private func isStillRunning(asOf date: Date) -> Bool {
+        guard isRunningOffScreen else { return true }
+        defer { lastRanAt = date }
+        guard !isUserPaused, let last = lastRanAt, date.timeIntervalSince(last) > Self.suspensionGap else {
+            return true
+        }
+        SessionAudioDiagnostics.log("stopped-by-ios", ["seconds": String(format: "%.1f", date.timeIntervalSince(last))])
+        pause(asOf: last)
+        return false
+    }
+
+    private func lockedAudioEvent(_ event: LockedSessionAudioEvent) {
+        let date = now()
+        switch event {
+        case .playPause(let play):
+            if play ?? isUserPaused {
+                resume(asOf: date)
+            } else {
+                pause(asOf: date)
+            }
+        case .interrupted:
+            wasAudioInterrupted = true
+            let lastRan = isRunningOffScreen ? lastRanAt : nil
+            if isStillRunning(asOf: date) { pause(asOf: lastRan.map { min($0, date) } ?? date) }
+        }
+        syncLockedAudio()
+    }
+
+    /// Hold the audio while a session with the voice on is running and let it go otherwise, so the background
+    /// audio mode is used for nothing else (US-VL01). Called after every change that can move it.
+    private func syncLockedAudio() {
+        guard let lockedAudio else { return }
+        guard hasStarted, !isComplete, spokenCoach?.isAudible == true else {
+            if isAudioHeld {
+                lockedAudio.stop()
+                isAudioHeld = false
+            }
+            return
+        }
+        if !isAudioHeld || (wasAudioInterrupted && !isUserPaused) {
+            lockedAudio.start()
+            isAudioHeld = true
+            wasAudioInterrupted = false
+        }
+        lockedAudio.update(isPlaying: !isUserPaused, isTicking: isRunningOffScreen && !isUserPaused)
+    }
+
     // MARK: - User pause (US-CC06)
 
     /// True while the user has explicitly paused the session from the player (US-CC06) - one of the quiet
@@ -1465,6 +1604,7 @@ final class ActiveSessionViewModel {
         pauseHold(asOf: date)
         pauseWorkWindow(asOf: date)
         spokenCoach?.paused(at: date)
+        syncLockedAudio()
     }
 
     /// Resume a user pause (US-CC06), rescheduling the frozen countdown from its exact remainder so the
@@ -1473,10 +1613,13 @@ final class ActiveSessionViewModel {
     func resume(asOf date: Date) {
         guard isUserPaused else { return }
         isUserPaused = false
+        // The app may have been asleep through the pause; it is running again from now.
+        lastRanAt = date
         resumeRest(asOf: date)
         resumeHold(asOf: date)
         resumeWorkWindow(asOf: date)
         spokenCoach?.resumed(at: date)
+        syncLockedAudio()
     }
 
     /// Pause every live countdown because the app is backgrounding (US-K02/O03/CC01). Unlike `pause`, it
@@ -1643,6 +1786,7 @@ final class ActiveSessionViewModel {
         completedLog = buildCompletionLog()
         recordCompletion()
         spokenCoach?.sessionCompleted(at: now())
+        syncLockedAudio()
     }
 
     // MARK: - Lifecycle telemetry (US-T10)

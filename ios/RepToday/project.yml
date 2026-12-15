@@ -78,8 +78,9 @@ targets:
         # A partial Info.plist merged with the keys Xcode generates. It carries the HealthKit write and
         # bounded-read usage descriptions (US-N03). Rep Today requests no general Health read
         # authorization, but its metadata-filtered duplicate check still requires
-        # NSHealthShareUsageDescription. No background mode: the remote-notification mode served only
-        # the iCloud mirror, removed with it (ADR-0023); reminders are local notifications.
+        # NSHealthShareUsageDescription. Its one background mode is audio, for a voiced workout with the
+        # phone locked (ADR-0030); the remote-notification mode served only the iCloud mirror, removed
+        # with it (ADR-0023), and reminders are local notifications.
         INFOPLIST_FILE: RepToday/Info.plist
         # Sign in with Apple (through Clerk since M3) and HealthKit (US-N03). No iCloud container and
         # no push environment: both served only the iCloud mirror, removed before App Store

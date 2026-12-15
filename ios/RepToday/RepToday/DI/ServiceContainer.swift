@@ -57,6 +57,9 @@ struct ServiceContainer {
     /// The voice of the spoken coaching (US-VC03): the iPhone's own in the app, silent in the mock container.
     /// A test swaps in one that records what it is asked to say.
     var spokenCoachingSpeaker: any SpokenCoachingSpeaker
+    /// The audio that keeps a voiced session going with the phone locked, and the headphone button (US-VL01,
+    /// US-VL02): the real one in the app, one that holds nothing in the mock container.
+    var lockedSessionAudio: any LockedSessionAudio
     /// Whether this phone is linked to an account, read fresh on every call. What asks for sign-in - the
     /// Coach and buying Premium - reads it here, so nothing contacts an account that is not there
     /// (ADR-0024). `true` by default: the mock container stands for a signed-in user.
@@ -128,6 +131,7 @@ struct ServiceContainer {
         ),
         outsideActivityService: any OutsideActivityServiceProtocol = InMemoryOutsideActivityService(),
         spokenCoachingSpeaker: any SpokenCoachingSpeaker = SilentSpokenCoachingSpeaker(),
+        lockedSessionAudio: any LockedSessionAudio = SilentLockedSessionAudio(),
         isAccountLinked: @escaping @Sendable () -> Bool = { true },
         accountAuthService: any AccountAuthServiceProtocol = StubAccountAuthService(),
         syncStore: any SyncStore = NoOpSyncStore(),
@@ -159,6 +163,7 @@ struct ServiceContainer {
         self.todayChoices = todayChoices
         self.reminders = reminders
         self.spokenCoachingSpeaker = spokenCoachingSpeaker
+        self.lockedSessionAudio = lockedSessionAudio
         self.isAccountLinked = isAccountLinked
         self.accountAuthService = accountAuthService
         self.syncStore = syncStore
@@ -566,6 +571,7 @@ struct ServiceContainer {
             reminders: reminders,
             outsideActivityService: outsideActivityService,
             spokenCoachingSpeaker: SystemSpokenCoachingSpeaker(),
+            lockedSessionAudio: SystemLockedSessionAudio(),
             isAccountLinked: { !(linkedAccountUserId() ?? "").isEmpty },
             accountAuthService: accountAuthService,
             syncStore: syncStore,
