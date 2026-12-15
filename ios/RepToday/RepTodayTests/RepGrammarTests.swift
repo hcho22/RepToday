@@ -149,7 +149,7 @@ final class RepGrammarTests: XCTestCase {
         XCTAssertTrue(RepGrammar.hasCleared(push, in: four, level: .beginner))
     }
 
-    /// REPT-14's settled rule: a skipped move adds nothing to the climb, and a run of skips steps it back once.
+    /// ADR-0033: a skipped move adds nothing to the climb, and a run of skips steps it back once.
     func testASkippedMoveAddsNothingToTheClimb() {
         let push = exercise("push_standard")
         let skipped = TrainingDayFixtures.log(
@@ -162,7 +162,7 @@ final class RepGrammarTests: XCTestCase {
         XCTAssertEqual(climb.sessionsLeft, 2)
     }
 
-    /// REPT-14's settled rule: a session eased by a Return adds nothing to the climb, though it was finished.
+    /// ADR-0033: a session eased by a Return adds nothing to the climb, though it was finished.
     func testASessionEasedByAReturnAddsNothingToTheClimb() {
         let push = exercise("push_standard")
         var returned = TrainingDayFixtures.log(
