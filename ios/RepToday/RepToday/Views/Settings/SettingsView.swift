@@ -7,7 +7,7 @@ import SwiftUI
 /// sectioned Settings surface rather than an inline toggle on the Profile placeholder, so a later,
 /// broader Profile/Settings story **extends** it - another header and row group - rather than replacing it, which
 /// is how it has grown since: Privacy (US-T06), AI Coach (US-AC04), Reminders (US-CA08), Training
-/// safety (US-AC08), Trainer (US-TP11), and Account (US-AD01, with Sign Out since US-SO01). Nothing else
+/// safety (US-AC08), Workouts (US-VC01), Trainer (US-TP11), and Account (US-AD01, with Sign Out since US-SO01). Nothing else
 /// about Profile changes here.
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
@@ -28,6 +28,9 @@ struct SettingsView: View {
 
     /// Whether the sign-in sheet is showing, for someone using Rep Today without an account.
     @State private var isSignInPresented = false
+
+    /// Whether the Premium screen is showing, opened from the Spoken coaching row.
+    @State private var isPaywallPresented = false
 
     /// Whether the person here is under 16, so no account is offered (ADR-0026).
     @State private var isTooYoung = false
@@ -134,6 +137,14 @@ struct SettingsView: View {
                 }
                 GroupFooter(Self.healthToggleFooter)
 
+                // US-VC01: the voice that leads a workout, for Premium. A free user's row opens the Premium
+                // screen, which is the only place the voice is offered.
+                GroupHeader("Workouts")
+                group {
+                    spokenCoachingRow
+                }
+                GroupFooter(SpokenCoachingCopy.settingsFooter)
+
                 // US-AC08: the injury control - the one place an injury safety filter is set or cleared
                 // after onboarding, and the destination the coach's routing offer navigates to. It is a
                 // real, findable Settings row precisely because the coach must never be the thing that
@@ -202,6 +213,7 @@ struct SettingsView: View {
         // Every appearance re-reads: the player's one-time choice may have stored a Trainer while
         // Settings sat open on the Profile tab.
         .task {
+            await services.refreshPremiumAccess()
             await trainerModel().load()
             let user = try? await services.userService.currentUser()
             focusAreas = user?.profile.focusAreas ?? focusAreas
@@ -292,6 +304,36 @@ struct SettingsView: View {
             Text(deletion?.failureMessage ?? (appState.account != nil ? Self.deleteFailureMessage : Self.deleteDataFailureMessage))
         }
         .sheet(isPresented: $isSignInPresented) { AccountSignInSheet(reason: .save) }
+        .sheet(isPresented: $isPaywallPresented) {
+            PaywallView(
+                subscriptionService: services.subscriptionService,
+                premiumSessionAuthority: services.premiumSessionAuthority,
+                analyticsService: services.analyticsService,
+                entryPoint: .spokenCoaching,
+                entitlements: services.premiumEntitlements,
+                isAccountLinked: services.isAccountLinked,
+                mayOfferPremium: services.mayOfferPremium
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var spokenCoachingRow: some View {
+        if services.premiumSessionAuthority.subscription.tier == .premium {
+            @Bindable var appState = appState
+            SwitchRow(icon: .sound, title: SpokenCoachingCopy.title, isOn: $appState.spokenCoachingEnabled)
+                .accessibilityLabel(SpokenCoachingCopy.title)
+                .accessibilityHint(SpokenCoachingCopy.hint)
+        } else {
+            Button { isPaywallPresented = true } label: {
+                GroupRow(icon: .sound, title: SpokenCoachingCopy.title, value: "Premium", showsChevron: true)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(SpokenCoachingCopy.title)
+            .accessibilityValue("Premium")
+            .accessibilityHint("Opens Rep Today Premium")
+        }
     }
 
     /// What the delete row and its confirm button say: the account, or - with none - the data on this phone.

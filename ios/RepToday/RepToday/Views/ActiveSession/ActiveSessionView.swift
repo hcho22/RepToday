@@ -29,7 +29,9 @@ struct ActiveSessionView: View {
     /// surfaces do exactly that); production always provides one, so the explainer only ever runs
     /// where the flag can be read and written.
     @Environment(AppState.self) private var appState: AppState?
+    @Environment(\.services) private var services
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.legibilityWeight) private var legibilityWeight
     @State private var viewModel: ActiveSessionViewModel
@@ -298,6 +300,20 @@ struct ActiveSessionView: View {
         .clearsWindowControls()
     }
 
+    /// The speaker button of a Premium session (US-VC01), or `nil`: a free user sees nothing about the voice
+    /// during a workout.
+    private var voiceControl: SpokenCoachingControl? {
+        guard services.premiumSessionAuthority.subscription.tier == .premium, let appState else { return nil }
+        return SpokenCoachingControl(isOn: appState.spokenCoachingEnabled) { appState.spokenCoachingEnabled.toggle() }
+    }
+
+    private func attachSpokenCoaching() {
+        let premium = services.premiumSessionAuthority
+        viewModel.attachSpokenCoaching(speaker: services.spokenCoachingSpeaker) { [weak appState] in
+            premium.subscription.tier == .premium && appState?.spokenCoachingEnabled == true
+        }
+    }
+
     private var session: some View {
         ZStack {
             Theme.Colors.background.ignoresSafeArea()
@@ -307,7 +323,7 @@ struct ActiveSessionView: View {
             if viewModel.isComplete {
                 completionState
             } else if viewModel.isResting {
-                RestView(viewModel: viewModel, tone: tone, layout: layout) { close() }
+                RestView(viewModel: viewModel, tone: tone, layout: layout, voice: voiceControl) { close() }
             } else {
                 player
             }
@@ -346,13 +362,22 @@ struct ActiveSessionView: View {
             if !startsAfterExplainer, !showExplainer {
                 startsAfterExplainer = appState?.shouldShowContinuousCircuitExplainer ?? false
             }
+            attachSpokenCoaching()
             handleArrival()
             // The user puts the phone down mid-plank; the screen must not lock out from under a
             // running countdown, or its cue never lands. Scoped to the session being played, and
             // released the moment it finishes or the player is dismissed.
             UIApplication.shared.isIdleTimerDisabled = !viewModel.isComplete
         }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            viewModel.stopSpokenCoaching()
+        }
+        .task { await services.refreshPremiumAccess() }
+        // The button, Premium arriving or ending, and VoiceOver each start or stop the voice mid-session.
+        .onChange(of: voiceControl?.isOn == true && !isVoiceOverEnabled) { _, _ in
+            viewModel.spokenCoachingAudibilityChanged(asOf: Date())
+        }
         // The celebration screen has no countdown to protect, and the player is not dismissed when the
         // session ends - so completion, not only dismissal, is what hands the screen back to auto-lock.
         .onChange(of: viewModel.isComplete) { _, isComplete in
@@ -368,6 +393,7 @@ struct ActiveSessionView: View {
             switch phase {
             case .active:
                 viewModel.resumeFromForeground(asOf: Date())
+                Task { await services.refreshPremiumAccess() }
             case .inactive, .background:
                 viewModel.pauseForBackground(asOf: Date())
             @unknown default:
@@ -409,6 +435,7 @@ struct ActiveSessionView: View {
                 canPause: viewModel.canUserPause,
                 isPaused: viewModel.isUserPaused,
                 onTogglePause: togglePause,
+                voice: voiceControl,
                 contentWidth: layout.contentWidth
             )
 
@@ -1390,6 +1417,12 @@ struct ActiveSessionView: View {
 
 // MARK: - Shared session chrome
 
+/// The speaker button's state and action (US-VC01).
+private struct SpokenCoachingControl {
+    let isOn: Bool
+    let toggle: () -> Void
+}
+
 /// The player's top bar, shared by the exercise screen and the rest screen: the End control, the
 /// segmented session progress, and the Pause control, each control a 60 pt `surface1` circle.
 ///
@@ -1414,6 +1447,8 @@ private struct SessionTopBar: View {
     var canPause: Bool = false
     var isPaused: Bool = false
     var onTogglePause: (() -> Void)? = nil
+    /// The spoken coaching's button, for a Premium user (US-VC01).
+    var voice: SpokenCoachingControl? = nil
     /// The width of the session's content the bar lines up with.
     let contentWidth: CGFloat
 
@@ -1436,6 +1471,17 @@ private struct SessionTopBar: View {
                     tone: tone
                 ))
                 .frame(maxWidth: .infinity)
+
+            if let voice {
+                Button(action: voice.toggle) {
+                    circle(voice.isOn ? .sound : .muted, color: voice.isOn ? tone : Theme.Colors.textPrimary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(SpokenCoachingCopy.title)
+                .accessibilityValue(voice.isOn ? "On" : "Off")
+                .accessibilityHint(SpokenCoachingCopy.hint)
+                .accessibilityAddTraits(.isToggle)
+            }
 
             if let onTogglePause, canPause || isPaused {
                 Button {
@@ -1460,9 +1506,9 @@ private struct SessionTopBar: View {
         .padding(.top, Theme.Spacing.sm)
     }
 
-    private func circle(_ icon: AppIcon) -> some View {
+    private func circle(_ icon: AppIcon, color: Color = Theme.Colors.textPrimary) -> some View {
         IconView(icon: icon, size: 24)
-            .foregroundStyle(Theme.Colors.textPrimary)
+            .foregroundStyle(color)
             .frame(width: Theme.Spacing.workoutTouchTarget, height: Theme.Spacing.workoutTouchTarget)
             .background(Theme.Colors.surface1, in: Circle())
             .contentShape(Circle())
@@ -1606,6 +1652,7 @@ private struct RestView: View {
     /// How the session uses its screen, from the size the player measured: what tells whether the two
     /// controls fit side by side (`stacksControls`) and how wide the poses are. Unmeasured, they fit.
     let layout: SessionLayout
+    let voice: SpokenCoachingControl?
     let onClose: () -> Void
 
     /// Drives the countdown display and the auto-advance/cue check. Kept off the view body so the
@@ -1642,6 +1689,7 @@ private struct RestView: View {
                         viewModel.pause(asOf: Date())
                     }
                 },
+                voice: voice,
                 contentWidth: layout.contentWidth
             )
 
