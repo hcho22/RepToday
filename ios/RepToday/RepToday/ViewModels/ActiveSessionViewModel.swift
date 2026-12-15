@@ -1542,8 +1542,8 @@ final class ActiveSessionViewModel {
             }
         case .interrupted:
             wasAudioInterrupted = true
-            let lastRan = isRunningOffScreen ? lastRanAt : nil
-            if isStillRunning(asOf: date) { pause(asOf: lastRan.map { min($0, date) } ?? date) }
+            // A call reported late is dated from the last moment the app ran by `isStillRunning`.
+            if isStillRunning(asOf: date) { pause(asOf: date) }
         }
         syncLockedAudio()
     }
