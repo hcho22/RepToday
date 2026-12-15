@@ -88,11 +88,11 @@ Each milestone is its own pull request and is done only when its validation test
 
 Acceptance criteria:
 
-- [ ] A throwaway build speaks a scripted 30-minute cue timeline with the phone locked, with gaps of up to 60 seconds between cues.
-- [ ] The finding names the technique used to stay running and quotes the current App Store review guideline and Apple documentation it relies on.
-- [ ] Playing silence only to stay alive is not accepted as a technique unless Apple's documentation allows it.
-- [ ] The finding is kept in `artifacts/reports/US-LC01/` with the phone model and iOS version.
-- [ ] The throwaway code is not merged.
+- [x] A throwaway build speaks a scripted 30-minute cue timeline with the phone locked, with gaps of up to 60 seconds between cues.
+- [x] The finding names the technique used to stay running and quotes the current App Store review guideline and Apple documentation it relies on.
+- [x] Playing silence only to stay alive is not accepted as a technique unless Apple's documentation allows it.
+- [x] The finding is kept in `artifacts/reports/US-LC01/` with the phone model and iOS version.
+- [x] The throwaway code is not merged.
 
 ### Validation tests after M1
 
