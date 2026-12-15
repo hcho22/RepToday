@@ -136,6 +136,28 @@ final class SteadyTrainingTests: XCTestCase {
         }
     }
 
+    /// An earned Strength Phase is never taken back: someone who earned it before the update, whose history
+    /// the new count reads differently, stays in it through every session after.
+    func testAnEarlierUserAlreadyInTheStrengthPhaseStaysInIt() async throws {
+        let library = try await MockExerciseService().exercises()
+        for earlier in try EarlierRuleHistory.all(library: library) {
+            var user = earlier.user
+            user.phase = .strength
+            let update = earlier.lastDay + 1
+            let played = try await SteadyTraining.play(
+                user: user,
+                minutes: earlier.minutes,
+                days: update..<(update + 21),
+                logs: earlier.logs,
+                policy: earlier.policy
+            )
+            XCTAssertFalse(played.sessions.isEmpty)
+            for session in played.sessions {
+                XCTAssertEqual(session.phase, .strength, "\(earlier.level) at \(earlier.minutes) min lost it on day \(session.day)")
+            }
+        }
+    }
+
     /// A move cleared under the earlier rule - four clean sets at the top of its range in one session - stays
     /// cleared, and so does its line.
     func testWhatTheEarlierRuleClearedStaysCleared() async throws {

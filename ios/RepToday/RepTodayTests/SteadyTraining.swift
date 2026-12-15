@@ -25,6 +25,8 @@ enum SteadyTraining {
     struct Session {
         let day: Int
         let workout: Workout
+        /// The persisted phase once the session was recorded.
+        let phase: Phase
     }
 
     struct Playthrough {
@@ -121,8 +123,8 @@ enum SteadyTraining {
             try await completion.recordPerceivedDifficulty(.justRight, forLog: log)
             try await completion.recordEarnedPhase()
 
-            playthrough.sessions.append(Session(day: day, workout: workout))
             let after = try await userService.currentUser()!
+            playthrough.sessions.append(Session(day: day, workout: workout, phase: after.phase))
             if after.phase == .strength, playthrough.strengthDay == nil { playthrough.strengthDay = day }
         }
         playthrough.logs = try await logService.workoutLogs(from: nil, to: nil)

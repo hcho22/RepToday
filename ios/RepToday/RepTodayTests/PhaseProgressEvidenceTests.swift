@@ -168,6 +168,34 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         _ = host
     }
 
+    /// ADR-0033: the one-time foundations note states the rule a line now clears by - every finished
+    /// session moves you up at any length, and a line clears at the top of a move's range - not the
+    /// earlier four clean sets at the top in one session.
+    func testTheFoundationsNoteStatesTheClimbingRule() async throws {
+        let viewModel = makeViewModel(logs: validationLogs())
+        await viewModel.load()
+        let suite = "PhaseProgressEvidenceTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let appState = AppState(userDefaults: defaults)
+        XCTAssertTrue(appState.shouldShowFoundationsUpdateNote)
+
+        let layoutSize = CGSize(width: 393, height: 3400)
+        let (host, hostedWindow) = HostedSurface.host(
+            ProgressTabView(viewModel: viewModel).environment(appState), size: layoutSize
+        )
+        window = hostedWindow
+        XCTAssertTrue(labelsContain("Every session you finish moves you up, at any length."), "tree reads \(labels())")
+        XCTAssertTrue(labelsContain("A line clears once you've climbed one of its moves to the top of its range"), "tree reads \(labels())")
+        XCTAssertFalse(labelsContain("four clean sets at the top"), "tree reads \(labels())")
+
+        guard let root = window?.rootViewController?.view else { return XCTFail("no hosted surface") }
+        let image = HostedSurface.capture(root, size: CGSize(width: layoutSize.width, height: 1400))
+        let path = try EvidenceOutput.write(image, named: "foundations-note-climbing-rule.png", for: "goal-plans")
+        print("ADR-0033 EVIDENCE: foundations-note-climbing-rule.png -> \(path)")
+        _ = host
+    }
+
     /// The phase is earned on sessions alone while the Consistency Score also counts Outside Activities,
     /// so the climb card names its number "Session consistency" and it reads apart from the headline's.
     func testTheClimbCardNamesItsSessionOnlyConsistencyApartFromTheConsistencyScore() async throws {
