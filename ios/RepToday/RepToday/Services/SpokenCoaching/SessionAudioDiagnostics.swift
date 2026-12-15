@@ -3,7 +3,7 @@ import Foundation
 import CallKit
 #endif
 
-/// A Debug build's record of what the locked-phone voice did, for the real-iPhone checks (VT-3.1 to VT-3.4):
+/// A Debug build's record of what the locked-phone voice did, for the real-iPhone checks (VT-3.1 to VT-3.5):
 /// each line said, the tick, the headphone button, interruptions, the screen coming and going, and a call's
 /// own start and end. One JSON object per line in `Documents/session-audio-log.jsonl`, copied off the phone
 /// after a run. A Release build records nothing.

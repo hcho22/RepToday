@@ -16,15 +16,24 @@ The Simulator never suspends a background app, so the UI test shows the session 
 
 ## Real-iPhone checks (VT-3.1 to VT-3.5)
 
-Run on a Debug check copy installed beside the release app under a separate bundle id, with Premium switched on through the Debug launch setting.
-The Debug build writes `Documents/session-audio-log.jsonl` (each line spoken, iOS stopping the app, and each call's start and end), which is read back after each run.
+Run on an iPhone 13 Pro, with a Debug check copy installed beside the release app under a separate bundle id and Premium switched on through the Debug launch setting.
+The Debug build writes `Documents/session-audio-log.jsonl`, which was read back after each run.
+It records each line spoken, the clock tick, the audio held and let go, iOS stopping the app, button presses, audio interruptions and each call's start and end.
+The screen leaving and returning were added to it partway through.
+The check copy first carried the release app's name on the Home Screen, so some runs may have gone to the release app instead; it was then renamed.
+A result counts as shown only where the check copy's own log or saved data shows it.
 
 | Test | Result |
 | --- | --- |
-| VT-3.1 Pocket session | Pending. |
-| VT-3.2 Voice off | Pending. |
-| VT-3.3 Headphones, nothing playing | Pending. |
-| VT-3.3 Headphones, music playing | Pending. |
-| VT-3.4 Call | Pending. |
-| VT-3.5 Kill | Pending. |
+| VT-3.1 Pocket session | Shown, passed. The phone locked 8 seconds in. The voice spoke 177 lines over 28 locked minutes, every halfway and countdown cue among them, with no gap where iOS stopped the app, and the audio was let go at the end. One 30-minute workout was saved with all 8 movements complete and none skipped, and no unfinished session was left. |
+| VT-3.2 Voice off | Not shown. The tester reported it passed, but the log of the time could not record a voice-off run, and the run may have gone to the release app. |
+| VT-3.3 Headphones, nothing playing | Not shown. The tester reported it passed, but the check copy's log has no locked voiced session with nothing playing and no button press. |
+| VT-3.3 Headphones, music playing | Shown in part. With music playing, the voice spoke over it while locked and the workout ran on for about a minute. The button press goes to the music app by design, so the app logs none; the tester reported the music paused and the workout kept going. |
+| VT-3.4 Call | Not shown. The tester reported the workout paused during a call, but the check copy logged no call and no audio interruption in either attempt. |
+| VT-3.5 Kill | Shown in part. After a voiced session, the check copy held a resumable session at the step the voice was on, and its process was gone. The tester reported that reopening offered to resume. |
 | VT-3.6 Review | A release step after merge: submit a TestFlight build with the audio background mode for external review. |
+
+The log of VT-3.1 also exposed a defect, fixed before merge: a session that ended while locked kept its off-screen clock running, so returning to the completion screen read the suspended time as iOS stopping a live session.
+`LockedSessionTests` now asserts the clock stops at the end.
+
+Owed before release: VT-3.2, VT-3.3 with nothing playing and VT-3.4, on a build whose log shows them.
