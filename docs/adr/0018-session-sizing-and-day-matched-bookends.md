@@ -2,6 +2,7 @@
 
 - Status: Accepted (decided 2026-11-12); implemented 2026-11-12 (`US-SZ01`...`US-SZ03`; `Services/Engine/SessionAssembly.swift`, `Models/Exercise.swift`, `Models/TrainingDay.swift`).
 - Superseded in part by: [ADR-0027](0027-thirty-minute-session-cap.md) (2026-12-08) - the 45 and 60 minute sizing (the fourth and fifth main slots, the 45-60 Core Sprinkle tier) and the Variation slot are deleted; sessions top out at 30 minutes.
+- Amended by: [ADR-0034](0034-a-session-over-its-length-gives-up-bookend-stretches.md) (2026-12-15) - a session still over its length gives up its cooldown stretches, then its warm-up stretches down to one, so it can serve fewer movements than the counts below.
 - Date: 2026-11-12
 - Deciders: captain, via the session-sizing design grill (2026-11-12); Part A of the PRD approved as written, Open Question 2 settled in favor of the higher 45 and 60 minute counts.
 - Spec: `.claude/agent/tasks/prd-health-coach-sizing-signout_261112.md` (Part A)

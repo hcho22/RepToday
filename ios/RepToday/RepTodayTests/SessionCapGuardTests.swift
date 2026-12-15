@@ -5,7 +5,7 @@ import XCTest
 /// Focus Area set and generation regime (steady state, cold start, a Return), an assembled session has at
 /// most 3 main or Practice stations and at most 1 Core Sprinkle (2 with Abs), pauses 15 seconds between
 /// stations, rests at most 60 seconds after a round - and never plans past the length picked except by the
-/// floor of the day's ladders, and then by at most 90 seconds.
+/// floor of the day's ladders and one warm-up stretch, and then by at most 90 seconds (ADR-0034).
 ///
 /// The bounds are literals on purpose, so moving a constant cannot quietly loosen the guard.
 final class SessionCapGuardTests: XCTestCase {
@@ -51,7 +51,7 @@ final class SessionCapGuardTests: XCTestCase {
 
     func testNoSessionExceedsTheCapsShapeOrRunsPastTheLengthPicked() {
         var checked = 0
-        var overByFloor = 0
+        var overWithNothingLeft = 0
         for regime in Regime.allCases {
             let history = logs(for: regime)
             for focusAreas in focusSets {
@@ -87,13 +87,18 @@ final class SessionCapGuardTests: XCTestCase {
                                 )
                                 SessionAssembly.fit(&plan, targetSeconds: minutes * 60)
                                 XCTAssertTrue(
-                                    SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: minutes * 60),
-                                    "\(label): plans \(over)s past the length picked with an extra or reps left to cut"
+                                    SessionAssembly.hasNothingLeftToGiveUp(plan, targetSeconds: minutes * 60),
+                                    "\(label): plans \(over)s past the length picked with something left to cut or give up"
                                 )
                                 XCTAssertFalse(mains.contains { $0.role == .practice }, "\(label): over with a Practice Movement")
                                 XCTAssertLessThanOrEqual(core.count, minutes <= 10 ? 0 : 1, "\(label): over with the Abs extra")
+                                XCTAssertFalse(workout.blocks.contains { $0.category == .cooldown }, "\(label): over with a cooldown")
+                                XCTAssertLessThanOrEqual(
+                                    workout.blocks.first { $0.category == .warmup }?.exercises.count ?? 0, 1,
+                                    "\(label): over with a second warm-up stretch"
+                                )
                                 XCTAssertLessThanOrEqual(over, 90, "\(label): plans \(over)s past the length picked")
-                                overByFloor += 1
+                                overWithNothingLeft += 1
                             }
                             checked += 1
                         }
@@ -102,7 +107,7 @@ final class SessionCapGuardTests: XCTestCase {
             }
         }
         XCTAssertEqual(checked, Regime.allCases.count * focusSets.count * FitnessLevel.allCases.count * 3 * 5)
-        print("SESSION CAP GUARD: \(checked) sessions, \(overByFloor) over the length only by the floor of their ladders")
+        print("SESSION CAP GUARD: \(checked) sessions, \(overWithNothingLeft) over the length with nothing left to give up")
     }
 
     /// A request past the cap is built at 30 minutes and fits inside it.

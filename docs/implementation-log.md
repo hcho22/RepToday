@@ -2231,7 +2231,7 @@ Before this, the staleness order gave squat, lunge and an alternating hinge only
 
 **Never past the length picked, except by the floor of the day's ladders** (the captain's decision of 2026-12-08, ADR-0027).
 Before this, `SessionAssembly.fit` took the closest landing and dropped a station only once a session was more than `toleranceSeconds` (180s) over, so a 5-minute pick could plan about 8 minutes.
-Now the cut runs while the session is over, a pad or round-rest step is taken only if the session still fits, and a session still over at its floors gives up the Abs extra Core Sprinkle, then a Practice Movement - never a ladder's rung or the base Core Sprinkle (`SessionAssembly.isOverOnlyByItsLaddersFloor` names the case that may stay over).
+Now the cut runs while the session is over, a pad or round-rest step is taken only if the session still fits, and a session still over at its floors gives up the Abs extra Core Sprinkle, then a Practice Movement - never a ladder's rung or the base Core Sprinkle (`SessionAssembly.isOverOnlyByItsLaddersFloor` named the case that may stay over; ADR-0034 renamed it `hasNothingLeftToGiveUp` and added the bookend stretches, below).
 A throwaway probe over the harness grid (1,215 sessions) priced the stricter rule first: dropping whatever it takes would have cost 117 sessions a ladder, every 10-minute Push Day among them, and still left 173 five-minute sessions over; the captain chose to keep the ladders.
 On the shipped catalog the remaining overrun is at most 90 seconds (5 minutes, and some 10-15 minute Push and Legs Days), pinned by `SessionCapGuardTests` and `TrainingDayFitHarnessTests`; Today's headline keeps showing the length picked (the display cap, a separate change).
 
@@ -2312,7 +2312,7 @@ Before this, a rung cleared only on four clean sets at the top of the range at E
 - **Words.** The foundations note, every ladder movement's `advancementCriteria` ("a finished session at the top of your rep range"), `CONTEXT.md`, the README and `AGENTS.md`.
 - **Evidence.** `SteadyTrainingTests` plays three sessions a week through the production services (`SteadyTraining`: the policy service's on-open re-program, the engine, the completion service and the phase evaluator): every level earns the Strength Phase by week 9 and is served a One-Arm Push-Up by week 35 at 15, 20 and 30 minutes, no 30-minute session runs over, and goal dates asked on five days land within two weeks.
   A user who trained 120 days under the old bar (`Fixtures/SessionsUnderTheEarlierClearingRule.json`, written by the earlier engine on the same schedule) earns the phase within three weeks of the update, moving each ladder at most one rung at the update, and keeps everything the old bar cleared.
-- **Known cost.** Climbing ladders make 15- and 20-minute sessions run over more often than before (about half of 15-minute sessions, by up to about 4 minutes, and a sixth of 20-minute ones); the 30-minute cap holds. Trimming them is separate work.
+- **Known cost.** Climbing ladders make 15- and 20-minute sessions run over more often than before (about half of 15-minute sessions, by up to about 4 minutes, and a sixth of 20-minute ones); the 30-minute cap holds. ADR-0034 trims them (below).
 
 ## Spoken coaching with the phone locked (M3, US-VL01...US-VL02, 2026-12-14)
 
@@ -2328,3 +2328,18 @@ It is built on the technique the locked-phone check proved on a real iPhone (`ar
 - **Ending locked.** A session that ends while locked stops its off-screen clock in `finish()`, so the app's next return does not read the time it sat suspended as iOS stopping it.
 - **Device checks.** A Debug build writes `Documents/session-audio-log.jsonl` (`SessionAudioDiagnostics`): each line said, the tick, the button, interruptions, the screen leaving and returning, iOS stopping the app, and a call's own start and end through `CXCallObserver`. A Release build records nothing. On a real iPhone the 30-minute pocket session passed, the voice over music and the force-quit were shown in part, and voice off, the button with nothing playing and the call are owed (`artifacts/reports/US-VL01/validation.md`).
 
+## A session over its length gives up bookend stretches (ADR-0034, 2026-12-15)
+
+A session still over its length once its extras are gone now gives up its cooldown stretches, then its warm-up stretches down to one, before it runs over ([ADR-0034](adr/0034-a-session-over-its-length-gives-up-bookend-stretches.md)).
+Before this, ladders climbing every finished session (ADR-0033) took harder rungs to their short-session floors, and a 15- or 20-minute session kept its two warm-up stretches and its cooldown however far over it ran.
+Played three times a week for 35 weeks, 15-minute sessions ran over on 30, 45 and 48 of 105 per level (beginner, intermediate, advanced), by up to 232 seconds, and 20-minute sessions on 5, 11 and 14, by up to 153.
+- **The fit.** `SessionAssembly.fit` gives up, one at a time and fitting again after each, the Abs extra Core Sprinkle, a Practice Movement, the cooldown stretch that plans longest, then the warm-up stretch that plans longest while more than `keptWarmupStretches` (one, what a 5- or 10-minute session opens with) remain.
+  `hasNothingLeftToGiveUp` replaces `isOverOnlyByItsLaddersFloor`.
+  A session that fits its length is built as before, and so are 5- and 10-minute sessions.
+- **After.** Played the same way, no 20-minute session runs over and 3, 8 and 9 of 105 15-minute sessions do, by up to 22, 86 and 62 seconds.
+  The two over by more than a minute are One-Arm Push-Up Push Days whose circuit alone at its floor plans more than 15 minutes.
+- **Evidence.** `SessionAssemblyTests` pins the order (the cooldown before a longer warm-up stretch, then the longest warm-up stretch, never the last one), and `SteadyTrainingTests` plays 15- and 20-minute sessions at every level: each one still over has no cooldown, at most one warm-up stretch and is over by at most 90 seconds.
+  `SessionCapGuardTests`, `TrainingDayFitHarnessTests` and `FixedTargetSessionSweepTests` read the renamed check.
+- **Different workout.** A press's other stretches can plan longer or shorter than the default session's, so a press can give up a cooldown the default keeps, or keep one the default gave up; over the press sequences `DifferentWorkoutTests` folds, that happens only at 15 minutes.
+  That test now compares a press's shape with the default's apart from its cooldown.
+- **Known cost.** 5- and 10-minute sessions still run over by their ladders' floor and their one warm-up stretch, by up to 119 and 179 seconds for an advanced user once ladders climb, past ADR-0027's 90 seconds; trimming them needs a choice this change does not make.

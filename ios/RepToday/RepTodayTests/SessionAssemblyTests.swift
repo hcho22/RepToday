@@ -5,8 +5,9 @@ import XCTest
 /// timing-fit `Workout` (`SessionAssembly`, ADR-0012/ADR-0013).
 ///
 /// Run end-to-end over the real bundled library so the whole pipeline is exercised: every session opens
-/// with a warm-up and closes with a cooldown past 10 minutes; the bookends are length-scaled; the planned
-/// wall-clock lands within `toleranceSeconds` of the request or runs honestly short; generation is under
+/// with a warm-up and, past 10 minutes, closes with a cooldown unless it gives the cooldown up to fit its
+/// length (ADR-0034); the bookends are length-scaled; the planned wall-clock lands within
+/// `toleranceSeconds` of the request or runs honestly short; generation is under
 /// 100ms; the output is fully formed and capacity-relative; the Session Policy, cold-start and Return
 /// overrides reach the session; and assembly is deterministic. `TrainingDaySessionTests` owns the slot
 /// plan inside the circuit; `TrainingDayFitHarnessTests` the full fit matrix.
@@ -97,9 +98,10 @@ final class SessionAssemblyTests: XCTestCase {
         workout.blocks.filter { $0.category == .strength }.flatMap(\.exercises)
     }
 
-    /// The session never runs past `minutes` except by the floor of the day's ladders, and then by at most
-    /// 90 seconds (ADR-0027); under it, it lands within `toleranceSeconds`, or runs shorter only because the
-    /// same plan, re-fit, has no lever left (`isSaturated`) - an honest shortfall.
+    /// The session never runs past `minutes` except by the floor of the day's ladders and one warm-up
+    /// stretch, and then by at most 90 seconds (ADR-0027, ADR-0034); under it, it lands within
+    /// `toleranceSeconds`, or runs shorter only because the same plan, re-fit, has no lever left
+    /// (`isSaturated`) - an honest shortfall.
     private func assertFillsOrRunsHonestlyShort(
         _ workout: Workout,
         minutes: Int,
@@ -126,7 +128,7 @@ final class SessionAssemblyTests: XCTestCase {
         SessionAssembly.fit(&plan, targetSeconds: minutes * 60)
         if gap > 0 {
             XCTAssertTrue(
-                SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: minutes * 60),
+                SessionAssembly.hasNothingLeftToGiveUp(plan, targetSeconds: minutes * 60),
                 "\(label): runs \(gap)s past its length with something left to cut or drop", file: file, line: line
             )
             XCTAssertLessThanOrEqual(gap, 90, "\(label): runs \(gap)s past its length", file: file, line: line)
@@ -298,7 +300,7 @@ final class SessionAssemblyTests: XCTestCase {
         XCTAssertEqual(plan.stations.map(\.role), [.main, .main, .core], "the Abs extra and the Practice Movement go")
         XCTAssertEqual(plan.stations.filter { $0.role == .main }.map(\.exercise.id), ladders, "every ladder keeps its rung")
         if plan.totalSeconds > 12 * 60 {
-            XCTAssertTrue(SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: 12 * 60))
+            XCTAssertTrue(SessionAssembly.hasNothingLeftToGiveUp(plan, targetSeconds: 12 * 60))
         }
     }
 
@@ -315,11 +317,47 @@ final class SessionAssemblyTests: XCTestCase {
                 XCTAssertEqual(plan.stations.map(\.role), [.main], "\(level) \(day)")
                 let over = plan.totalSeconds - 5 * 60
                 if over > 0 {
-                    XCTAssertTrue(SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: 5 * 60), "\(level) \(day)")
+                    XCTAssertTrue(SessionAssembly.hasNothingLeftToGiveUp(plan, targetSeconds: 5 * 60), "\(level) \(day)")
                     XCTAssertLessThanOrEqual(over, 90, "\(level) \(day)")
                 }
             }
         }
+    }
+
+    /// A session still over once its extras are gone gives up its cooldown before any warm-up stretch, then
+    /// its costliest warm-up stretch, and always keeps one warm-up stretch (ADR-0034).
+    func testAnOverlongSessionGivesUpItsCooldownThenItsCostliestWarmUpStretchButKeepsOne() throws {
+        func item(_ id: String, role: StationRole?, value: Int, sets: Int) throws -> PlannedItem {
+            .fixed(try XCTUnwrap(library.first { $0.id == id }, id), role: role, value: value, sets: sets)
+        }
+        let full = SessionPlan(
+            trainingDay: .push,
+            requestedMinutes: 15,
+            warmup: [
+                try item("mobility_worlds_greatest", role: nil, value: 10, sets: 1),
+                try item("mobility_down_dog", role: nil, value: 30, sets: 1),
+            ],
+            stations: [
+                try item("push_standard", role: .main, value: 10, sets: 4),
+                try item("push_pike", role: .main, value: 10, sets: 4),
+            ],
+            cooldown: [try item("mobility_wall_chest_opener", role: nil, value: 30, sets: 1)],
+            roundRestSeconds: 15
+        )
+
+        // One second over: the cooldown goes, although the World's Greatest Stretch takes longer.
+        var oneSecondOver = full
+        SessionAssembly.fit(&oneSecondOver, targetSeconds: full.totalSeconds - 1)
+        XCTAssertEqual(oneSecondOver.cooldown.map(\.exercise.id), [])
+        XCTAssertEqual(oneSecondOver.warmup.map(\.exercise.id), ["mobility_worlds_greatest", "mobility_down_dog"])
+
+        // Far over: both ladders stay, the World's Greatest Stretch goes, and Downward Dog opens the session.
+        var farOver = full
+        SessionAssembly.fit(&farOver, targetSeconds: 60)
+        XCTAssertEqual(farOver.cooldown.map(\.exercise.id), [])
+        XCTAssertEqual(farOver.warmup.map(\.exercise.id), ["mobility_down_dog"])
+        XCTAssertEqual(farOver.stations.map(\.exercise.id), ["push_standard", "push_pike"])
+        XCTAssertTrue(SessionAssembly.hasNothingLeftToGiveUp(farOver, targetSeconds: 60))
     }
 
     /// Every length, Training Day and history - with and without the desk-worker bias - lands within the
