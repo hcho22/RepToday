@@ -209,6 +209,61 @@ final class ProgressViewModelTests: XCTestCase {
         XCTAssertNotNil(vm.analytics?.deep)
     }
 
+    // MARK: - Where the user stands climbs at the policy's pace
+
+    /// Where you stand, the map and the goal card put the user on the rung their next session serves, and
+    /// sessions climb at the Session Policy's pace. Four finished Standard Push-Up sessions clear the rung at
+    /// the neutral pace, but an eased pace (0.85, two sessions a step) needs more, so Today serves Standard
+    /// Push-Up again and every Progress surface stays on it.
+    func testWhereTheUserStandsClimbsAtThePolicysPace() async throws {
+        var user = TrainingDayFixtures.user(level: .beginner, asOf: date(weeksAgo: 5))
+        user.profile.goalExerciseId = "push_one_arm"
+        let logs = (0..<4).map { weeksAgo in
+            TrainingDayFixtures.log(
+                [TrainingDayFixtures.station("push_standard", pattern: .push, value: 10, earned: 15)],
+                completedAt: date(weeksAgo: weeksAgo, dayOffset: 1),
+                requestedMinutes: 10
+            )
+        }
+
+        func standing(progressionRate: Double) async throws -> (whereYouStand: String?, goalCard: String?) {
+            let store = InMemorySessionPolicyStore()
+            var policy = SessionPolicy.default
+            policy.progressionRate = progressionRate
+            try await store.save(policy, for: user.id)
+            let exerciseService = try MockExerciseService()
+            let userService = MockUserService(user: user)
+            let vm = ProgressViewModel(
+                userService: userService,
+                workoutLogService: MockWorkoutLogService(logs: logs),
+                exerciseService: exerciseService,
+                subscriptionService: MockSubscriptionService(
+                    subscription: Subscription(tier: .premium, provider: .apple, expiresAt: nil, trialEndsAt: nil)
+                ),
+                consistencyService: ConsistencyScoreService(now: { self.asOf }, calendar: calendar),
+                sessionPolicyService: DeterministicSessionPolicyService(
+                    store: store, exerciseService: exerciseService, userService: userService
+                ),
+                now: { self.asOf },
+                calendar: calendar
+            )
+            await vm.load()
+            let current = vm.goalPlan?.steps.compactMap { step -> String? in
+                guard case .rung(let rung, _, _) = step, rung.state == .current else { return nil }
+                return rung.exerciseId
+            }.first
+            return (vm.analytics?.chainPositions.first { $0.pattern == .push }?.currentExercise?.id, current)
+        }
+
+        let neutral = try await standing(progressionRate: 1.0)
+        XCTAssertEqual(neutral.whereYouStand, "push_wide")
+        XCTAssertEqual(neutral.goalCard, "push_wide")
+
+        let eased = try await standing(progressionRate: 0.85)
+        XCTAssertEqual(eased.whereYouStand, "push_standard")
+        XCTAssertEqual(eased.goalCard, "push_standard")
+    }
+
     // MARK: - One-time foundations note eligibility (ADR-0006)
 
     /// A Discipline user who still has the climb card is eligible for the one-time note; whether it

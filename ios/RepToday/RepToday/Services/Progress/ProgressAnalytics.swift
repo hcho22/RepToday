@@ -44,6 +44,8 @@ struct ProgressAnalytics: Equatable {
     ///     `MovementAccess` needs to say which tiers this user may get (ADR-0007).
     ///   - phase: the user's earned phase; chain position only counts tiers this user can reach, so
     ///     a Discipline user's chain is never reported against a still-locked tier (US-H02, ADR-0007).
+    ///   - progressionRate: the Session Policy's pace, which the engine climbs ladders at, so where the user
+    ///     stands is the rung their next session serves (`LadderStanding`).
     ///   - asOf: the vantage for week bucketing (weekly volume), injected for determinism.
     ///   - calendar: the calendar whose week boundaries match the Consistency Score's.
     static func from(
@@ -51,6 +53,7 @@ struct ProgressAnalytics: Equatable {
         library: [Exercise],
         level: FitnessLevel,
         phase: Phase,
+        progressionRate: Double = AdaptiveOverload.neutralProgressionRate,
         asOf: Date,
         calendar: Calendar = .current
     ) -> ProgressAnalytics {
@@ -60,7 +63,13 @@ struct ProgressAnalytics: Equatable {
         // Practice Movement previews the next rung but never puts the user on it.
         let progressed = worked.filter { $0.logged.countsForProgression }
         let access = Access(level: level, phase: phase)
-        let chainPositions = makeChainPositions(worked: progressed, exercisesById: exercisesById, access: access)
+        let chainPositions = makeChainPositions(
+            worked: progressed,
+            logs: logs,
+            exercisesById: exercisesById,
+            access: access,
+            progressionRate: progressionRate
+        )
 
         return ProgressAnalytics(
             pillarBalance: makePillarBalance(worked: worked),
@@ -138,8 +147,8 @@ struct ProgressAnalytics: Equatable {
     // MARK: - Chain position (free)
 
     /// For each foundation line, the user's standing in the chain they are *actively* working -
-    /// the frontier tier (highest-order worked) within the most recently worked counting chain of that
-    /// line. A line the user has never trained reports "not started" (`currentExercise == nil`).
+    /// the rung their next session serves (`LadderStanding`) on the most recently worked counting chain of
+    /// that line. A line the user has never trained reports "not started" (`currentExercise == nil`).
     ///
     /// When the latest session worked two of a line's chains - a Push Day trains the push-up and dip
     /// ladders together, a 20-30 minute Legs Day the squat and lunge ladders - the active chain is the
@@ -151,13 +160,15 @@ struct ProgressAnalytics: Equatable {
     /// only the tiers this user can actually get: a Discipline user never sees a Strength tier as "next
     /// tier in reach" (US-H02), and a beginner or intermediate user never sees a tier beyond their
     /// staples (ADR-0007). A frontier the user *worked* but no longer gets (a Cossack Squat for an
-    /// intermediate, say) is reported as the closest rung they do get on the same chain
-    /// (`MovementAccess.closestAvailableRung`), and a chain with no rung they get at all is never the
-    /// active chain - the line falls back to another counting chain they worked, or "not started".
+    /// intermediate, say) is reported as the closest rung they do get on the same chain, the rung the
+    /// engine serves, and a chain with no rung they get at all is never the active chain - the line falls
+    /// back to another counting chain they worked, or "not started".
     private static func makeChainPositions(
         worked: [WorkedInstance],
+        logs: [WorkoutLog],
         exercisesById: [String: Exercise],
-        access: Access
+        access: Access,
+        progressionRate: Double
     ) -> [ChainPositionSummary] {
         // Chain -> its tiers, for reachable-length and next-tier lookups.
         let tiersByChain = Dictionary(grouping: exercisesById.values) { $0.progressionChainId }
@@ -166,7 +177,6 @@ struct ProgressAnalytics: Equatable {
         let placementById = exercisesById.values.reduce(into: [String: Exercise]()) { placement, exercise in
             for replacedId in exercise.replaces ?? [] { placement[replacedId] = exercise }
         }
-        let workedIds = Set(worked.map(\.logged.exerciseId))
 
         return StrengthFoundation.allLines.map { line in
             // Only movements on the line's counting chains: Pull is its horizontal chain alone, so
@@ -197,9 +207,10 @@ struct ProgressAnalytics: Equatable {
 
             let frontier = LadderStanding(
                 chain: chain,
-                workedIds: workedIds,
+                logs: logs,
                 level: access.level,
-                phase: access.phase
+                phase: access.phase,
+                progressionRate: progressionRate
             ).frontier ?? mostRecent.1
 
             // Report against only the reachable tiers of the active chain, so a locked tier never
@@ -548,25 +559,39 @@ struct ChainPositionSummary: Equatable, Identifiable {
 /// positions, the progression map and the Goal Plan (M5) all read a ladder through this, so no two of them
 /// can put the user on different rungs or disagree about what is locked.
 struct LadderStanding: Equatable {
-    /// The highest rung the user has worked toward progression, moved to the closest rung they still get
-    /// when that one is no longer theirs (ADR-0007); `nil` when they have never trained the chain.
+    /// The rung the user's next session on the chain serves, as the engine picks it
+    /// (`ProgressionChainSelection.selectInChain`); `nil` when they have never trained the chain.
     let frontier: Exercise?
     /// Entry rung first.
     let rungs: [LadderRung]
 
-    /// - Parameter workedIds: the movements worked toward progression (`workedIds(in:)`). A removed movement
-    ///   among them stands on the rung that took its place (`Exercise.placementIds`, ADR-0020).
-    init(chain: [Exercise], workedIds: Set<String>, level: FitnessLevel, phase: Phase) {
+    /// Reads the frontier from the engine's own chain selection, so "You're here" moves to the next rung in
+    /// the session that clears a rung (`RepGrammar.climb`, ADR-0033) rather than when that rung is first
+    /// trained, steps down with the engine after "too hard" at the floor (ADR-0011), and stays on a cleared
+    /// rung whose next rung this user does not get (ADR-0007).
+    ///
+    /// The selection reads the whole history for both where the user stands and what they cleared, as the
+    /// Goal Plan's estimate does, and offers every rung `MovementAccess` gives this user. Today's pool can be
+    /// narrower (a Return's cap, an injury flag, a recent skip), and Today finds the highest rung worked in the
+    /// last 70 days only, so after a longer gap Progress still shows the rung the user had reached.
+    ///
+    /// - Parameters:
+    ///   - logs: the whole history. A removed movement in it stands on the rung that took its place
+    ///     (`Exercise.placementIds`, ADR-0020).
+    ///   - progressionRate: the Session Policy's pace, which the engine climbs ladders at.
+    init(chain: [Exercise], logs: [WorkoutLog], level: FitnessLevel, phase: Phase, progressionRate: Double) {
+        let workedIds = Self.workedIds(in: logs)
         let worked = chain
             .filter { $0.placementIds.contains(where: workedIds.contains) }
             .max { $0.progressionOrder < $1.progressionOrder }
         let frontier = worked.map { worked in
-            MovementAccess.closestAvailableRung(
-                in: chain,
-                atOrBelow: worked.progressionOrder,
+            ProgressionChainSelection.selectInChain(
+                chain,
+                eligibleIds: Set(chain.filter { MovementAccess.isAvailable($0, level: level, phase: phase) }.map(\.id)),
+                recentLogs: logs,
                 level: level,
-                phase: phase
-            ) ?? worked
+                progressionRate: progressionRate
+            )?.exercise ?? worked
         }
         self.init(chain: chain, frontier: frontier, level: level, phase: phase)
     }

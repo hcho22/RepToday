@@ -221,6 +221,25 @@ final class GoalPlanTests: XCTestCase {
         XCTAssertEqual(strong.steps.count, 10)
     }
 
+    /// The session that clears Standard Push-Up moves Today to Wide Push-Up, and the plan moves with it: the
+    /// cleared rung leaves the plan, Wide Push-Up is where the user is and One-Legged Push-Up is next.
+    func testAfterARungClearsThePlanStandsOnTheRungTodayServes() async throws {
+        // Four 10-minute Push Days as the app records them: served at 10 with Earned Reps 15, rated just right.
+        let cleared = [22, 15, 8, 1].map { daysAgo in
+            TrainingDayFixtures.log(
+                [TrainingDayFixtures.station("push_standard", pattern: .push, value: 10, earned: 15)],
+                completedAt: TrainingDayFixtures.date(daysAgo: daysAgo),
+                requestedMinutes: 10
+            )
+        }
+        let plan = try await plan("push_one_arm", for: GoalPlanFixtures.user(level: .beginner), logs: cleared)
+        XCTAssertEqual(outline(plan), [
+            ">Wide Push-Up", "*One-Legged Push-Up", "STRENGTH PHASE",
+            "Diamond Push-Up (locked)", "Spider Push-Up (locked)", "Explosive Push-Up (locked)", "Burpee with Push-Up (locked)",
+            "Archer Push-Up (locked)", "Assisted One-Arm Push-Up (locked)", "One-Arm Push-Up (locked)!",
+        ])
+    }
+
     /// A user on the last rung their level gets: the Strength Phase is what comes next.
     func testTheStrengthPhaseIsTheNextCheckpointWhenTheNextRungNeedsIt() async throws {
         let logs = [GoalPlanFixtures.worked("push_one_leg", .push, at: 15, daysAgo: 1)]

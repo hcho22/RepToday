@@ -108,8 +108,8 @@ final class ProgressViewModel {
     private let subscriptionService: any SubscriptionServiceProtocol
     private let premiumSessionAuthority: PremiumSessionAuthority
     private let phaseService: any PhaseServiceProtocol
-    /// Reads the pace the user's ladders climb at, so the Goal Plan counts sessions as the engine does.
-    /// Without one the plan reads the neutral pace.
+    /// Reads the pace the user's ladders climb at, so where the user stands on each ladder and the Goal Plan
+    /// count sessions as the engine does. Without one they read the neutral pace.
     private let sessionPolicyService: (any SessionPolicyServiceProtocol)?
     private let now: () -> Date
     private let calendar: Calendar
@@ -178,6 +178,10 @@ final class ProgressViewModel {
         // over the same full history, plus the entitlement that gates the deep layer at render time.
         // Both are best-effort: a library or entitlement read that fails leaves the free surfaces
         // rendering and simply omits or gates the deep layer rather than failing the whole tab.
+        // The Session Policy's pace, which the engine climbs ladders at: where the user stands on each
+        // ladder, here and on the goal card, is the rung their next session serves.
+        let policy = try? await sessionPolicyService?.currentPolicy(for: user)
+        let progressionRate = policy?.progressionRate ?? AdaptiveOverload.neutralProgressionRate
         let library = try? await exerciseService.exercises()
         if let library {
             analytics = ProgressAnalytics.from(
@@ -185,6 +189,7 @@ final class ProgressViewModel {
                 library: library,
                 level: user.profile.fitnessLevel,
                 phase: user.phase,
+                progressionRate: progressionRate,
                 asOf: now(),
                 calendar: calendar
             )
@@ -205,8 +210,6 @@ final class ProgressViewModel {
         phase = user.phase
         phaseProgress = try? await phaseService.progress(for: user, recentLogs: logs)
 
-        let policy = try? await sessionPolicyService?.currentPolicy(for: user)
-        let progressionRate = policy?.progressionRate ?? AdaptiveOverload.neutralProgressionRate
         goalInputs = library.map { (user, logs, $0, progressionRate) }
         refreshGoal()
     }
@@ -229,6 +232,6 @@ final class ProgressViewModel {
         goalPlan = GoalPlan.make(
             for: user, logs: logs, library: library, progressionRate: progressionRate, asOf: now(), calendar: calendar
         )
-        goalChoices = GoalChoices.make(for: user, logs: logs, library: library)
+        goalChoices = GoalChoices.make(for: user, logs: logs, library: library, progressionRate: progressionRate)
     }
 }

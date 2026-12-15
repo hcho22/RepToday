@@ -2351,3 +2351,16 @@ Before, a tie within one session went to the higher rung and then to the movemen
 So a beginner's Push read Floor Tricep Dips while Today and the goal card followed Standard Push-Up, and a 20- or 30-minute Legs Day could put the Squat side on Reverse Lunge while Today led with the squat ladder.
 - **Where.** `ProgressAnalytics.makeChainPositions` reads each movement's place in its session, since a log keeps its stations in the order they were served; the ladder card and the journey already build on its choice.
 - **Evidence.** `WhereYouStandTests` plays a beginner's first Cycle at 20 minutes through the production services and checks Push and the Squat side against the ladder Today's next Push and Legs Day lead with.
+
+## Progress stands on the rung Today serves (2026-12-15)
+
+After a rung cleared, Today served the next rung while the Progress tab's "Where you stand", the progression map and the goal card still marked the cleared rung "You're here", because they put the user on the highest rung they had worked.
+`LadderStanding`, which all three read, now asks `ProgressionChainSelection.selectInChain` which rung the user's next session on the ladder serves, with the whole history, every rung `MovementAccess` gives the user and the Session Policy's pace.
+- **What moves.** "You're here" moves to the next rung in the session that clears a rung, and the cleared rung reads "Cleared".
+  After "too hard" at the floor (ADR-0011) it steps down with the engine, and the higher rung reads "Coming up".
+  A cleared rung whose next rung the user does not get yet (a Strength Phase rung, ADR-0007) stays "You're here".
+  A rung the user worked but no longer gets is read through the engine's own clamp, so `MovementAccess.closestAvailableRung`, which Progress used for that, is gone.
+- **The pace.** `ProgressViewModel` reads the policy's `progressionRate` before it builds `ProgressAnalytics` and hands it to `ProgressAnalytics.from` and `GoalChoices.make`, as it already did to `GoalPlan.make`; without a policy service they read the neutral pace.
+- **What Progress leaves out.** Today's pool can be narrower for a day (a Return's cap, an injury flag, a recent skip), and Today finds the highest rung worked in the last 70 days only; Progress reads neither, so after a longer gap it still shows the rung the user reached.
+- **Evidence.** `LadderStandingTests` plays the clear through the real catalog and engine (Today serves a Wide Push-Up after four finished Standard Push-Up sessions, and "Where you stand" and the map stand on it), the session before the clear, a locked next rung and a step-down; `GoalPlanTests` and `ProgressViewModelTests` hold the goal card and the policy's pace.
+  The Goal Plan's rendered evidence (`GoalPlanEvidenceTests`) now stands its climber on the One-Legged Push-Up, since their four Wide Push-Up sessions clear the Wide Push-Up.
