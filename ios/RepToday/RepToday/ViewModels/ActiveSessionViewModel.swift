@@ -1484,6 +1484,7 @@ final class ActiveSessionViewModel {
     /// The phone was locked or the member switched apps.
     func appLeftScreen(asOf date: Date) {
         guard !isRunningOffScreen else { return }
+        SessionAudioDiagnostics.log("away", ["runs": keepsRunningOffScreen ? "yes" : "no"])
         guard keepsRunningOffScreen else { return pauseForBackground(asOf: date) }
         isRunningOffScreen = true
         lastRanAt = date
@@ -1497,6 +1498,7 @@ final class ActiveSessionViewModel {
     /// The app is on screen again: a session that ran off screen shows the step the voice is on; one paused
     /// for the background resumes, unless the member had paused it.
     func appReturned(asOf date: Date) {
+        SessionAudioDiagnostics.log("back")
         guard isRunningOffScreen else { return resumeFromForeground(asOf: date) }
         _ = isStillRunning(asOf: date)
         stopRunningOffScreen()
@@ -1786,6 +1788,9 @@ final class ActiveSessionViewModel {
         completedLog = buildCompletionLog()
         recordCompletion()
         spokenCoach?.sessionCompleted(at: now())
+        // A session that ends while locked stops its off-screen clock here, or the app's next return
+        // would read the time it sat suspended on the completion screen as iOS stopping a live session.
+        stopRunningOffScreen()
         syncLockedAudio()
     }
 

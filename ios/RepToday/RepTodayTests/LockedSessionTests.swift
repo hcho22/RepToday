@@ -42,6 +42,7 @@ final class LockedSessionTests: XCTestCase {
         XCTAssertEqual(pocket.voice.lines.last, "Session complete.")
         XCTAssertTrue(pocket.audio.calls.contains(.update(isPlaying: true, isTicking: true)), "no clock tick while locked")
         XCTAssertEqual(pocket.audio.calls.last, .stop, "the audio was held after the session ended")
+        XCTAssertFalse(pocket.ticker.isRunning, "the off-screen clock ran on after the session ended")
         XCTAssertEqual(onScreen.audio.calls.filter { $0 == .start }.count, 1)
     }
 
