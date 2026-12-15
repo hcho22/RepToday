@@ -171,9 +171,10 @@ final class PlateauDiagnosisTests: XCTestCase {
         ]
         XCTAssertEqual(PlateauDiagnosis.diagnose(recentLogs: logs, library: library, level: .advanced), .physicalStall)
 
+        // The second session is not finished (three of four sets), so the rung cleared only once (ADR-0033).
         let oneShort = [
             log(on: dayInWeek(1), exercises: [logged(archer.id, reps: 15)]),
-            log(on: dayInWeek(3), exercises: [logged(archer.id, reps: 10)]),
+            log(on: dayInWeek(3), exercises: [logged(archer.id, reps: 15, sets: 3)]),
         ]
         XCTAssertNil(PlateauDiagnosis.diagnose(recentLogs: oneShort, library: library, level: .advanced))
     }
@@ -263,7 +264,7 @@ final class PlateauDiagnosisTests: XCTestCase {
             log(on: dayInWeek(1), exercises: held),
             log(on: dayInWeek(2), exercises: held),
         ]
-        XCTAssertEqual(RepGrammar.clearingSessionCount(mobilityHoldChain()[0], in: logs, level: .beginner), 2,
+        XCTAssertEqual(RepGrammar.climb(on: mobilityHoldChain()[0], in: logs, level: .beginner).clearingSessions, 2,
                        "the fixture clears the bar in both sessions")
         XCTAssertNil(PlateauDiagnosis.diagnose(recentLogs: logs, library: mobilityHoldChain()))
     }

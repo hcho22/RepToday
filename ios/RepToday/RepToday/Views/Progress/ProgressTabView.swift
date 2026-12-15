@@ -47,7 +47,8 @@ struct ProgressTabView: View {
                 subscriptionService: services.subscriptionService,
                 premiumSessionAuthority: services.premiumSessionAuthority,
                 consistencyService: services.consistencyService,
-                phaseService: services.phaseService
+                phaseService: services.phaseService,
+                sessionPolicyService: services.sessionPolicyService
             )
         )
         self.subscriptionService = services.subscriptionService
@@ -1642,10 +1643,21 @@ private struct PhaseProgressCard: View {
             mark: foundation.foundation,
             title: foundation.foundation.displayName,
             titleColor: Theme.Colors.textPrimary,
-            status: status(of: foundation)
+            status: status(of: foundation),
+            note: note(for: foundation)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(foundation.foundation.displayName), \(spokenStatus(of: foundation)).")
+        .accessibilityLabel(
+            (["\(foundation.foundation.displayName), \(spokenStatus(of: foundation))."] + [note(for: foundation)].compactMap { $0 })
+                .joined(separator: " ")
+        )
+    }
+
+    /// Shown to everyone until Core clears, not only to someone on short sessions, so the row says what it
+    /// needs before anyone trains a month without it.
+    private func note(for foundation: PhaseProgress.FoundationProgress) -> String? {
+        guard foundation.foundation == .core, !foundation.isCleared else { return nil }
+        return "Core needs a session of \(SessionAssembly.shortestCoreSessionMinutes) minutes or longer."
     }
 
     /// One side of a shared foundation, indented under its header.
@@ -1729,8 +1741,23 @@ private struct StatusRow: View {
     let title: String
     let titleColor: Color
     let status: String
+    /// A line under the row, in step with its title.
+    var note: String?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            row
+            if let note {
+                Text(note)
+                    .font(Theme.Typography.footnote)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, markSize + Theme.Spacing.smd)
+            }
+        }
+    }
+
+    private var row: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Theme.Spacing.smd) {
                 leading
@@ -1819,8 +1846,8 @@ private struct FoundationsUpdateNote: View {
     }
 
     private var detail: String {
-        "A line clears with four clean sets at the top of your rep range, at the reps you've earned - "
-            + "or, on Forearm Plank, four clean holds at your target. "
+        "Every session you finish moves you up, at any length. A line clears once you've climbed one of its "
+            + "moves to the top of its range - or, on Forearm Plank and Dead Bug, with four clean sets at your target. "
             + "Legs asks for both its Squat and Hinge sides, and Pull counts the row ladder. "
             + "We recalculated where you stand from your full history: \(standing)."
     }

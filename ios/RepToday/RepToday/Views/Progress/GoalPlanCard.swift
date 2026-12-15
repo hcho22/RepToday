@@ -20,6 +20,9 @@ enum GoalPlanCopy {
         "No date while you have \(list(areas)) flagged. The Strength Phase needs every Foundation, and your sessions leave one out for now."
     }
 
+    static let waitingOnCoreLength = "No date yet. This goal needs core work, which comes in sessions of "
+        + "\(SessionAssembly.shortestCoreSessionMinutes) minutes or longer. Pick one now and then to bring it in."
+
     static let here = "You're here"
     static let nextCheckpoint = "Next checkpoint"
     static let goal = "Your goal"
@@ -130,6 +133,8 @@ struct GoalPlanCard: View {
             }
         case .waiting(let areas):
             panel { footnote(GoalPlanCopy.waiting(on: areas)) }
+        case .waitingOnCoreLength:
+            panel { footnote(GoalPlanCopy.waitingOnCoreLength) }
         }
         ladder(plan)
         planFooter

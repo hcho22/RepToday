@@ -453,15 +453,15 @@ final class StapleMovementsTests: XCTestCase {
 
     // MARK: - Foundations stay clearable from staples
 
-    func testEveryFoundationHasABeginnerStapleEntryRung() async throws {
+    func testEveryFoundationHasACountingRungABeginnerGets() async throws {
         let library = try await offeredLibrary()
         for line in StrengthFoundation.allLines {
-            let staples = line.entryExercises(in: library)
+            let staples = line.countingExercises(in: library)
                 .filter { MovementAccess.isAvailable($0, level: .beginner, phase: .discipline) }
-            XCTAssertFalse(staples.isEmpty, "\(line.spokenName) has no entry rung a beginner gets")
+            XCTAssertFalse(staples.isEmpty, "\(line.spokenName) has no counting rung a beginner gets")
         }
         let entries = StrengthFoundation.allLines.flatMap { line in
-            line.entryExercises(in: library).filter { MovementAccess.isAvailable($0, level: .beginner, phase: .discipline) }.map(\.id)
+            line.countingExercises(in: library).filter { MovementAccess.isAvailable($0, level: .beginner, phase: .discipline) }.map(\.id)
         }
         XCTAssertTrue(Set(entries).isSuperset(of: [
             "push_standard", "pull_wall_scapular_pull", "squat_wall_sit", "hinge_glute_bridge", "core_forearm_plank",

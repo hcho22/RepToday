@@ -95,10 +95,10 @@ What the user clears to earn the Strength Phase.
 There are exactly four foundations, always listed in this order: **Push, Pull, Legs, Core**.
 A foundation is not a movement pattern.
 Movement patterns are the engine's staleness and variety buckets: squat and hinge stay separate patterns in session assembly, and pull stays an ordinary strength pattern.
-A foundation is what the *user* is asked to clear, and it is made of one or more **lines**, each a movement pattern plus the progression chains whose entry rung counts.
+A foundation is what the *user* is asked to clear, and it is made of one or more **lines**, each a movement pattern plus the progression chains whose rungs count.
 **Legs** groups two lines, a **Squat side** and a **Hinge side**, and is cleared only when both are.
 Push, Pull and Core have one line each.
-A line is cleared when a logged, non-skipped performance of the entry rung (lowest progression order) of any one of its counting chains meets that rung's advancement criteria.
+A line is cleared when the user clears any rung of any one of its counting chains.
 Each foundation's counting ladder:
 
 - **Push** - either push chain: the horizontal chain from Standard Push-Up, or the vertical chain from Floor Tricep Dips.
@@ -115,7 +115,9 @@ The bridge ladder likewise ends at Long-Lever Single-Leg Bridge, since the Nordi
 A user who was on a removed rung stands on the closest rung they still get on the same ladder (Standard Push-Up, or Long-Lever Single-Leg Bridge) and clears it on its own logs.
 The rationale, presentation, Coach behavior and existing-user recalculation are recorded in [ADR-0006](docs/adr/0006-foundations-push-pull-legs-core.md).
 
-Since M1 a line is cleared by four clean sets at the top of the user's range on the entry rung, at earned reps, in a session not rated too hard ([ADR-0013](docs/adr/0013-fixed-four-sets-five-step-reps.md), `RepGrammar.isAdvancementMet`), so a Discipline user may need to re-clear a foundation after the update.
+A rung clears by climbing ([ADR-0033](docs/adr/0033-every-finished-session-climbs-the-ladder.md), `RepGrammar.climb`): each finished session, at any length, moves its count up one step, and the next finished session at the top of the user's range clears it; a session that met the earlier bar of four clean sets at the top, at earned reps, still clears.
+The Strength Phase reads the count at the neutral pace, so the Programmer's pace never moves the gate.
+Core comes only in sessions of 15 minutes or longer, so someone who trains only shorter sessions never clears Core, and the Progress tab says so.
 
 ## Back injury area
 
@@ -210,7 +212,8 @@ Not to be confused with the **Different workout** press (`SessionVariation`), wh
 ## Earned Reps / Rep Ramp
 
 The per-movement rep count the user has earned through rated sessions, always a multiple of 5, recorded on every prescription and log (`earnedReps`, `earnedDurationSeconds`) so Padding and a short session's cut never move it.
-Moving up a rung requires four clean sets at the top of the level's range at earned reps ([ADR-0013](docs/adr/0013-fixed-four-sets-five-step-reps.md)).
+Moving up a rung takes climbing it ([ADR-0033](docs/adr/0033-every-finished-session-climbs-the-ladder.md)): each finished session moves the rung's count one step, and the next finished session at the top of the level's range clears it - from the bottom, 4 sessions for reps (advanced 8), 3 per side, 9 for holds (advanced 15).
+The count is not Earned Reps and never changes what is served.
 Every strength and core movement is on Earned Reps except a **Fixed Target** movement, whose recorded Earned Reps are always its target.
 
 ## Fixed Target
@@ -219,7 +222,7 @@ A per-level number a movement is served at, set by the user's fitness level alon
 It never climbs, steps back or pads; "too hard", a skip or "couldn't finish" hold it, never step the user down a rung, and only keep that session from counting toward advancement - which the "couldn't finish" screen says on its card.
 Because it never pads, a beginner session whose other levers are spent can run honestly short of its length.
 A short session may cut it toward the short-session floor and a Return eases it, and neither session counts toward advancement.
-Moving up takes four clean sets at the target, prescribed at the target, in a session not rated too hard and not marked "couldn't finish"; a Foundation line cleared under the earlier earned range before Fixed Targets took effect stays cleared.
+It is not climbed ([ADR-0033](docs/adr/0033-every-finished-session-climbs-the-ladder.md)): moving up takes four clean sets at the target, prescribed at the target, in one session not rated too hard and not marked "couldn't finish", and the timing fit cuts its station last; a Foundation line cleared under the earlier earned range before Fixed Targets took effect stays cleared.
 Its advancement copy reads "4 clean holds at your target" or "4 clean sets per side at your target".
 A Practice station of such a movement runs at the level target.
 Decided in [ADR-0022](docs/adr/0022-fixed-targets-for-forearm-plank-and-dead-bug.md); the catalog declares it (`Exercise.fixedTarget`) and `Services/Engine/RepGrammar.swift` owns it.

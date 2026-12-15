@@ -61,7 +61,7 @@ enum StrengthFoundation: String, CaseIterable, Identifiable, Hashable {
 }
 
 /// One line of progress inside a foundation: a movement pattern, and the progression chains of that
-/// pattern whose entry rung counts toward clearing the foundation.
+/// pattern whose rungs count toward clearing the foundation.
 ///
 /// Push, Pull and Core are single-line foundations; **Legs** has a Squat line and a Hinge line, and
 /// clears only when both do. The Progress tab shows each line with its own tick, current movement,
@@ -76,8 +76,8 @@ struct FoundationLine: Hashable, Identifiable {
     let foundation: StrengthFoundation
     let pattern: MovementPattern
 
-    /// The chains whose entry rung counts, or `nil` when every chain of the pattern counts (a
-    /// foundation line clears on any one of its counting chains' entry rung).
+    /// The chains whose rungs count, or `nil` when every chain of the pattern counts (a foundation line
+    /// clears on any one rung of its counting chains).
     let countingChainIds: Set<String>?
 
     init(foundation: StrengthFoundation, pattern: MovementPattern, countingChainIds: Set<String>? = nil) {
@@ -95,13 +95,10 @@ struct FoundationLine: Hashable, Identifiable {
         return countingChainIds.contains(exercise.progressionChainId)
     }
 
-    /// The entry rung (lowest `progressionOrder`) of each counting chain in `library`. The line is
-    /// cleared when a logged, non-skipped performance of any one of these meets its advancement
-    /// criteria.
-    func entryExercises(in library: [Exercise]) -> [Exercise] {
-        let chains = Dictionary(grouping: library.filter(counts), by: \.progressionChainId)
-        return chains.keys.sorted().compactMap { chainId in
-            chains[chainId]?.min { $0.progressionOrder < $1.progressionOrder }
+    /// The rungs in `library` that clear this line, each counting chain's entry rung first.
+    func countingExercises(in library: [Exercise]) -> [Exercise] {
+        library.filter(counts).sorted {
+            ($0.progressionChainId, $0.progressionOrder) < ($1.progressionChainId, $1.progressionOrder)
         }
     }
 

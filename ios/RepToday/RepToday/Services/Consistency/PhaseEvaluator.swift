@@ -14,11 +14,11 @@ import Foundation
 ///   the user must also have been active across the full window (`activeWeekSpan >= sustainedWeeks`),
 ///   so "sustained over ~8 weeks" is real, not a hot streak.
 /// - **Competence** - the user has cleared every **foundation** (`StrengthFoundation`: Push, Pull,
-///   Legs, Core). A foundation clears when each of its lines does, and a line clears when the **entry
-///   tier** of one of its counting chains is cleared. "Cleared" is the exact bar Step 5 uses to advance
-///   a chain (`RepGrammar.isAdvancementMet`, US-TD03): four clean sets at the top of the user's range on
-///   the entry movement, at earned reps, in a session not rated too hard. A line with several counting chains needs only one chain's entry
-///   cleared - demonstrating a real push / squat / hinge / core, not every variation. Legs has two
+///   Legs, Core). A foundation clears when each of its lines does, and a line clears when **any rung** of
+///   one of its counting chains is cleared, so a user who started above the entry rung still clears it.
+///   "Cleared" is the count Step 5 advances a chain on (`RepGrammar.climb(on:in:level:)`, ADR-0033), read
+///   over every log at the neutral pace. One rung is enough - demonstrating a real push / squat / hinge /
+///   core, not every variation. Legs has two
 ///   lines (Squat and Hinge) and needs both; Pull counts only its horizontal chain, so the posture and
 ///   stability ladders never clear it (ADR-0006, ADR-0028).
 ///
@@ -103,7 +103,7 @@ enum PhaseEvaluator {
                 lines: foundation.lines.map { line in
                     PhaseProgress.LineProgress(
                         line: line,
-                        isCleared: hasClearedEntryTier(of: line, logs: logs, library: library, level: level)
+                        isCleared: hasCleared(line, logs: logs, library: library, level: level)
                     )
                 }
             )
@@ -134,19 +134,16 @@ enum PhaseEvaluator {
 
     // MARK: - Competence signal
 
-    /// Whether the user has cleared the entry tier of at least one of `line`'s counting chains. A
-    /// line may hold several chains (e.g. push has a horizontal and a vertical chain); clearing any
-    /// one chain's entry demonstrates the fundamental, so only one is required. Pull's line counts
-    /// only its horizontal chain, so a posture- or stability-ladder entry never satisfies it.
-    private static func hasClearedEntryTier(
-        of line: FoundationLine,
+    /// Whether the user has cleared any rung of `line`'s counting chains. Pull's line counts only its
+    /// horizontal chain, so a posture- or stability-ladder rung never satisfies it.
+    private static func hasCleared(
+        _ line: FoundationLine,
         logs: [WorkoutLog],
         library: [Exercise],
         level: FitnessLevel
     ) -> Bool {
-        line.entryExercises(in: library).contains { RepGrammar.hasClearedFoundation($0, in: logs, level: level) }
+        line.countingExercises(in: library).contains { RepGrammar.hasClearedFoundation($0, in: logs, level: level) }
     }
-
 
     // MARK: - Week math
 
@@ -177,11 +174,11 @@ enum PhaseEvaluator {
 /// pure, `Equatable` value.
 struct PhaseProgress: Equatable {
 
-    /// One line of a foundation and whether its entry tier is cleared - the exact `PhaseEvaluator`
+    /// One line of a foundation and whether it is cleared - the exact `PhaseEvaluator`
     /// competence test, reused rather than recomputed.
     struct LineProgress: Equatable, Identifiable {
         let line: FoundationLine
-        /// Whether the user has cleared the entry tier of at least one of the line's counting chains.
+        /// Whether the user has cleared any rung of the line's counting chains.
         let isCleared: Bool
 
         var id: MovementPattern { line.pattern }
@@ -256,7 +253,7 @@ struct PhaseProgress: Equatable {
 final class PhaseEvaluatorService: PhaseServiceProtocol {
 
     /// Supplies the validated catalog the competence signal needs to resolve each foundation line's
-    /// counting-chain entry tiers and their advancement criteria.
+    /// counting rungs.
     private let exerciseService: any ExerciseServiceProtocol
 
     /// A clock seam so the service stays deterministic under test; production uses `Date.init`.

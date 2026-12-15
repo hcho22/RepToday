@@ -45,10 +45,12 @@ final class RepGrammarTests: XCTestCase {
         XCTAssertEqual(RepGrammar.served(earned: 12, for: .repsPerSide, level: .beginner), 10)
     }
 
-    func testEveryStrengthMovementStatesTheOneAdvancementBar() {
+    /// ADR-0033: only a Fixed Target asks for four clean sets in one session; every other rung clears by
+    /// climbing, and its words must not ask for more.
+    func testOnlyAFixedTargetStatesFourCleanSetsInOneSession() {
         for exercise in library where exercise.pillar == .strength {
-            XCTAssertTrue(
-                exercise.advancementCriteria.hasPrefix("4 clean"),
+            XCTAssertEqual(
+                exercise.advancementCriteria.hasPrefix("4 clean"), exercise.fixedTarget != nil,
                 "\(exercise.id) states \"\(exercise.advancementCriteria)\""
             )
         }
@@ -94,6 +96,101 @@ final class RepGrammarTests: XCTestCase {
         for log in [tooHard, threeSets, practice] {
             XCTAssertFalse(RepGrammar.hasCleared(push, in: [log], level: .beginner))
         }
+    }
+
+    // MARK: The climb (ADR-0033)
+
+    /// Finished sessions in a row, oldest first, each served at `served` (or at Earned Reps) with the given
+    /// Earned Reps.
+    private func sessions(_ id: String, pattern: MovementPattern, earned: [Int], served: Int? = nil,
+                          isHold: Bool = false, difficulty: PerceivedDifficulty? = .justRight,
+                          couldNotFinish: Bool? = nil) -> [WorkoutLog] {
+        earned.enumerated().map { index, earnedReps in
+            TrainingDayFixtures.log(
+                [TrainingDayFixtures.station(id, pattern: pattern, value: served ?? earnedReps, earned: earnedReps,
+                                             isHold: isHold, couldNotFinish: couldNotFinish)],
+                completedAt: date(2 * (earned.count - index)),
+                difficulty: difficulty
+            )
+        }
+    }
+
+    func testSessionsToClearARungFromTheBottomOfTheRange() {
+        func fromBottom(_ id: String, _ level: FitnessLevel) -> Int {
+            RepGrammar.climb(on: exercise(id), in: [], level: level).sessionsLeft
+        }
+        XCTAssertEqual(fromBottom("push_standard", .beginner), 4)
+        XCTAssertEqual(fromBottom("push_standard", .advanced), 8)
+        XCTAssertEqual(fromBottom("lunge_reverse", .beginner), 3)
+        XCTAssertEqual(fromBottom("squat_wall_sit", .beginner), 9)
+        XCTAssertEqual(fromBottom("squat_wall_sit", .advanced), 15)
+        XCTAssertEqual(fromBottom("core_forearm_plank", .beginner), 1)
+    }
+
+    func testFinishedSessionsClimbToTheTopAndTheNextOneClears() {
+        let push = exercise("push_standard")
+        let three = sessions(push.id, pattern: .push, earned: [15, 20, 25])
+        let climb = RepGrammar.climb(on: push, in: three, level: .beginner)
+        XCTAssertFalse(climb.isCleared)
+        XCTAssertEqual(climb.sessionsLeft, 1)
+        XCTAssertTrue(RepGrammar.hasCleared(push, in: sessions(push.id, pattern: .push, earned: [15, 20, 25, 30]), level: .beginner))
+    }
+
+    /// The captain's answer: every finished session counts at any length, so a short session that served
+    /// fewer reps than earned still climbs. Earned Reps hold at 15 here, as the app records them when a
+    /// session serves below them, so only the climb itself can move.
+    func testAShortSessionServedBelowEarnedRepsStillClimbs() {
+        let push = exercise("push_standard")
+        let three = sessions(push.id, pattern: .push, earned: [15, 15, 15], served: 10)
+        let climb = RepGrammar.climb(on: push, in: three, level: .beginner)
+        XCTAssertFalse(climb.isCleared)
+        XCTAssertEqual(climb.sessionsLeft, 1)
+        let four = sessions(push.id, pattern: .push, earned: [15, 15, 15, 15], served: 10)
+        XCTAssertTrue(RepGrammar.hasCleared(push, in: four, level: .beginner))
+    }
+
+    /// ADR-0033: a skipped move adds nothing to the climb, and a run of skips steps it back once.
+    func testASkippedMoveAddsNothingToTheClimb() {
+        let push = exercise("push_standard")
+        let skipped = TrainingDayFixtures.log(
+            [TrainingDayFixtures.station(push.id, pattern: .push, earned: 15, skipped: true)],
+            completedAt: date(1)
+        )
+        let climb = RepGrammar.climb(on: push, in: sessions(push.id, pattern: .push, earned: [15, 15, 15]) + [skipped],
+                                     level: .beginner)
+        XCTAssertFalse(climb.isCleared)
+        XCTAssertEqual(climb.sessionsLeft, 2)
+    }
+
+    /// ADR-0033: a session eased by a Return adds nothing to the climb, though it was finished.
+    func testASessionEasedByAReturnAddsNothingToTheClimb() {
+        let push = exercise("push_standard")
+        var returned = TrainingDayFixtures.log(
+            [TrainingDayFixtures.station(push.id, pattern: .push, value: 10, earned: 15)],
+            completedAt: date(1)
+        )
+        returned.wasReturn = true
+        let climb = RepGrammar.climb(on: push, in: sessions(push.id, pattern: .push, earned: [15, 15, 15]) + [returned],
+                                     level: .beginner)
+        XCTAssertFalse(climb.isCleared)
+        XCTAssertEqual(climb.sessionsLeft, 1)
+    }
+
+    func testTooHardAndCouldNotFinishDoNotCountTowardTheClimb() {
+        let push = exercise("push_standard")
+        let tooHard = sessions(push.id, pattern: .push, earned: [15, 20, 25, 30], difficulty: .tooHard)
+        XCTAssertFalse(RepGrammar.hasCleared(push, in: tooHard, level: .beginner))
+        // The app asks "couldn't finish" only after "too hard" (ADR-0011).
+        let unfinished = sessions(push.id, pattern: .push, earned: [15, 20, 25, 30], difficulty: .tooHard,
+                                  couldNotFinish: true)
+        XCTAssertFalse(RepGrammar.hasCleared(push, in: unfinished, level: .beginner))
+    }
+
+    /// A Fixed Target still needs its whole number in one session: finished sessions below it never clear.
+    func testAFixedTargetIsNotClimbed() {
+        let plank = exercise("core_forearm_plank")
+        let below = sessions(plank.id, pattern: .core, earned: [30, 30, 30, 30, 30], served: 20, isHold: true)
+        XCTAssertFalse(RepGrammar.hasCleared(plank, in: below, level: .beginner))
     }
 
     // MARK: Earned Reps (the M1 planning default)

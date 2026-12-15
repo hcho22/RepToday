@@ -190,6 +190,14 @@ final class DeterministicSessionPolicyServiceTests: XCTestCase {
         XCTAssertGreaterThan(policy.varietyWindow, SessionPolicy.default.varietyWindow)
     }
 
+    /// ADR-0033: a stall behind a locked rung re-programs from the neutral pace, where a raised rate
+    /// changes no session, so the note Today shows names only the fresher movement.
+    func testAStallBehindALockedRungNotesOnlyFresherMovement() async throws {
+        let svc = service(library: gatedPushChain(), userService: MockUserService())
+        let policy = try await svc.reprogram(user: user(), recentLogs: stalledLogs(), trigger: trigger(.physicalStall, at: day(3)))
+        XCTAssertEqual(policy.note?.text, "I mixed fresher movement into your sessions.")
+    }
+
     /// The stall is re-diagnosed at the user's level before any lever moves: a stall trigger over sessions
     /// short of the bar (three-set logs written before Training Days), or over 30 reps for an advanced
     /// user whose range runs to 50, moves no lever.

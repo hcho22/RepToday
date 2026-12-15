@@ -251,7 +251,7 @@ final class SessionCompletionServiceTests: XCTestCase {
         let asOf = now
 
         let pushLine = try XCTUnwrap(StrengthFoundation.push.lines.first)
-        let rung = try XCTUnwrap(pushLine.entryExercises(in: library).first { !$0.isHold })
+        let rung = try XCTUnwrap(pushLine.countingExercises(in: library).first { !$0.isHold })
 
         let sustained = (0..<10).flatMap { week in
             (0..<3).map { day in
@@ -264,7 +264,7 @@ final class SessionCompletionServiceTests: XCTestCase {
             }
         }
         let otherLinesCleared = StrengthFoundation.allLines.filter { $0.foundation != .push }.compactMap { line -> WorkoutLog? in
-            guard let entry = line.entryExercises(in: library).first else { return nil }
+            guard let entry = line.countingExercises(in: library).first else { return nil }
             return WorkoutLog(
                 id: UUID(), workoutId: UUID(),
                 completedAt: calendar.date(byAdding: .day, value: -1, to: asOf)!,

@@ -133,6 +133,27 @@ final class GoalPlanEvidenceTests: XCTestCase {
         XCTAssertTrue(after.contains("Pick a goal"))
     }
 
+    /// ADR-0033 and the captain's answer: Core comes only in sessions of 15 minutes or longer, and Progress
+    /// says so - on the Core row and, for someone on shorter sessions lately, in place of the goal's date.
+    func testSomeoneOnShortSessionsIsToldCoreNeedsALongerOne() async throws {
+        let tenMinuteSessions = [9, 6, 3].map { daysAgo in
+            TrainingDayFixtures.log(
+                [TrainingDayFixtures.station("push_standard", pattern: .push, value: 15, earned: 15)],
+                completedAt: TrainingDayFixtures.date(daysAgo: daysAgo),
+                requestedMinutes: 10
+            )
+        }
+        let model = try await model(
+            premium: true, goal: "push_one_arm", logs: tenMinuteSessions, user: GoalPlanFixtures.user(level: .beginner)
+        )
+        let labels = try await show(model)
+        XCTAssertTrue(labels.contains { $0.contains("This goal needs core work, which comes in sessions of 15 minutes or longer") }, "\(labels)")
+        XCTAssertFalse(labels.contains { $0.hasPrefix("Estimated date") })
+        let coreRow = try XCTUnwrap(labels.first { $0.hasPrefix("Core, ") }, "\(labels)")
+        XCTAssertTrue(coreRow.hasSuffix("Core needs a session of 15 minutes or longer."), coreRow)
+        try capture(through: coreRow, named: "core-needs-fifteen-minutes.png")
+    }
+
     func testAGoalAnInjuryLeavesOutIsShownPausedWithTheReason() async throws {
         let labels = try await show(try await model(premium: true, goal: "push_one_arm", user: GoalPlanFixtures.user(injuries: ["shoulders"])))
         XCTAssertTrue(labels.contains { $0.hasPrefix("Paused while you have Shoulders flagged") }, "\(labels)")

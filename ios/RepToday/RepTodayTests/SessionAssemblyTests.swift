@@ -612,12 +612,14 @@ final class SessionAssemblyTests: XCTestCase {
     }
 
     /// The Return session and its Re-entry Ramp hold the *served* number under Earned Reps and walk it
-    /// back up, while Earned Reps themselves stay at the pre-Return capacity: an advanced user last at 15
+    /// back up, while Earned Reps themselves stay at the pre-Return capacity: a beginner last at 15
     /// Standard Push-Ups (Earned Reps 20 after that session) returns after a gap; each session logged at
     /// what it served never lowers the next one's Earned Reps, the served number never decreases, and once
     /// the ramp is over the session is served at or above Earned Reps again.
     func testReturnAndReentryRampHoldAgainstPreReturnCapacity() throws {
-        let advanced = user(level: .advanced)
+        // A beginner, whose 0:30 plank leaves the 30-minute fit nothing to cut; an advanced user's 3:00 plank
+        // is cut last (ADR-0033), so the fit would cut the push-ups and hide the ramp.
+        let beginner = user(level: .beginner)
         let preReturn = TrainingDayFixtures.log(
             [TrainingDayFixtures.station("push_standard", pattern: .push, value: 15, earned: 15)],
             completedAt: TrainingDayFixtures.date(daysAgo: 20)
@@ -626,7 +628,7 @@ final class SessionAssemblyTests: XCTestCase {
         // At the longest length, 30 minutes, with Earned Reps low enough that the fit never has to cut
         // reps below them to fit the length.
         func standard() throws -> (workout: Workout, item: PrescribedExercise) {
-            let workout = assemble(minutes: 30, user: advanced, logs: history, day: .push)
+            let workout = assemble(minutes: 30, user: beginner, logs: history, day: .push)
             return (workout, try XCTUnwrap(circuit(workout).first { $0.exercise.id == "push_standard" }, "Standard Push-Up stays served"))
         }
 
