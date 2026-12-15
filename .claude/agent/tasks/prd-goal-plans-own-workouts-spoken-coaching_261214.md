@@ -1,6 +1,6 @@
 # PRD: Goal plans, your own workouts and spoken coaching (2026-12-14)
 
-- Status: **Approved (2026-12-14).** M2 and M5 are implemented; see each milestone for the rest.
+- Status: **Approved (2026-12-14).** M1 is done and M2 to M5 are implemented; see each milestone for the rest.
 - Story prefixes: `US-LC##` (locked-phone check), `US-VC##` (voice), `US-VL##` (voice on a locked phone), `US-OW##` (own workouts), `US-GP##` (goal plans), `US-PW##` (Premium wording).
 - Decisions: [ADR-0029](../../../docs/adr/0029-goal-plans-read-progress-and-never-steer.md), [ADR-0030](../../../docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md), [ADR-0031](../../../docs/adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md), [ADR-0032](../../../docs/adr/0032-goal-plans-own-workouts-and-voice-ship-before-launch.md).
 - Terms: `CONTEXT.md` -> "Goal Plan", "Spoken Coaching", "Custom Workout".
@@ -162,29 +162,36 @@ The words come from one pure function of the session step, so they are testable 
 
 **Goal:** with the voice on, a whole session can be done with the phone locked and pocketed.
 
+**Status:** implemented and unit-tested; the real-iPhone validation tests are recorded in `artifacts/reports/US-VL01/validation.md`.
+
 ### US-VL01: The session keeps running
 
-- [ ] With the voice on and audible, locking the phone or switching apps does not pause the session.
-- [ ] With the voice off, or silent because VoiceOver is running, the session pauses as it does now.
-- [ ] Coming back shows the step the voice is on.
-- [ ] A user's own Pause stays paused through locking and unlocking.
-- [ ] The finished session is saved once, with the same log it would have had on screen.
-- [ ] The background audio mode is used only while a session with the voice on is running.
+- [x] With the voice on and audible, locking the phone or switching apps does not pause the session.
+- [x] With the voice off, or silent because VoiceOver is running, the session pauses as it does now.
+- [x] Coming back shows the step the voice is on.
+- [x] A user's own Pause stays paused through locking and unlocking.
+- [x] The finished session is saved once, with the same log it would have had on screen.
+- [x] The background audio mode is used only while a session with the voice on is running.
 
 ### US-VL02: Pause without unlocking
 
-- [ ] Headphone and lock-screen play/pause pauses and resumes the session.
-- [ ] No other lock-screen control is added.
-- [ ] A phone call or other audio interruption pauses the session, and it stays paused until the user resumes.
+- [x] With nothing else playing, headphone and lock-screen play/pause pauses and resumes the session.
+- [x] While the user's music or podcast plays, the voice never stops it and the button stays with it; the user unlocks to pause the workout (decided 2026-12-14, see below).
+- [x] No other lock-screen control is added.
+- [x] A phone call or other audio interruption pauses the session, and it stays paused until the user resumes.
+
+The first draft asked the button to pause the session in every case.
+The locked-phone check found that iOS gives that button only to an app that does not mix its sound with other apps, and mixing is what keeps music playing (`artifacts/reports/US-LC01/validation.md`).
+Asked which should win while music plays, the captain chose the music.
 
 ### Validation tests after M3
 
 | Test | Setup and steps | Expected | Fails if |
 | --- | --- | --- | --- |
-| VT-3.1 Pocket session | Real iPhone, 30 minutes, voice on, lock at the first move. | Completed by ear; one log with every station. | Silence, drift, a duplicate or missing log. |
+| VT-3.1 Pocket session | Real iPhone, 30 minutes, voice on, lock at the first move. | Completed by ear, every cue heard; one log with every station. | Silence, drift, a duplicate or missing log. |
 | VT-3.2 Voice off | Lock mid-set with the voice off, wait 60 seconds, unlock. | Resumes from the same remainder. | The session advanced while locked. |
-| VT-3.3 Headphones | Pause and resume from headphones while locked. | Countdown freezes and continues exactly. | No response, or time is lost. |
-| VT-3.4 Call | Receive a call mid-set. | Paused; no speech during the call. | It advances or speaks over the call. |
+| VT-3.3 Headphones | Pause and resume from headphones while locked, once with nothing else playing and once with music playing. | Nothing playing: the countdown freezes and continues exactly. Music playing: the button pauses the music and the workout runs on. | No response, time is lost, or the button stops the workout while music plays. |
+| VT-3.4 Call | Receive a call mid-set; the Debug build logs the call's own start and end. | Paused; no speech during the call. | It advances or speaks over the call. |
 | VT-3.5 Kill | Force-quit while locked, reopen. | The session is offered to resume as today. | It is lost or logged as complete. |
 | VT-3.6 Review | Submit a TestFlight build for external review with the background mode. | Accepted. | Rejected for the background mode: reopen the release decision. |
 
