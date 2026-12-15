@@ -221,11 +221,18 @@ final class FoundationsEvidenceTests: XCTestCase {
             let (root, image) = await render(ProgressTabView(viewModel: viewModel).environment(appState), look: look, height: 7000)
 
             XCTAssertTrue(has("0 of 4 cleared", in: root), "\(look): \(labels(root))")
-            XCTAssertTrue(has("Push, in progress", in: root))
+            XCTAssertTrue(has("Push, in progress", in: root), "Push is trained but not cleared")
             XCTAssertTrue(has("Legs, 0 of 2 sides cleared", in: root))
-            XCTAssertTrue(has("Pull, in progress", in: root))
             XCTAssertFalse(has("Your foundations are now", in: root), "a brand-new install never sees the note")
-            XCTAssertTrue(has("Legs, hinge side, not started yet", in: root), "\(look)")
+            // A line never trained reads "not started yet" on the climb card as on Where you stand, never
+            // "in progress".
+            for line in ["Pull", "Legs, squat side", "Legs, hinge side", "Core"] {
+                XCTAssertEqual(
+                    labels(root).filter { $0.hasPrefix("\(line), not started yet") }.count, 2,
+                    "\(look): \(line) should read not started yet on both cards; tree reads \(labels(root))"
+                )
+                XCTAssertFalse(has("\(line), in progress", in: root), "\(look): \(labels(root))")
+            }
             try EvidenceOutput.write(image, named: "01-fresh-\(look.rawValue).png", for: story)
         }
         XCTAssertTrue(appState.hasSeenFoundationsUpdateNote)

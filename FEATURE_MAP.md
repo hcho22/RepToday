@@ -527,6 +527,7 @@ Code: `Views/Progress/GoalPlanCard.swift`, `Services/Progress/GoalPlan.swift`
 Where: the next card, until you earn the Strength Phase.
 What: shows how close you are to earning it.
 Until Core clears, its row says Core needs a session of 15 minutes or longer.
+A line you have never trained says Not started yet, as it does in Where you stand.
 
 ### Foundations note
 Where: at the top of Your climb to Strength, shown once to some existing users.

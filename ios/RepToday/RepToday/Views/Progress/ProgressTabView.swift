@@ -123,9 +123,10 @@ struct ProgressTabView: View {
                     // The free "visible climb" toward the Strength Phase (US-SP04). Shown only while
                     // the user is still earning it (`.discipline`); once earned, US-SP06's graduation
                     // moment and the strength surfaces take over. Never gated.
-                    if viewModel.showsClimbCard, let progress = viewModel.phaseProgress {
+                    if viewModel.showsClimbCard, let progress = viewModel.phaseProgress, let analytics = viewModel.analytics {
                         PhaseProgressCard(
                             progress: progress,
+                            startedLines: Set(analytics.chainPositions.filter(\.hasStarted).map(\.line)),
                             showsFoundationsNote: showFoundationsNote,
                             onShowFoundationsNote: { appState?.markFoundationsUpdateNoteSeen() },
                             onDismissFoundationsNote: { showFoundationsNote = false }
@@ -1527,13 +1528,16 @@ private struct PremiumUpsellCard: View {
 /// reached: **consistency** (weeks of steady practice at the score bar) and **competence** (the four
 /// foundations cleared, one at a time).
 ///
-/// Every value comes straight from `PhaseProgress`, which is the *same* computation
+/// Every count and cleared mark comes straight from `PhaseProgress`, which is the *same* computation
 /// `PhaseEvaluator.evaluate` gates on (`evaluate == progress().hasEarnedStrength`), so the card can
-/// never show a number the gate disagrees with. Copy is identity-framed ("you're building real
-/// strength"), never loss-framed, and there is no XP, level, or streak to break - just the honest
-/// state of a habit being built.
+/// never show a number the gate disagrees with. Whether an uncleared line was ever trained comes from
+/// the chain positions "Where you stand" shows, so a line never trained reads "Not started yet" on both
+/// cards. Copy is identity-framed ("you're building real strength"), never loss-framed, and there is no
+/// XP, level, or streak to break - just the honest state of a habit being built.
 private struct PhaseProgressCard: View {
     let progress: PhaseProgress
+    /// The foundation lines with any work toward progression (`ChainPositionSummary.hasStarted`).
+    let startedLines: Set<FoundationLine>
     /// Whether the one-time foundations note (ADR-0006) is up at the top of the card.
     var showsFoundationsNote = false
     var onShowFoundationsNote: () -> Void = {}
@@ -1662,29 +1666,51 @@ private struct PhaseProgressCard: View {
 
     /// One side of a shared foundation, indented under its header.
     private func lineRow(_ line: PhaseProgress.LineProgress) -> some View {
-        StatusRow(
+        let status = lineStatus(line)
+        return StatusRow(
             isCleared: line.isCleared,
             mark: nil,
             title: line.line.sideLabel,
             titleColor: Theme.Colors.textSecondary,
-            status: line.isCleared ? "Cleared" : "In progress"
+            status: status.text
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(line.line.spokenName), \(line.isCleared ? "cleared" : "in progress").")
+        .accessibilityLabel("\(line.line.spokenName), \(status.spoken).")
     }
 
-    /// "Cleared" for a cleared foundation; "1 of 2" for a shared one that is part-way (Legs); else
-    /// "In progress".
+    /// "Cleared" for a cleared foundation; "1 of 2" for a shared one that is part-way (Legs); else its one
+    /// line's status.
     private func status(of foundation: PhaseProgress.FoundationProgress) -> String {
-        if foundation.isCleared { return "Cleared" }
-        return foundation.lineCount > 1 ? "\(foundation.clearedLineCount) of \(foundation.lineCount)" : "In progress"
+        if foundation.isCleared { return LineStatus.cleared.text }
+        if foundation.lineCount > 1 { return "\(foundation.clearedLineCount) of \(foundation.lineCount)" }
+        // A foundation with no lines reads cleared above, so an uncleared one has its line here.
+        return lineStatus(foundation.lines[0]).text
     }
 
     private func spokenStatus(of foundation: PhaseProgress.FoundationProgress) -> String {
-        if foundation.isCleared { return "cleared" }
-        return foundation.lineCount > 1
-            ? "\(foundation.clearedLineCount) of \(foundation.lineCount) sides cleared"
-            : "in progress"
+        if foundation.isCleared { return LineStatus.cleared.spoken }
+        if foundation.lineCount > 1 { return "\(foundation.clearedLineCount) of \(foundation.lineCount) sides cleared" }
+        return lineStatus(foundation.lines[0]).spoken
+    }
+
+    private func lineStatus(_ line: PhaseProgress.LineProgress) -> LineStatus {
+        if line.isCleared { return .cleared }
+        return startedLines.contains(line.line) ? .inProgress : .notStarted
+    }
+
+    /// Where one line stands. "Not started yet" is the wording "Where you stand" and the ladder card use.
+    private enum LineStatus {
+        case cleared, inProgress, notStarted
+
+        var text: String {
+            switch self {
+            case .cleared: return "Cleared"
+            case .inProgress: return "In progress"
+            case .notStarted: return "Not started yet"
+            }
+        }
+
+        var spoken: String { text.lowercased() }
     }
 }
 

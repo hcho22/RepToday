@@ -10,8 +10,8 @@ import UIKit
 /// This drives the *production* `ProgressTabView` in a real key window over the PRD Validation Test's
 /// exact shape - five sustained weeks with Push and Pull cleared and only the Squat side of Legs (Hinge
 /// and Core not) - and asserts the load-bearing values on the live accessibility tree ("5 of 8 weeks",
-/// "2 of 4 cleared", Legs part-way with its two sides, the two cleared foundations and the still in
-/// progress ones), then captures the screen to a PNG. Because the
+/// "2 of 4 cleared", Legs part-way with its two sides, the two cleared foundations and the lines never
+/// trained reading "not started yet"), then captures the screen to a PNG. Because the
 /// view reads through the real `PhaseEvaluatorService` over the real catalog, the numbers on screen
 /// are the gate's own - the deterministic parity is pinned in `PhaseEvaluatorTests`; this shows a
 /// reviewer the actual pixels.
@@ -144,15 +144,17 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         // The competence signal: exactly two of four foundations cleared.
         XCTAssertTrue(labelsContain("2 of 4 cleared"),
                       "the climb card should show '2 of 4 cleared'; tree reads \(labels())")
-        // Per-foundation state: push and pull cleared, core still in progress.
+        // Per-foundation state: push and pull cleared, core never trained.
         XCTAssertTrue(labelsContain("Push, cleared"), "push should read cleared; tree reads \(labels())")
         XCTAssertTrue(labelsContain("Pull, cleared"), "pull should read cleared; tree reads \(labels())")
-        XCTAssertTrue(labelsContain("Core, in progress"), "core should read in progress; tree reads \(labels())")
+        XCTAssertTrue(labelsContain("Core, not started yet. Core needs a session"), "core should read not started; tree reads \(labels())")
         // Legs is one foundation with two sides: part-way, each side with its own tick.
         XCTAssertTrue(labelsContain("Legs, 1 of 2 sides cleared"), "legs should read 1 of 2; tree reads \(labels())")
         XCTAssertTrue(labelsContain("Legs, squat side, cleared"), "the squat side should read cleared; tree reads \(labels())")
-        XCTAssertTrue(labelsContain("Legs, hinge side, in progress"), "the hinge side should read in progress; tree reads \(labels())")
+        XCTAssertTrue(labelsContain("Legs, hinge side, not started yet"), "the hinge side should read not started; tree reads \(labels())")
         XCTAssertFalse(labelsContain("Legs, cleared"), "Legs must not read cleared until both sides are")
+        // Every line here is cleared or never trained, so none is in progress.
+        XCTAssertFalse(labelsContain("in progress"), "tree reads \(labels())")
 
         // Capture the whole scrolling surface, cropped to the content it laid out to.
         guard let root = window?.rootViewController?.view else { return XCTFail("no hosted surface") }
