@@ -2343,3 +2343,11 @@ Played three times a week for 35 weeks, 15-minute sessions ran over on 30, 45 an
 - **Different workout.** A press's other stretches can plan longer or shorter than the default session's, so a press can give up a cooldown the default keeps, or keep one the default gave up; over the press sequences `DifferentWorkoutTests` folds, that happens only at 15 minutes.
   That test now compares a press's shape with the default's apart from its cooldown.
 - **Known cost.** 5- and 10-minute sessions still run over by their ladders' floor and their one warm-up stretch, by up to 119 and 179 seconds for an advanced user once ladders climb, past ADR-0027's 90 seconds; trimming them needs a choice this change does not make.
+
+## Where you stand follows the ladder Today leads with (2026-12-15)
+
+When one session trains two ladders of a foundation line, Progress's Where you stand, the ladder card and the strength journey now follow the ladder that session served first, which is the ladder Today leads with.
+Before, a tie within one session went to the higher rung and then to the movement whose id sorted first, which says nothing across two ladders.
+So a beginner's Push read Floor Tricep Dips while Today and the goal card followed Standard Push-Up, and a 20- or 30-minute Legs Day could put the Squat side on Reverse Lunge while Today led with the squat ladder.
+- **Where.** `ProgressAnalytics.makeChainPositions` reads each movement's place in its session, since a log keeps its stations in the order they were served; the ladder card and the journey already build on its choice.
+- **Evidence.** `WhereYouStandTests` plays a beginner's first Cycle at 20 minutes through the production services and checks Push and the Squat side against the ladder Today's next Push and Legs Day lead with.

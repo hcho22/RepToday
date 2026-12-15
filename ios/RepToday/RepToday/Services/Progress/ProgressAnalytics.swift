@@ -104,13 +104,16 @@ struct ProgressAnalytics: Equatable {
     private struct WorkedInstance {
         let logged: LoggedExercise
         let completedAt: Date
+        /// Where the movement sat in its session, 0 for the first station: a log lists its stations in
+        /// the order the session served them.
+        let station: Int
     }
 
     private static func workedInstances(in logs: [WorkoutLog]) -> [WorkedInstance] {
         logs.flatMap { log in
-            log.exercises
-                .filter(\.wasPerformed)
-                .map { WorkedInstance(logged: $0, completedAt: log.completedAt) }
+            log.exercises.enumerated()
+                .filter { $0.element.wasPerformed }
+                .map { WorkedInstance(logged: $0.element, completedAt: log.completedAt, station: $0.offset) }
         }
     }
 
@@ -137,6 +140,12 @@ struct ProgressAnalytics: Equatable {
     /// For each foundation line, the user's standing in the chain they are *actively* working -
     /// the frontier tier (highest-order worked) within the most recently worked counting chain of that
     /// line. A line the user has never trained reports "not started" (`currentExercise == nil`).
+    ///
+    /// When the latest session worked two of a line's chains - a Push Day trains the push-up and dip
+    /// ladders together, a 20-30 minute Legs Day the squat and lunge ladders - the active chain is the
+    /// one that session served first: the ladder Today led with (`SessionAssembly` orders a day's
+    /// ladders), so Progress follows the user's own lead ladder. A tier or an id is no reason to prefer
+    /// one chain over another.
     ///
     /// Everything is read through the user's `MovementAccess`. The reported tier/length/next-tier count
     /// only the tiers this user can actually get: a Discipline user never sees a Strength tier as "next
@@ -175,11 +184,12 @@ struct ProgressAnalytics: Equatable {
                 return ChainPositionSummary(line: line, currentExercise: nil, tier: 0, chainLength: 0, hasNextTier: false)
             }
 
-            // The active chain: the one containing the most recently worked movement in this pattern
-            // (ties within a session break toward the higher tier, then the id, deterministically).
+            // The active chain: the one containing the most recently worked movement in this pattern,
+            // and within that session the station served first. The id only settles two sessions logged
+            // at the same instant, so the choice never depends on the order the logs arrive in.
             let mostRecent = inPattern.max { lhs, rhs in
                 if lhs.0.completedAt != rhs.0.completedAt { return lhs.0.completedAt < rhs.0.completedAt }
-                if lhs.1.progressionOrder != rhs.1.progressionOrder { return lhs.1.progressionOrder < rhs.1.progressionOrder }
+                if lhs.0.station != rhs.0.station { return lhs.0.station > rhs.0.station }
                 return lhs.1.id > rhs.1.id
             }!
             let activeChainId = mostRecent.1.progressionChainId
