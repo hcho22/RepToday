@@ -513,7 +513,7 @@ final class StrengthGraduationViewModelTests: XCTestCase {
     private static func competenceLogs(library: [Exercise], excluding: Set<StrengthFoundation> = []) -> [WorkoutLog] {
         StrengthFoundation.allLines.compactMap { line in
             guard !excluding.contains(line.foundation),
-                  let entry = line.entryExercises(in: library).first else { return nil }
+                  let entry = line.countingExercises(in: library).first else { return nil }
             let pattern = line.pattern
 
             // Five generous sets each carrying both a big rep count and a big hold, so it clears any

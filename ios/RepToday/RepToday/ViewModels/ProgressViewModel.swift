@@ -59,7 +59,7 @@ final class ProgressViewModel {
     var showsGoalSection: Bool { isPremium && (goalPlan != nil || !goalChoices.isEmpty) }
 
     /// What the last load read, so saving a goal redraws the plan without reloading the tab.
-    private var goalInputs: (user: User, logs: [WorkoutLog], library: [Exercise])?
+    private var goalInputs: (user: User, logs: [WorkoutLog], library: [Exercise], progressionRate: Double)?
 
     /// True while the first load is in flight.
     private(set) var isLoading = false
@@ -108,6 +108,9 @@ final class ProgressViewModel {
     private let subscriptionService: any SubscriptionServiceProtocol
     private let premiumSessionAuthority: PremiumSessionAuthority
     private let phaseService: any PhaseServiceProtocol
+    /// Reads the pace the user's ladders climb at, so the Goal Plan counts sessions as the engine does.
+    /// Without one the plan reads the neutral pace.
+    private let sessionPolicyService: (any SessionPolicyServiceProtocol)?
     private let now: () -> Date
     private let calendar: Calendar
 
@@ -120,6 +123,7 @@ final class ProgressViewModel {
         premiumSessionAuthority: PremiumSessionAuthority = PremiumSessionAuthority(),
         consistencyService: any ConsistencyServiceProtocol = ConsistencyScoreService(),
         phaseService: (any PhaseServiceProtocol)? = nil,
+        sessionPolicyService: (any SessionPolicyServiceProtocol)? = nil,
         now: @escaping () -> Date = { Date() },
         calendar: Calendar = .current
     ) {
@@ -133,6 +137,7 @@ final class ProgressViewModel {
         // Defaulted so existing call sites (previews, tests) that do not thread a phase service still
         // compile; it reads the same validated library the deterministic gate uses.
         self.phaseService = phaseService ?? PhaseEvaluatorService(exerciseService: exerciseService, now: now, calendar: calendar)
+        self.sessionPolicyService = sessionPolicyService
         self.now = now
         self.calendar = calendar
     }
@@ -200,7 +205,9 @@ final class ProgressViewModel {
         phase = user.phase
         phaseProgress = try? await phaseService.progress(for: user, recentLogs: logs)
 
-        goalInputs = library.map { (user, logs, $0) }
+        let policy = try? await sessionPolicyService?.currentPolicy(for: user)
+        let progressionRate = policy?.progressionRate ?? AdaptiveOverload.neutralProgressionRate
+        goalInputs = library.map { (user, logs, $0, progressionRate) }
         refreshGoal()
     }
 
@@ -214,12 +221,14 @@ final class ProgressViewModel {
     }
 
     private func refreshGoal() {
-        guard isPremium, let (user, logs, library) = goalInputs else {
+        guard isPremium, let (user, logs, library, progressionRate) = goalInputs else {
             goalPlan = nil
             goalChoices = GoalChoices(topMoves: [], others: [])
             return
         }
-        goalPlan = GoalPlan.make(for: user, logs: logs, library: library, asOf: now(), calendar: calendar)
+        goalPlan = GoalPlan.make(
+            for: user, logs: logs, library: library, progressionRate: progressionRate, asOf: now(), calendar: calendar
+        )
         goalChoices = GoalChoices.make(for: user, logs: logs, library: library)
     }
 }

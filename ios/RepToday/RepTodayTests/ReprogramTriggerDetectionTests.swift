@@ -240,7 +240,8 @@ final class ReprogramTriggerDetectionTests: XCTestCase {
     func testSingleClearIsNotAStall() {
         let logs = [
             log(on: dayInWeek(2), exercises: clears()),
-            log(on: dayInWeek(3), exercises: [logged("push_knee", reps: 25)]), // a step under the top
+            // Three of four sets: not a finished session, so it adds nothing (ADR-0033).
+            log(on: dayInWeek(3), exercises: [logged("push_knee", reps: 30, sets: 3)]),
         ]
         XCTAssertFalse(kinds(recentLogs: logs, library: pushChain(), asOf: dayInWeek(4)).contains(.physicalStall))
     }

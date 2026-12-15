@@ -204,11 +204,11 @@ final class FixedTargetTests: XCTestCase {
         let plank = try exercise("core_forearm_plank")
         let oldTop = (1...3).map { plankLog(seconds: 90, earned: 90, daysAgo: $0 * 2) }
         XCTAssertFalse(RepGrammar.hasCleared(plank, in: oldTop, level: .advanced))
-        XCTAssertEqual(RepGrammar.clearingSessionCount(plank, in: oldTop, level: .advanced), 0)
+        XCTAssertEqual(RepGrammar.climb(on: plank, in: oldTop, level: .advanced).clearingSessions, 0)
         XCTAssertEqual(plankRung(level: .advanced, logs: oldTop), "core_forearm_plank")
 
         let intermediate = (1...3).map { plankLog(seconds: 60, earned: 60, daysAgo: $0 * 2) }
-        XCTAssertEqual(RepGrammar.clearingSessionCount(plank, in: intermediate, level: .intermediate), 3)
+        XCTAssertEqual(RepGrammar.climb(on: plank, in: intermediate, level: .intermediate).clearingSessions, 3)
     }
 
     /// PRD decision 11 (US-FT04): an advanced user's 4 x 90s plank clear from before Fixed Targets keeps the
@@ -563,7 +563,7 @@ final class FixedTargetTests: XCTestCase {
     /// A clearing session at the advanced top for the entry rung of every foundation line but Core.
     private func otherFoundationsCleared() -> [WorkoutLog] {
         StrengthFoundation.displayOrder.flatMap(\.lines).filter { $0.pattern != .core }.compactMap { line in
-            line.entryExercises(in: library).first.map { entry in
+            line.countingExercises(in: library).first.map { entry in
                 let top = RepGrammar.earnedRange(for: entry, level: .advanced).upperBound
                 return TrainingDayFixtures.log(
                     [TrainingDayFixtures.station(entry.id, pattern: entry.movementPattern, value: top, earned: top, isHold: entry.isHold)],

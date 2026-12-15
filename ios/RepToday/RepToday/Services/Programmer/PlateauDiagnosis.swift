@@ -147,7 +147,9 @@ enum PlateauDiagnosis {
     ///   genuinely stuck behind a gate and warrants more challenge within the tier, not a fresh
     ///   skill they cannot yet receive.
     ///
-    /// A tier clears only on the advancement bar (`RepGrammar.isAdvancementMet`) at the user's level.
+    /// Clears are counted as Step 5 counts them (`RepGrammar.climb(on:in:level:)`), but over `recentLogs`
+    /// alone: a stall is a pattern in recent training, and over the whole history a rung cleared twice
+    /// behind a gate would read as stalled forever.
     static func isPhysicallyStalled(recentLogs: [WorkoutLog], library: [Exercise], level: FitnessLevel = .beginner) -> Bool {
         let byId = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -167,7 +169,7 @@ enum PlateauDiagnosis {
             // Only a frontier with a real (but unreached, therefore gated) next tier can stall; a
             // single-tier or top-of-chain movement has nowhere to advance and is never a plateau.
             guard frontier.progressionId != nil else { return false }
-            let clearedSessions = RepGrammar.clearingSessionCount(frontier, in: recentLogs, level: level)
+            let clearedSessions = RepGrammar.climb(on: frontier, in: recentLogs, level: level).clearingSessions
             return clearedSessions >= stallClearedSessions
         }
     }

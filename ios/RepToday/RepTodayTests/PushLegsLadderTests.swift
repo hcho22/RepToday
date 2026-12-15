@@ -390,7 +390,9 @@ final class PushLegsLadderTests: XCTestCase {
     func testThePushFoundationClearsOnStandardOrFloorTricepDipsNotOnARemovedRung() async throws {
         let library = try await offeredLibrary()
         let push = try XCTUnwrap(StrengthFoundation.push.lines.first)
-        XCTAssertEqual(Set(push.entryExercises(in: library).map(\.id)), ["push_standard", "push_floor_dips"])
+        let counting = Set(push.countingExercises(in: library).map(\.id))
+        XCTAssertTrue(counting.isSuperset(of: ["push_standard", "push_floor_dips"]))
+        XCTAssertTrue(counting.isDisjoint(with: removedPush))
 
         func isPushCleared(_ logs: [WorkoutLog]) -> Bool {
             let progress = PhaseEvaluator.progress(logs: logs, weeklyGoal: 3, library: library, level: .beginner, asOf: asOf, calendar: calendar)

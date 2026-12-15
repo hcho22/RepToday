@@ -6,6 +6,7 @@
 - Supersedes / amends: the four-foundation gate of US-H02 (push / squat / hinge / core); the surfaces built on it (US-SP04, US-SP05, US-AN01, US-AN02, the US-AC07 emphasis vocabulary)
 - Amended by [ADR-0020](0020-push-ladder-from-standard-burpee-no-nordic.md) (2026-11-16): the horizontal push ladder's entry rung is now Standard Push-Up.
 - Amended by [ADR-0028](0028-pull-day-back-accessory-rotation.md) (2026-12-09): Prone Y-T-W Raises is the postural chain's top rung again and a stability ladder (Bird Dog, Scapula Push-Up) joins it as Pull Day accessory work; neither counts toward Pull.
+- Amended by [ADR-0033](0033-every-finished-session-climbs-the-ladder.md) (2026-12-14): any rung of a counting chain clears its line, not only the entry rung, and a rung clears by climbing.
 
 ## Context
 

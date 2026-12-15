@@ -113,6 +113,10 @@ enum SessionAssembly {
         return 1 + (focusAreas.contains(.abs) ? 1 : 0)
     }
 
+    /// The shortest session that holds a Core Sprinkle, so the shortest that moves the Core foundation.
+    static let shortestCoreSessionMinutes = SessionLength.choices.first { coreSprinkleCount(forRequestedMinutes: $0) > 0 }
+        ?? SessionLength.longest
+
     /// The core ladders in canonical order, the Core Sprinkle's tie-break.
     static let coreLadders = ["core_plank", "core_stability", "core_hollow"]
 
@@ -736,7 +740,9 @@ enum SessionAssembly {
     /// order:
     /// 1. **Cut** - while the session runs past its length, take a step off the main or core station with
     ///    the most room above its short-session floor (the later station on a tie), a station a Focus Area
-    ///    covers only once no other station can give.
+    ///    covers only once no other station can give, and a Fixed Target last of all: it clears only at its
+    ///    full number in one session (ADR-0022), while a cut never costs another station its climb
+    ///    (ADR-0033).
     /// 2. **Pad** - while it runs short, add a step to the main or core station padded least so far (the
     ///    earlier station on a tie), up to the top of the level's range - the stations a Focus Area covers
     ///    first (decision 20), the others once those are at the top.
@@ -784,7 +790,9 @@ enum SessionAssembly {
         while plan.totalSeconds > targetSeconds {
             let cuttable = plan.stations.indices.filter { plan.stations[$0].value - RepGrammar.step >= plan.stations[$0].floor }
             guard let index = cuttable.max(by: { lhs, rhs in
-                // An unfocused station gives first; a focused one is cut last.
+                let lFixed = plan.stations[lhs].holdsFixedTarget
+                let rFixed = plan.stations[rhs].holdsFixedTarget
+                if lFixed != rFixed { return lFixed }
                 let lFocused = plan.stations[lhs].isFocused
                 let rFocused = plan.stations[rhs].isFocused
                 if lFocused != rFocused { return lFocused }
@@ -891,6 +899,9 @@ struct PlannedItem: Equatable {
     var reps: Int? { exercise.isHold ? nil : value }
     var durationSeconds: Int? { exercise.isHold ? value : nil }
     var padSteps: Int { (value - start) / RepGrammar.step }
+    /// Whether this is a main or core station on a Fixed Target. A Practice Movement never advances, so its
+    /// number is free to give.
+    var holdsFixedTarget: Bool { exercise.fixedTarget != nil && role?.advancesProgression == true }
 
     /// Planned seconds for one set at this station's current number (`SessionAssembly.workSecondsPerSet`).
     var workSecondsPerSet: Int {
@@ -993,7 +1004,8 @@ private struct Builder {
     /// The eligible pool (movement access, injuries, recent skips, the Start Seed band, the Return cap).
     let pool: [Exercise]
     let recentLogs: [WorkoutLog]
-    /// The full log history the Rotation replays to find the Cycle the Core Sprinkle rotates on.
+    /// The full log history: the Rotation replays it to find the Cycle the Core Sprinkle rotates on, and a
+    /// ladder's rung is cleared over it (ADR-0033).
     let history: [WorkoutLog]
     /// The logged Outside Activities the Rotation reads alongside `history` (decision 21).
     let activities: [OutsideActivity]
@@ -1220,7 +1232,9 @@ private struct Builder {
                 library.filter { $0.progressionChainId == ladder },
                 eligibleIds: eligibleIds,
                 recentLogs: recentLogs,
+                history: history,
                 level: level,
+                progressionRate: progressionRate,
                 withheldByStartSeed: withheldByStartSeed
             )
         }
@@ -1408,7 +1422,9 @@ private struct Builder {
                 library.filter { $0.progressionChainId == ladder },
                 eligibleIds: eligibleIds,
                 recentLogs: recentLogs,
+                history: history,
                 level: level,
+                progressionRate: progressionRate,
                 withheldByStartSeed: withheldByStartSeed
             )
         }

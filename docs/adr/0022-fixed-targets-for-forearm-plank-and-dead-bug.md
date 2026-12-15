@@ -1,6 +1,7 @@
 # ADR-0022: Fixed Targets for Forearm Plank and Dead Bug, and 0:30 bookend holds
 
 - Status: Accepted (decided 2026-11-19); implemented 2026-11-19 (`Services/Engine/RepGrammar.swift`, `Resources/Exercises.json`).
+- Amended by: [ADR-0033](0033-every-finished-session-climbs-the-ladder.md) (2026-12-14) - the fit cuts a Fixed Target station last, so a 15-minute advanced plank now runs 0:30 where this record's consequences say 0:10 to 0:20; the targets and the one-session bar stand.
 - Date: 2026-11-19
 - Deciders: captain (interview of 2026-11-19, `.claude/agent/tasks/prd-fixed-core-targets_261119.md`)
 - Amends: [ADR-0013](0013-fixed-four-sets-five-step-reps.md) - its Earned Reps ranges, climb and advancement bar, for two movements; [ADR-0011](0011-round-numbers-and-the-climb.md) - the catalog lengths of held warm-up and cooldown stretches.

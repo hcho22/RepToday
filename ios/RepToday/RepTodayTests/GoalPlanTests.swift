@@ -168,6 +168,27 @@ final class GoalPlanTests: XCTestCase {
         XCTAssertEqual(plan.status, .climbing(.waiting(on: [.knees])))
     }
 
+    /// The captain's answer (ADR-0033): Core comes only in sessions of 15 minutes or longer, so someone who
+    /// has trained only shorter sessions lately is told so instead of given a date the Core line cannot meet.
+    func testALockedGoalWaitsOnALongerSessionWhileRecentSessionsHoldNoCore() async throws {
+        func sessions(minutes: Int) -> [WorkoutLog] {
+            [9, 6, 3].map { daysAgo in
+                TrainingDayFixtures.log(
+                    [TrainingDayFixtures.station("push_standard", pattern: .push, value: 15, earned: 15)],
+                    completedAt: TrainingDayFixtures.date(daysAgo: daysAgo),
+                    requestedMinutes: minutes
+                )
+            }
+        }
+        let user = GoalPlanFixtures.user(level: .beginner)
+        for minutes in [5, 10] {
+            let short = try await plan("push_one_arm", for: user, logs: sessions(minutes: minutes))
+            XCTAssertEqual(short.status, .climbing(.waitingOnCoreLength), "\(minutes) min")
+        }
+        let longer = try await plan("push_one_arm", for: user, logs: sessions(minutes: 15))
+        XCTAssertNotEqual(longer.status, .climbing(.waitingOnCoreLength))
+    }
+
     // MARK: - VT-5.4: the rungs
 
     func testTheRungsToAOneArmPushUpAtEveryLevel() async throws {

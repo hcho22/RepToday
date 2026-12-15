@@ -11,8 +11,8 @@ import Foundation
 ///   actually worked (read back from `recentLogs`); a user with no history in the chain enters at
 ///   its gentlest eligible tier the cold-start Start Seed band did not withhold (the chain entry,
 ///   `progressionOrder` 0, when nothing was withheld).
-/// - **Advancement** - when the frontier tier is cleared in the logs (`RepGrammar.isAdvancementMet`:
-///   four clean sets at the top of the user's range, at earned reps, US-TD03), the
+/// - **Advancement** - when the frontier tier is cleared over the user's whole history
+///   (`RepGrammar.climb(on:in:level:)`: enough finished sessions, at any length, ADR-0033), the
 ///   *next* tier is offered instead (and only the next - advancement inside a chain the user is
 ///   already on is always exactly one step). Advancement is honored only when the next tier is
 ///   itself in the eligible pool, so a phase-gated or over-cap skill (e.g. the one-arm push-up) is
@@ -113,12 +113,18 @@ enum ProgressionChainSelection {
     ///   eligible - is a step back at the floor (`AdaptiveOverload.floorStepBackDate`), the tier below it
     ///   becomes the current tier, and the same check repeats on that tier for outcomes after the step
     ///   down (ADR-0011).
-    /// - When the current tier is cleared in the logs (`RepGrammar.hasCleared`; after the last step down,
+    /// - When the current tier is cleared over `history` (`RepGrammar.climb`; after the last step down,
     ///   if there was one) and its next tier exists, the desired tier is that next tier; otherwise it
     ///   is the current tier itself. With no step down the current tier is the frontier.
     /// - The desired tier is then clamped to what is eligible: the highest eligible tier no higher
     ///   than desired (so a gated/over-cap next tier collapses back to the frontier rather than
     ///   leaking through), or the lowest eligible tier if none sits at or below.
+    ///
+    /// `history` is the user's whole log history, `recentLogs` when the caller has no more than that. Only
+    /// clearing reads it: where the user stands and whether they stepped down stay a question about recent
+    /// sessions. The step down's date is also looked for in `history`, because an old clear of this rung
+    /// lives there and, once the step down itself had left `recentLogs`, would send the user straight back
+    /// up to the move they found too hard.
     ///
     /// `withheldByStartSeed` are the movements Step 0's Start Seed band held out of reach, so this
     /// user has never had the chance to work them - see the discussion on this file. It defaults to
@@ -138,9 +144,12 @@ enum ProgressionChainSelection {
         _ chain: [Exercise],
         eligibleIds: Set<String>,
         recentLogs: [WorkoutLog],
+        history: [WorkoutLog]? = nil,
         level: FitnessLevel,
+        progressionRate: Double = AdaptiveOverload.neutralProgressionRate,
         withheldByStartSeed: Set<String> = []
     ) -> ChainSelection? {
+        let history = history ?? recentLogs
         let sorted = chain.sorted { $0.progressionOrder < $1.progressionOrder }
         let eligible = sorted.filter { eligibleIds.contains($0.id) }
         guard let lowestEligible = eligible.first else { return nil }
@@ -165,9 +174,15 @@ enum ProgressionChainSelection {
         // they no longer get. With no step down, advancement is read from the frontier as before.
         let served = eligible.last { $0.progressionOrder <= frontier.progressionOrder } ?? lowestEligible
         let current = steppedDownTier(from: served, in: sorted, recentLogs: recentLogs, level: level)
-        let desiredOrder = current.since.map { cutoff in
-            advancedOrder(from: current.tier, in: sorted, recentLogs: recentLogs.filter { $0.completedAt > cutoff }, level: level)
-        } ?? advancedOrder(from: frontier, in: sorted, recentLogs: recentLogs, level: level)
+        let onto = current.since == nil ? frontier : current.tier
+        let desiredOrder = advancedOrder(
+            from: onto,
+            in: sorted,
+            history: history,
+            level: level,
+            progressionRate: progressionRate,
+            since: current.since ?? stepDownDate(onto: onto, library: sorted, recentLogs: history, level: level)
+        )
         // Clamp the desired tier to the eligible set: greatest eligible order <= desired, else the
         // lowest eligible tier. Both are guaranteed to exist (eligible is non-empty).
         let chosen = eligible.last { $0.progressionOrder <= desiredOrder } ?? lowestEligible
@@ -351,16 +366,18 @@ enum ProgressionChainSelection {
         return (tier, since)
     }
 
-    /// The tier the user should be offered from `frontier`: the next tier when the frontier's
-    /// criteria are met in the logs and a next tier exists, otherwise the frontier's own order.
+    /// The tier the user should be offered from `frontier`: the next tier when the sessions after `since`
+    /// clear the frontier and a next tier exists, otherwise the frontier's own order.
     private static func advancedOrder(
         from frontier: Exercise,
         in sorted: [Exercise],
-        recentLogs: [WorkoutLog],
-        level: FitnessLevel
+        history: [WorkoutLog],
+        level: FitnessLevel,
+        progressionRate: Double,
+        since: Date?
     ) -> Int {
         guard
-            RepGrammar.hasCleared(frontier, in: recentLogs, level: level),
+            RepGrammar.climb(on: frontier, in: history, level: level, progressionRate: progressionRate, since: since).isCleared,
             let nextId = frontier.progressionId,
             let next = sorted.first(where: { $0.id == nextId })
         else {

@@ -517,6 +517,7 @@ What: shows how steadily you have trained.
 ### Your goal
 Where: the card below the score, for Premium; below the note before the first session.
 What: "Pick a goal" chooses one harder move; the card then shows the moves left, the next checkpoint and an estimated date.
+While your recent sessions held no core work and the goal needs it, the card says core work comes in sessions of 15 minutes or longer instead of a date.
 "Change goal" picks another or removes it.
 It never changes your sessions.
 Also called: Goal Plan.
@@ -525,6 +526,7 @@ Code: `Views/Progress/GoalPlanCard.swift`, `Services/Progress/GoalPlan.swift`
 ### Your climb to Strength
 Where: the next card, until you earn the Strength Phase.
 What: shows how close you are to earning it.
+Until Core clears, its row says Core needs a session of 15 minutes or longer.
 
 ### Foundations note
 Where: at the top of Your climb to Strength, shown once to some existing users.

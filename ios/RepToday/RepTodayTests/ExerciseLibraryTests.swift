@@ -388,10 +388,10 @@ final class ExerciseLibraryTests: XCTestCase {
         // gate exists to prevent. A criteria authored "3x8 clean reps per arm" (natural for the upper
         // body, and `push_one_arm` already exists) matches no template and fails loudly; the fix is then
         // a deliberate decision to extend the grammar and the flag together, not a silent default.
-        // The training movements read the rep grammar's own copy (US-TD03), with "per side" after the
-        // count - "at your target" for a Fixed Target (ADR-0022); the stretches and the retired primal
-        // movements keep their older authored shapes, with "per side" at the end.
-        let grammar = #"^4 clean (?:sets|holds)(?: per side)? at (?:the top of your (?:rep|hold) range|your target)$"#
+        // The training movements read the rep grammar's own copy (US-TD03, ADR-0033), "per side" after
+        // the range - or after the count, "at your target", for a Fixed Target (ADR-0022); the stretches
+        // and the retired primal movements keep their older authored shapes, with "per side" at the end.
+        let grammar = #"^(?:a finished session at the top of your (?:rep|hold) range(?: per side)?|4 clean (?:sets|holds)(?: per side)? at your target)$"#
         let body = #"(?:\d+x\d+ (?:clean |slow )?reps|\d+x\d+ steps|\d+x\d+s hold"#
             + #"|\d+ reps|hold \d+s(?: comfortably)?|flow \d+ slow reps)"#
         let perSideMarker = #"(?: (?:per|each) (?:side|leg))"#
@@ -416,17 +416,17 @@ final class ExerciseLibraryTests: XCTestCase {
         }
     }
 
-    /// Every offered training movement states the one advancement rule the rep grammar applies (US-TD03):
-    /// four clean sets (or holds) at the top of the user's range, per side when the movement is per side.
-    /// No movement carries a number of its own any more - the range depends on the user's level.
+    /// Every offered training movement states the one advancement rule the rep grammar applies (US-TD03,
+    /// ADR-0033): a finished session at the top of the user's range, per side when the movement is per
+    /// side. No movement carries a number of its own - the range depends on the user's level.
     func testTrainingMovementsStateTheRepGrammarAdvancementRule() {
         for ex in exercises where ex.pillar == .strength {
-            let unit = ex.isHold ? "holds" : "sets"
             let side = ex.isPerSide == true ? " per side" : ""
-            let range = ex.isHold ? "hold" : "rep"
-            // A Fixed Target clears at its target, which is the whole of its range (ADR-0022).
-            let bar = ex.fixedTarget == nil ? "the top of your \(range) range" : "your target"
-            XCTAssertEqual(ex.advancementCriteria, "4 clean \(unit)\(side) at \(bar)", ex.id)
+            // A Fixed Target clears on four clean sets at its target in one session (ADR-0022).
+            let expected = ex.fixedTarget == nil
+                ? "a finished session at the top of your \(ex.isHold ? "hold" : "rep") range\(side)"
+                : "4 clean \(ex.isHold ? "holds" : "sets")\(side) at your target"
+            XCTAssertEqual(ex.advancementCriteria, expected, ex.id)
         }
     }
 
