@@ -137,11 +137,43 @@ final class RepGrammarTests: XCTestCase {
     }
 
     /// The captain's answer: every finished session counts at any length, so a short session that served
-    /// fewer reps than earned still climbs.
+    /// fewer reps than earned still climbs. Earned Reps hold at 15 here, as the app records them when a
+    /// session serves below them, so only the climb itself can move.
     func testAShortSessionServedBelowEarnedRepsStillClimbs() {
         let push = exercise("push_standard")
-        let short = sessions(push.id, pattern: .push, earned: [15, 20, 25, 30], served: 10)
-        XCTAssertTrue(RepGrammar.hasCleared(push, in: short, level: .beginner))
+        let three = sessions(push.id, pattern: .push, earned: [15, 15, 15], served: 10)
+        let climb = RepGrammar.climb(on: push, in: three, level: .beginner)
+        XCTAssertFalse(climb.isCleared)
+        XCTAssertEqual(climb.sessionsLeft, 1)
+        let four = sessions(push.id, pattern: .push, earned: [15, 15, 15, 15], served: 10)
+        XCTAssertTrue(RepGrammar.hasCleared(push, in: four, level: .beginner))
+    }
+
+    /// REPT-14's settled rule: a skipped move adds nothing to the climb, and a run of skips steps it back once.
+    func testASkippedMoveAddsNothingToTheClimb() {
+        let push = exercise("push_standard")
+        let skipped = TrainingDayFixtures.log(
+            [TrainingDayFixtures.station(push.id, pattern: .push, earned: 15, skipped: true)],
+            completedAt: date(1)
+        )
+        let climb = RepGrammar.climb(on: push, in: sessions(push.id, pattern: .push, earned: [15, 15, 15]) + [skipped],
+                                     level: .beginner)
+        XCTAssertFalse(climb.isCleared)
+        XCTAssertEqual(climb.sessionsLeft, 2)
+    }
+
+    /// REPT-14's settled rule: a session eased by a Return adds nothing to the climb, though it was finished.
+    func testASessionEasedByAReturnAddsNothingToTheClimb() {
+        let push = exercise("push_standard")
+        var returned = TrainingDayFixtures.log(
+            [TrainingDayFixtures.station(push.id, pattern: .push, value: 10, earned: 15)],
+            completedAt: date(1)
+        )
+        returned.wasReturn = true
+        let climb = RepGrammar.climb(on: push, in: sessions(push.id, pattern: .push, earned: [15, 15, 15]) + [returned],
+                                     level: .beginner)
+        XCTAssertFalse(climb.isCleared)
+        XCTAssertEqual(climb.sessionsLeft, 1)
     }
 
     func testTooHardAndCouldNotFinishDoNotCountTowardTheClimb() {
