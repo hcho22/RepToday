@@ -24,17 +24,22 @@ final class PolicyNoteTests: XCTestCase {
 
     // MARK: - Lever direction
 
-    func testPhysicalStallNoteNamesSteppedUpChallenge() {
-        // A stall re-weighting (US-F02): progression up, variety wider.
+    /// A stall re-weighting from the neutral pace (US-F02) raises the rate, but a step already takes one
+    /// finished session there (ADR-0033), so the note names only the fresher movement and never a
+    /// stepped-up challenge.
+    func testPhysicalStallNoteNamesOnlyWhatSessionsWillShow() {
         let after = PlateauDiagnosis.reweighted(base, for: .physicalStall)
         let note = PolicyNote.templated(policyBefore: base, policyAfter: after)
 
         let text = note?.text ?? ""
         XCTAssertEqual(note?.source, .template)
-        XCTAssertTrue(text.localizedCaseInsensitiveContains("stepped up"), text)
-        XCTAssertTrue(text.localizedCaseInsensitiveContains("fresher"), text)
-        // Must not claim the opposite of what happened.
-        XCTAssertFalse(text.localizedCaseInsensitiveContains("eased"), text)
+        XCTAssertEqual(text, "I mixed fresher movement into your sessions.")
+    }
+
+    /// A rate raised above neutral changes no session, so with nothing else moved there is no note.
+    func testARateRaisedAboveNeutralProducesNoNote() {
+        let after = policy(progressionRate: base.progressionRate * 1.15, varietyWindow: base.varietyWindow)
+        XCTAssertNil(PolicyNote.templated(policyBefore: base, policyAfter: after))
     }
 
     func testDisengagementNoteNamesEasedIntensity() {
@@ -50,9 +55,12 @@ final class PolicyNoteTests: XCTestCase {
         XCTAssertFalse(text.localizedCaseInsensitiveContains("stepped up"), text)
     }
 
+    /// Back from an eased pace, where a step took two finished sessions, to one session a step: the
+    /// sessions climb faster, so the note says so.
     func testProgressionOnlyMoveNamesChallengeWithoutVariety() {
-        let after = policy(progressionRate: base.progressionRate * 1.15, varietyWindow: base.varietyWindow)
-        let note = PolicyNote.templated(policyBefore: base, policyAfter: after)
+        let eased = policy(progressionRate: 0.85, varietyWindow: base.varietyWindow)
+        let after = policy(progressionRate: 1.0, varietyWindow: base.varietyWindow)
+        let note = PolicyNote.templated(policyBefore: eased, policyAfter: after)
 
         let text = note?.text ?? ""
         XCTAssertTrue(text.localizedCaseInsensitiveContains("stepped up"), text)

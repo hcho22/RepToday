@@ -33,7 +33,7 @@ enum PolicyNote {
     /// Build the templated note for a re-program, or `nil` when neither a lever nor the default
     /// duration actually moved.
     ///
-    /// Reads only the observable diff: the direction of `progressionRate` and `varietyWindow`
+    /// Reads only the observable diff: the direction of the climb's pace and of `varietyWindow`
     /// between `before` and `after`, and whether `durationChange` moved the default. The resulting
     /// `SessionPolicy.Note` is always `source == .template`.
     static func templated(
@@ -58,9 +58,15 @@ enum PolicyNote {
     /// `varietyWindow` diff. Progression leads (it is the difficulty lever the user feels most);
     /// variety, when it also moved, is folded in as a trailing clause. Returns `nil` when neither
     /// lever changed, so a duration-only re-program says nothing untrue about difficulty.
+    ///
+    /// The pace is judged by what sessions see, the finished sessions a step takes
+    /// (`AdaptiveOverload.qualifyingSessionsToClimb`), not by the raw rate: above the neutral rate a
+    /// step already takes one session, so a higher rate there changes nothing and is not named.
     private static func challengeSentence(before: SessionPolicy, after: SessionPolicy) -> String? {
-        let progressionUp = after.progressionRate > before.progressionRate
-        let progressionDown = after.progressionRate < before.progressionRate
+        let sessionsBefore = AdaptiveOverload.qualifyingSessionsToClimb(progressionRate: before.progressionRate)
+        let sessionsAfter = AdaptiveOverload.qualifyingSessionsToClimb(progressionRate: after.progressionRate)
+        let progressionUp = sessionsAfter < sessionsBefore
+        let progressionDown = sessionsAfter > sessionsBefore
         let varietyUp = after.varietyWindow > before.varietyWindow
         let varietyDown = after.varietyWindow < before.varietyWindow
 
