@@ -144,6 +144,7 @@ Services/Engine/            Deterministic pipeline (Steps 0-7 + swap)
 Services/Programmer/        Trigger detection, plateau diagnosis, duration learning, policy writer
 Services/Language/          Variety Language template, resolver, proxy client
 Services/Coach/             Premium Coach agent (M4): the Convex client, the Premium entitlement link, proposal application with Undo, today's choices, Custom Workouts, reminders, and the write-free injury-signal detector that can only route (US-AC08)
+Services/MyWorkouts/        Who may build a Custom Workout of their own, and which movements the builder offers (ADR-0031)
 Services/Consistency/       Consistency Score, PhaseEvaluator, ConsistencyTrend
 Services/Progress/          Progress-tab analytics (free + premium-gated deep layer)
 Services/ActiveSession/     Resume store, completion recorder, session summary

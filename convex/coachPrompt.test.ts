@@ -60,7 +60,10 @@ const SAMPLE_CONTEXT = contextMessage({
     { date: Date.UTC(2026, 10, 9, 15), type: "run", durationMinutes: 30, distanceMeters: 5000 },
     { date: Date.UTC(2026, 10, 9, 18), type: "other", durationMinutes: 22, customWorkoutId: "W1", customWorkoutTitle: "Desk Reset" },
   ],
-  customWorkouts: [{ title: "Desk Reset", playedAt: [1] }],
+  customWorkouts: [
+    { title: "Desk Reset", messageId: "m1", proposalId: "m1-0", playedAt: [1] },
+    { title: "Garage Circuit", playedAt: [1, 2] },
+  ],
   today: { localDate: "2026-11-11", utcOffsetMinutes: -480, kind: "rest", trainingDay: "legs", minutes: 20, movements: [] },
 });
 
@@ -96,7 +99,13 @@ describe("contextMessage", () => {
     expect(SAMPLE_CONTEXT).toContain("2026-11-08: Recovery stretches");
     expect(SAMPLE_CONTEXT).toContain('played the Custom Workout "Desk Reset", 22 min');
     expect(SAMPLE_CONTEXT).toContain("run, 30 min, 5.0 km");
-    expect(SAMPLE_CONTEXT).toContain("- Desk Reset: played 1 time.");
+  });
+
+  // ADR-0031: the Coach sees workouts the user built and must not claim it wrote them.
+  test("says which Custom Workouts the Coach wrote and which the user built", () => {
+    expect(SAMPLE_CONTEXT).toContain("Custom Workouts they saved, newest first:");
+    expect(SAMPLE_CONTEXT).toContain("- Desk Reset (you wrote it and they accepted it): played 1 time.");
+    expect(SAMPLE_CONTEXT).toContain("- Garage Circuit (they built it themselves, not you): played 2 times.");
   });
 
   test("the summary gives the user's Fixed Targets at their level (US-FT08)", () => {

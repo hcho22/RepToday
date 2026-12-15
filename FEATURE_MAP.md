@@ -193,6 +193,11 @@ Code: `Views/Ready/OutsideActivityViews.swift`
 Where: the large button fixed at the bottom, just above the tabs.
 What: starts today's session in the workout player.
 
+### My workouts
+Where: under Start, once you have Premium or a saved workout; on a rest day, a row of its own below Train anyway.
+What: opens the workouts you built or the coach wrote.
+Code: `Views/MyWorkouts/MyWorkoutsView.swift`
+
 ## Today on a rest day
 Where: the first tab on a Rest Day or Day Off.
 What: rest, do a short stretch, or train anyway; there are no session lengths or Start button.
@@ -206,6 +211,61 @@ What: starts a five-minute stretch; the day still counts as rest.
 ### Train anyway
 Where: directly under Recovery.
 What: builds the next training day's session instead of resting.
+
+## My workouts
+Where: the sheet opened by My workouts on Today.
+What: play, change or delete a saved workout, or build a new one; a finished one counts as an outside activity.
+Also called: saved workouts, own workouts, Custom Workouts.
+Code: `Views/MyWorkouts/MyWorkoutsView.swift`
+
+### Play
+Where: the filled button on each workout's card.
+What: starts it in the workout player.
+
+### Edit
+Where: beside Play.
+What: opens the workout builder; without Premium, opens the Premium screen.
+
+### Delete
+Where: the bin at the top right of each card.
+What: deletes the workout after a confirmation.
+
+### Build a workout
+Where: the large button at the bottom.
+What: opens the workout builder; without Premium, opens the Premium screen.
+
+### Close
+Where: top left.
+What: returns to Today.
+
+## Workout builder
+Where: the sheet opened by "Build a workout" or Edit, titled "New workout" or "Edit workout".
+What: name a workout and choose its steps.
+Code: `Views/Coach/CustomWorkoutEditorView.swift`
+
+### Name
+Where: the text box at the top.
+What: names the workout; left empty, it becomes "My workout".
+
+### Steps and Edit
+Where: the list in the middle, and Edit at the top right.
+What: tap a step to change, swap or remove it; Edit reorders and removes steps.
+
+### Add a movement
+Where: under the steps.
+What: picks a move from the app's searchable list.
+
+### Type a move
+Where: under "Add a movement".
+What: adds a move of your own with reps or time; it shows as text, with no picture.
+
+### Save workout
+Where: the large button at the bottom, once there is a step.
+What: saves it to My workouts.
+
+### Cancel
+Where: top left.
+What: closes without saving, after a confirmation if you changed something.
 
 ## Log activity
 Where: the sheet opened by Log outside activity; it is titled "Edit activity" for a saved one.
@@ -233,7 +293,7 @@ Where: Cancel is top left and Save is top right.
 What: close without saving, or save the activity.
 
 ## Workout player
-Where: full screen after Start, Resume, Recovery, or Play on a Custom Workout.
+Where: full screen after Start, Resume, Recovery, or Play on a Custom Workout or in My workouts.
 What: follow the session as it counts down and moves on by itself.
 Also called: player, active session.
 Code: `Views/ActiveSession/ActiveSessionView.swift`

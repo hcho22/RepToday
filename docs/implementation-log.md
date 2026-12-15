@@ -2260,3 +2260,20 @@ A Pull Day now trains the row ladder and **today's back accessory**, taking turn
   It adds the joiners only while the name's longest word fits the row's width, so at the largest text sizes a word like "Figure-Four" still wraps at its hyphen rather than between letters.
 - **Timing.** Counted per Y-T-W cycle at 45 s per 10, Prone Y-T-W Raises made an advanced 15-minute Pull Day plan 138 s over its length; counted per lift it costs what Reverse Snow Angel did at the floor, so no Pull Day runs further past its length than before (`PullDayRotationTests`).
 - **Evidence.** A 150-day simulation of new users at every level and length (a throwaway test, not committed) is summarised in the ADR's context and the PR.
+
+## My workouts: build, save and replay without the Coach (US-OW01...US-OW03, ADR-0031, 2026-12-14)
+
+A Premium user builds a Custom Workout of their own and replays it, or one the Coach wrote, from a **My workouts** row on Today (PRD "goal plans, own workouts, spoken coaching", M4).
+- **The same Custom Workout.** A built one is a `CustomWorkout` with no `proposalId`, accepted as it is saved, so the store, the sync, the player, the sign-out erase and `CustomWorkoutCompletionRecorder` are unchanged and no stored field was added.
+  `CustomWorkoutPlayback` and `CustomWorkoutPlayerView` moved out of the Coach's files so the Coach and My workouts play one the same way.
+- **Who does what.** `MyWorkoutsAccess` is a pure function of Premium, whether Premium may be offered (ADR-0026) and how many workouts are saved.
+  Membership is asked when Build or Edit is tapped and not again at Save, so Premium ending mid-edit never loses the work.
+- **What the list offers.** `MyWorkoutMovements.offered` serves every level's rungs less the withdrawn ones, the injury areas' and anything a step already chosen excludes.
+  The Coach's review keeps offering every served movement, as before.
+- **One editor.** `CustomWorkoutEditorView` has a review mode (the Coach's, unchanged) and a build mode, which adds the name, "Add a movement", "Type a move" and Save, and asks before throwing changes away.
+- **Today.** The row sits under Start in the pinned bar, and under the Rest Day card when there is no Start.
+  A replay in the Outside Activity card now shows the plain activity mark, not the Coach's, since the Coach may not have written it.
+- **The Coach.** `convex/coachPrompt.ts` says of each saved workout whether the Coach wrote it or the user built it, so it never claims one it did not write.
+  It reads what the app already syncs, so the backend can be deployed before or after the app; until it is, the Coach may take a built workout for its own.
+- **Usage data.** The Premium screen reports `my_workouts` as where it was opened from; there is no new event.
+- **Testing.** The Simulator cannot buy Premium, so the touch test launches a Debug build with `-RepTodaySubscription premium` (`ServiceContainer.resolveSubscriptionService`), as the goal plan suite does.

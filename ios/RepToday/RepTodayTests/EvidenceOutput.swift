@@ -48,6 +48,7 @@ enum EvidenceOutput {
         static let legsHingeRotation = "US-SC06"
         static let completionStatWrap = "completion-stat-wrap"
         static let goalPlans = "goal-plans"
+        static let myWorkouts = "my-workouts"
     }
 
     /// The directory `story`'s evidence is written to for this run.
