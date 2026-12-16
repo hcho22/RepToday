@@ -7,11 +7,12 @@ import XCTest
 ///
 /// Decision 17: a session lands within about three minutes under the request, or - when even the top of
 /// the range and the longest rest cannot fill it - runs short and says so (an honest shortfall). It never
-/// plans past the length picked except by the floor of the day's ladders and one warm-up stretch (ADR-0027,
-/// ADR-0034): a session still over with every rep at the short-session floor gives up the Abs extra Core
-/// Sprinkle, then a Practice Movement, then its cooldown and every warm-up stretch but one, and stays over
-/// (by at most 90 seconds) only when its ladders' rungs, the base Core Sprinkle and that warm-up stretch
-/// run past the length.
+/// plans past the length picked except by the floor of the day's ladders and its shortest warm-up stretch
+/// (ADR-0027, ADR-0034, ADR-0035): a session still over with every rep at the short-session floor gives up
+/// the Abs extra Core Sprinkle, then a Practice Movement, then its cooldown and every warm-up stretch but
+/// one, swaps that one for the shortest stretch that complements the day, and stays over (by at most 90
+/// seconds on these histories) only when its ladders' rungs, the base Core Sprinkle and that stretch run
+/// past the length.
 ///
 /// Each run prints a transcript (`FIT HARNESS` lines) of planned against requested minutes, for a fresh
 /// history, a cold-start one and a seasoned one.

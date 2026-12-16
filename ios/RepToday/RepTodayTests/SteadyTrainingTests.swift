@@ -59,12 +59,15 @@ final class SteadyTrainingTests: XCTestCase {
         }
     }
 
-    /// Trimming the 15- and 20-minute overruns the climb brought (ADR-0034): a session still over its length
-    /// has given up its cooldown and every warm-up stretch but one, and runs over by at most the 90 seconds
-    /// ADR-0027 allows.
-    func testAFifteenOrTwentyMinuteSessionOverItsLengthKeepsOneWarmUpStretchAndNoCooldown() async throws {
+    /// Trimming the overruns the climb brought: a session still over its length has given up its cooldown
+    /// and every warm-up stretch but one (ADR-0034), opens with one 30-second hold in place of a longer
+    /// stretch, and runs over by at most 90 seconds at 15 and 20 minutes and 2 minutes at 5 and 10
+    /// (ADR-0035, the captain's choice of 2026-12-16), keeping every ladder.
+    func testASessionOverItsLengthOpensWithOneThirtySecondHoldAndNoCooldown() async throws {
+        let bound = [5: 120, 10: 120, 15: 90, 20: 90]
+        let ladders = [5: 1, 10: 2]
         for level in FitnessLevel.allCases {
-            for minutes in [15, 20] {
+            for minutes in [5, 10, 15, 20] {
                 let played = try await playthrough(level: level, minutes: minutes)
                 for session in played.sessions {
                     let over = SessionAssembly.plannedSeconds(of: session.workout) - minutes * 60
@@ -72,11 +75,19 @@ final class SteadyTrainingTests: XCTestCase {
                     let context = "\(level) at \(minutes) min, day \(session.day), \(over)s over"
                     let blocks = session.workout.blocks
                     XCTAssertFalse(blocks.contains { $0.category == .cooldown }, "\(context): keeps its cooldown")
-                    XCTAssertLessThanOrEqual(
-                        blocks.first { $0.category == .warmup }?.exercises.count ?? 0, 1,
-                        "\(context): keeps more than one warm-up stretch"
-                    )
-                    XCTAssertLessThanOrEqual(over, 90, context)
+                    let warmup = blocks.first { $0.category == .warmup }?.exercises ?? []
+                    XCTAssertEqual(warmup.count, 1, "\(context): warm-up stretches")
+                    if let stretch = warmup.first {
+                        XCTAssertTrue(
+                            stretch.exercise.isHold && stretch.exercise.sidesPerSet == 1 && stretch.durationSeconds == 30,
+                            "\(context): opens with \(stretch.exercise.id), not a 30-second hold"
+                        )
+                    }
+                    if let count = ladders[minutes] {
+                        let mains = blocks.flatMap(\.exercises).filter { $0.role == .main }
+                        XCTAssertEqual(mains.count, count, "\(context): ladders")
+                    }
+                    XCTAssertLessThanOrEqual(over, bound[minutes]!, context)
                 }
             }
         }

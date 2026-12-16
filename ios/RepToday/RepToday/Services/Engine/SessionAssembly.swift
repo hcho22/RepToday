@@ -34,9 +34,10 @@ import Foundation
 ///   `maxRoundRestSeconds` (60); the pause between movements stays `transitionSeconds`. A session that
 ///   still cannot fill runs short, honestly (`plannedSeconds`), within `toleranceSeconds` (about three
 ///   minutes) when its levers allow. A session never plans past the length picked except by the floor of
-///   the day's ladders and one warm-up stretch (ADR-0027, ADR-0034): one still over with every rep at the
-///   floor gives up the Abs extra Core Sprinkle, then a Practice Movement, then its cooldown and every
-///   warm-up stretch but one, never a ladder's rung or the base Core Sprinkle.
+///   the day's ladders and its shortest warm-up stretch (ADR-0027, ADR-0034, ADR-0035): one still over with
+///   every rep at the floor gives up the Abs extra Core Sprinkle, then a Practice Movement, then its
+///   cooldown and every warm-up stretch but one, then swaps that one for the shortest stretch that
+///   complements the day, never giving up a ladder's rung, the base Core Sprinkle or its warm-up.
 ///
 /// Identity and the reference clock enter here: ids are fresh `UUID`s and `createdAt` is the
 /// caller-supplied `asOf`. The *content* of the session is a pure, deterministic function of the inputs,
@@ -755,9 +756,11 @@ enum SessionAssembly {
     ///    gives up one thing at a time and fits again: the Abs Focus Area's extra Core Sprinkle first, then
     ///    a Practice Movement, then its cooldown stretches, then its warm-up stretches down to the one a
     ///    5- or 10-minute session opens with (ADR-0034). Among the stretches of a bookend the costliest goes
-    ///    first (the later on a tie), so each bookend loses the fewest stretches it can. It never drops a
-    ///    ladder's rung, the base Core Sprinkle or that last warm-up stretch, so a session whose ladders
-    ///    alone, with one warm-up stretch, run past the length at their floors stays over by that much.
+    ///    first (the later on a tie), so each bookend loses the fewest stretches it can. Last, it swaps that
+    ///    warm-up stretch for the plan's `shortestWarmupStretch` when that one plans shorter (ADR-0035). It
+    ///    never drops a ladder's rung, the base Core Sprinkle or that last warm-up stretch, so a session
+    ///    whose ladders alone, with its shortest warm-up stretch, run past the length at their floors stays
+    ///    over by that much.
     static func fit(_ plan: inout SessionPlan, targetSeconds: Int) {
         fitLevers(&plan, targetSeconds: targetSeconds)
         let baseCore = coreSprinkleCount(forRequestedMinutes: targetSeconds / 60)
@@ -772,6 +775,8 @@ enum SessionAssembly {
                 plan.cooldown.remove(at: costliest)
             } else if plan.warmup.count > keptWarmupStretches, let costliest = costliestStretch(in: plan.warmup) {
                 plan.warmup.remove(at: costliest)
+            } else if let swap = shorterWarmupSwap(in: plan) {
+                plan.warmup[swap.index] = swap.stretch
             } else {
                 break
             }
@@ -785,13 +790,25 @@ enum SessionAssembly {
 
     /// The stretch that takes longest to play, the later one on a tie.
     private static func costliestStretch(in stretches: [PlannedItem]) -> Int? {
-        func seconds(_ index: Int) -> Int { stretches[index].sets * stretches[index].workSecondsPerSet }
-        return stretches.indices.max { (seconds($0), $0) < (seconds($1), $1) }
+        stretches.indices.max { (stretches[$0].linearSeconds, $0) < (stretches[$1].linearSeconds, $1) }
+    }
+
+    /// The warm-up stretch to replace with the plan's `shortestWarmupStretch`, and that stretch: the
+    /// costliest warm-up stretch, when the shortest plans shorter and is not already in the warm-up
+    /// (ADR-0035). `nil` once nothing shorter is left to swap in.
+    private static func shorterWarmupSwap(in plan: SessionPlan) -> (index: Int, stretch: PlannedItem)? {
+        guard let shortest = plan.shortestWarmupStretch,
+              !plan.warmup.contains(where: { $0.exercise.id == shortest.exercise.id }),
+              let costliest = costliestStretch(in: plan.warmup),
+              shortest.linearSeconds < plan.warmup[costliest].linearSeconds
+        else { return nil }
+        return (costliest, shortest)
     }
 
     /// Whether the fit has nothing left to give up once `plan` is still past `targetSeconds` (ADR-0027,
-    /// ADR-0034): every station is a ladder's rung or the base Core Sprinkle, each at its short-session
-    /// floor, the cooldown is gone and the warm-up is down to the stretches it keeps.
+    /// ADR-0034, ADR-0035): every station is a ladder's rung or the base Core Sprinkle, each at its
+    /// short-session floor, the cooldown is gone, the warm-up is down to the stretches it keeps, and none
+    /// of them plans longer than the shortest stretch it could swap in.
     static func hasNothingLeftToGiveUp(_ plan: SessionPlan, targetSeconds: Int) -> Bool {
         let baseCore = coreSprinkleCount(forRequestedMinutes: targetSeconds / 60)
         return plan.stations.allSatisfy { $0.role == .main || $0.role == .core }
@@ -799,6 +816,7 @@ enum SessionAssembly {
             && plan.stations.allSatisfy { $0.value - RepGrammar.step < $0.floor }
             && plan.cooldown.isEmpty
             && plan.warmup.count <= keptWarmupStretches
+            && shorterWarmupSwap(in: plan) == nil
     }
 
     /// Steps 1-3 of `fit`: cut, pad, then grow the round rest.
@@ -927,6 +945,9 @@ struct PlannedItem: Equatable {
         SessionAssembly.workSecondsPerSet(for: exercise, reps: reps, durationSeconds: durationSeconds)
     }
 
+    /// Planned seconds for every set played straight through, as a bookend stretch is.
+    var linearSeconds: Int { sets * workSecondsPerSet }
+
     func materialize(restSeconds: Int) -> PrescribedExercise {
         PrescribedExercise(
             id: UUID(),
@@ -954,13 +975,18 @@ struct SessionPlan: Equatable {
     var stations: [PlannedItem]
     var cooldown: [PlannedItem]
     var roundRestSeconds: Int
+    /// The shortest stretch that complements the day, the variety order's first on a tie: what the fit
+    /// swaps in for the last warm-up stretch of a session still over its length (ADR-0035). It is picked
+    /// before either bookend claims a stretch, so it may be one the cooldown holds; the fit swaps it in only
+    /// once the cooldown is gone. `nil` when no stretch complements the day.
+    var shortestWarmupStretch: PlannedItem? = nil
 
     /// The planned wall-clock, priced exactly as `SessionAssembly.plannedSeconds(of:)` prices the
     /// materialized session.
     var totalSeconds: Int {
         let gap = SessionAssembly.transitionSeconds
         func linear(_ items: [PlannedItem]) -> Int {
-            items.reduce(0) { $0 + $1.sets * $1.workSecondsPerSet } + max(0, items.count - 1) * gap
+            items.reduce(0) { $0 + $1.linearSeconds } + max(0, items.count - 1) * gap
         }
         var blocks: [Int] = []
         if !warmup.isEmpty { blocks.append(linear(warmup)) }
@@ -1120,6 +1146,11 @@ private struct Builder {
     // MARK: Plan
 
     mutating func plan(day: TrainingDay, requestedMinutes: Int) -> SessionPlan {
+        let shortestWarmupStretch = orderedMobility(matching: day.patterns)
+            .filter { SessionAssembly.complements($0, anyOf: day.patterns) }
+            .map { PlannedItem.fixed($0, role: nil, value: SessionAssembly.bookendValue(for: $0), sets: 1) }
+            .min { $0.linearSeconds < $1.linearSeconds }
+
         // Every bookend stretch complements the day's group; the others fill only once those run out
         // (ADR-0018). The cooldown picks first and takes holds first, so the day's matching holds close the
         // session and the warm-up does not use them up when only a few match (a beginner's Push Day has
@@ -1146,7 +1177,8 @@ private struct Builder {
             warmup: warmup,
             stations: stations,
             cooldown: cooldown,
-            roundRestSeconds: SessionAssembly.baseRoundRestSeconds
+            roundRestSeconds: SessionAssembly.baseRoundRestSeconds,
+            shortestWarmupStretch: shortestWarmupStretch
         )
     }
 

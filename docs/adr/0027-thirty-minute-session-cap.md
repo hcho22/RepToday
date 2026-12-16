@@ -2,6 +2,7 @@
 
 - Status: Accepted (decided 2026-12-08); app lengths and clamps implemented 2026-12-08 (`US-SC01`...`US-SC03`, `Services/Engine/SessionLength.swift`, `Models/User.swift`), the engine removal, Variation retirement and hinge rotation implemented 2026-12-08 (`US-SC04`...`US-SC06`, `Services/Engine/SessionAssembly.swift`, `Services/Engine/SessionShapeSelection.swift`, `Models/TrainingDay.swift`); the Coach's lengths (`US-SC07`, `US-SC08`, `convex/coachTools.ts`) land separately.
 - Amended by: [ADR-0034](0034-a-session-over-its-length-gives-up-bookend-stretches.md) (2026-12-15) - a session still over once its extras are gone gives up its cooldown stretches, then its warm-up stretches down to one, so the 90-second bound and the overruns below record this ADR's landing state.
+- Amended by: [ADR-0035](0035-a-short-session-over-its-length-opens-with-its-shortest-stretch.md) (2026-12-16) - a session still over once its warm-up is down to one stretch opens with the shortest stretch that complements the day, and the captain set the bound for 5- and 10-minute sessions at 2 minutes over; 15- and 20-minute sessions keep 90 seconds.
 - Date: 2026-12-08
 - Deciders: captain, via the 30-minute cap design grill (2026-12-08)
 - Spec: `.claude/agent/tasks/prd-30-minute-session-cap_261208.md`
@@ -26,7 +27,8 @@ Marketing from here on is about 5- to 30-minute workouts with no equipment, and 
   The fit cuts reps toward the short-session floor while a session is over, and pads reps or grows the round rest only while it stays at or under the length.
   A session still over with every rep at its floor gives up its extras - the Abs Focus Area's extra Core Sprinkle, then a Practice Movement - but never a ladder's rung or the base Core Sprinkle.
   So a session whose ladders alone run past the length at their floors stays over by that much: at most 90 seconds on the shipped catalog, at 5 minutes and on some 10-15 minute Push and Legs Days.
-  (Amended by [ADR-0034](0034-a-session-over-its-length-gives-up-bookend-stretches.md): it then gives up its cooldown stretches and every warm-up stretch but one, and once ladders climb a 5- or 10-minute session can stay over by more than 90 seconds.)
+  (Amended by [ADR-0034](0034-a-session-over-its-length-gives-up-bookend-stretches.md): it then gives up its cooldown stretches and every warm-up stretch but one, and once ladders climb a 5- or 10-minute session can stay over by more than 90 seconds.
+  Amended by [ADR-0035](0035-a-short-session-over-its-length-opens-with-its-shortest-stretch.md): it then swaps that warm-up stretch for the shortest one that complements the day, and a 5- or 10-minute session may stay over by up to 2 minutes.)
   Today's headline still shows the length picked, never more.
 - The extended blend shape, the 45/60 slots, the 45/60 rest and pause caps, the 45-60 Core Sprinkle tier and the Variation (role, field, slot, validation) are deleted, not hidden.
 - A stored 45 or 60 (onboarding seed, learned default, today's choice, a Coach proposal) snaps to 30 silently; the engine clamps any request to 30.
