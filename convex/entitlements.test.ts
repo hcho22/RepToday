@@ -425,3 +425,68 @@ describe("linkTransaction: purchase and Restore Purchases link a subscription to
     else process.env.CLERK_SECRET_KEY = savedEnv.CLERK_SECRET_KEY;
   });
 });
+
+describe("a new purchase belongs to the account whose token it carries", () => {
+  // The device report behind this suite: a Sandbox Apple ID whose subscription an earlier account
+  // held bought Premium again while signed in to a new account. Apple kept the subscription's original
+  // transaction id and put the new account's token on the purchase, yet the server left it with the
+  // earlier account, so the new account's Coach stayed locked.
+  const resubscribe = { transactionId: "2000000002" };
+
+  test("Apple's notification of the purchase moves the subscription to the buyer", async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    const alice = await token(t, ALICE);
+    await post(t, await notification("SUBSCRIBED", transaction({ appAccountToken: alice, expiresDate: now - DAY, signedDate: now - 60_000 })));
+    expect(await premium(t, ALICE)).toBe(false);
+    const bob = await token(t, BOB);
+    await post(t, await notification("SUBSCRIBED", transaction({ ...resubscribe, appAccountToken: bob, signedDate: now - 1000 })));
+    expect(await premium(t, BOB)).toBe(true);
+    expect(await premium(t, ALICE)).toBe(false);
+    // The phone's own copy of the purchase, signed before Apple's notification, still confirms it.
+    const linked = await t.withIdentity(BOB).action(api.entitlements.linkTransaction, {
+      jws: await signJws(transaction({ ...resubscribe, appAccountToken: bob, signedDate: now - 2000 }), chain),
+    });
+    expect(linked.premium).toBe(true);
+    expect(await entitlementRows(t)).toHaveLength(1);
+  });
+
+  test("the buyer's link moves it before Apple's notification arrives", async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    await t.withIdentity(ALICE).action(api.entitlements.linkTransaction, {
+      jws: await signJws(transaction({ expiresDate: now - DAY, signedDate: now - 60_000 }), chain),
+    });
+    const bob = await token(t, BOB);
+    const linked = await t.withIdentity(BOB).action(api.entitlements.linkTransaction, {
+      jws: await signJws(transaction({ ...resubscribe, appAccountToken: bob, signedDate: now - 1000 }), chain),
+    });
+    expect(linked.premium).toBe(true);
+    expect(await premium(t, ALICE)).toBe(false);
+    // Apple's later notification of the same purchase keeps it with the buyer.
+    await post(t, await notification("SUBSCRIBED", transaction({ ...resubscribe, appAccountToken: bob, signedDate: now - 500 })));
+    expect(await premium(t, BOB)).toBe(true);
+    expect(await premium(t, ALICE)).toBe(false);
+  });
+
+  test("the account it moved from cannot take it back by restoring", async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    const alice = await token(t, ALICE);
+    const alicePurchase = await signJws(transaction({ appAccountToken: alice, expiresDate: now - DAY, signedDate: now - 60_000 }), chain);
+    await t.withIdentity(ALICE).action(api.entitlements.linkTransaction, { jws: alicePurchase });
+    const bob = await token(t, BOB);
+    await post(t, await notification("SUBSCRIBED", transaction({ ...resubscribe, appAccountToken: bob, signedDate: now - 1000 })));
+    // Restore Purchases on the earlier account sends the newest transaction, which carries the buyer's token.
+    await expectRefusal(
+      t.withIdentity(ALICE).action(api.entitlements.linkTransaction, {
+        jws: await signJws(transaction({ ...resubscribe, appAccountToken: bob, signedDate: now - 100 }), chain),
+      }),
+      "linked_to_other_account",
+    );
+    // Its own older purchase, replayed, is not a new purchase either.
+    await expectRefusal(t.withIdentity(ALICE).action(api.entitlements.linkTransaction, { jws: alicePurchase }), "linked_to_other_account");
+    expect(await premium(t, ALICE)).toBe(false);
+    expect(await premium(t, BOB)).toBe(true);
+  });
+});

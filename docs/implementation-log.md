@@ -2396,3 +2396,14 @@ Before this, a 5- or 10-minute session kept whichever stretch the variety order 
 - **Evidence.** `SessionAssemblyTests` pins the swap on an advanced 10-minute Push Day (World's Greatest Stretch out, Downward Dog in, both ladders kept, no swap for a stretch no shorter), and `SteadyTrainingTests` now plays 5, 10, 15 and 20 minutes at every level: each session still over its length has no cooldown, opens with one 30-second hold, keeps every ladder and is over by at most 2 minutes at 5-10 and 90 seconds at 15-20.
   `SessionCapGuardTests` and `TrainingDayFitHarnessTests` keep their 90-second bound on their seeded histories, where the worst is now 58 seconds at 5 minutes and 86 at 10.
 - **What Today shows.** The headline still reads the length picked, never more (ADR-0027), so a session 2 minutes over still reads as 10 minutes.
+
+## A new purchase belongs to the account that bought it (2026-12-16)
+
+On a real iPhone, a Sandbox Apple ID bought Premium while signed in to a new account: goal plans and own workouts unlocked, but the Coach stayed on "Restore purchases".
+The phone's check reads StoreKit, while the Coach reads the server's entitlement, and the development deployment refused every link from the new account with `linked_to_other_account`.
+That Apple ID's subscription was already linked to an earlier account that still existed.
+Buying again in the same subscription group keeps the original transaction id, so the new purchase landed on the earlier account's row: Apple's notification kept the row's owner, ignoring the new account's token on the purchase, and the link refused to move it.
+
+- **The buyer wins.** `applyNotification` gives the subscription to the live account whose token the transaction carries, else leaves it with its holder. `linkVerified` lets the caller take a subscription from another live account only with a transaction that carries the caller's own token and is at least as new as the row.
+- **Restores still never move it.** A restore without the caller's token, the earlier account's Restore (which sends the newest transaction, carrying the buyer's token) and a replay of an older purchase are all still refused.
+- **Coverage.** Three tests in `convex/entitlements.test.ts` reproduce the device report; each fails on the earlier rule. The app is unchanged.

@@ -23,6 +23,10 @@ import { appStoreConfig, AppStoreRefusalError, transactionFacts, verifiedTransac
  *   on Restore Purchases).
  * - **One account per subscription.** A subscription linked to another account that still exists is
  *   never moved by a restore (`linked_to_other_account`); deleting that account frees it.
+ * - **A new purchase belongs to its buyer.** Buying again on the same Apple ID keeps the subscription's
+ *   original transaction id, so a purchase made with another live account's token moves the
+ *   subscription to that account - through Apple's notification or the buyer's own link, whichever
+ *   arrives first. An older transaction, or one without the caller's token, never moves it.
  */
 
 /** Whether an entitlement row grants Premium at `now`. */
@@ -121,9 +125,11 @@ export const linkTransaction = action({
 });
 
 /**
- * Applies a verified transaction to the owner's entitlement, refusing one held by another account.
- * A transaction signed before the row's newest update only claims the row; it never replaces the
- * newer facts (a refund, a grace period) a notification already applied.
+ * Applies a verified transaction to the owner's entitlement, refusing one held by another account
+ * unless the owner bought it: the transaction carries the owner's token and is at least as new as the
+ * row, so a replayed older purchase never takes it back. A transaction signed before the row's newest
+ * update only claims an unheld row; it never replaces the newer facts (a refund, a grace period) a
+ * notification already applied.
  */
 export const linkVerified = internalMutation({
   args: { ownerId: v.string(), clerkUserId: v.string(), facts: transactionFacts },
@@ -133,16 +139,16 @@ export const linkVerified = internalMutation({
       .query("entitlements")
       .withIndex("by_originalTransactionId", (q) => q.eq("originalTransactionId", facts.originalTransactionId))
       .unique();
-    if (existing?.ownerId !== undefined && existing.ownerId !== ownerId && (await isLiveAccount(ctx, existing.ownerId))) {
+    const tokenOwner = facts.appAccountToken === undefined ? null : await ownerOfToken(ctx, facts.appAccountToken);
+    if (tokenOwner !== null && tokenOwner !== ownerId && (await isLiveAccount(ctx, tokenOwner))) {
       throw accountError("linked_to_other_account", "This subscription belongs to another Rep Today account.");
     }
-    if (facts.appAccountToken !== undefined) {
-      const tokenOwner = await ownerOfToken(ctx, facts.appAccountToken);
-      if (tokenOwner !== null && tokenOwner !== ownerId && (await isLiveAccount(ctx, tokenOwner))) {
-        throw accountError("linked_to_other_account", "This subscription belongs to another Rep Today account.");
-      }
+    const isStale = existing !== null && existing.lastSignedAt > facts.signedAt;
+    const boughtByCaller = tokenOwner === ownerId && !isStale;
+    if (existing?.ownerId !== undefined && existing.ownerId !== ownerId && !boughtByCaller && (await isLiveAccount(ctx, existing.ownerId))) {
+      throw accountError("linked_to_other_account", "This subscription belongs to another Rep Today account.");
     }
-    if (existing !== null && existing.lastSignedAt > facts.signedAt) {
+    if (isStale) {
       if (existing.ownerId !== ownerId) {
         await ctx.db.patch(existing._id, { ownerId, updatedAt: Date.now() });
       }
@@ -158,7 +164,8 @@ export type NotificationOutcome = "applied" | "duplicate" | "stale" | "no_transa
 
 /**
  * Applies one verified App Store Server Notification. Idempotent by `notificationUUID`; an update
- * older than what the row already holds is recorded but changes nothing.
+ * older than what the row already holds is recorded but changes nothing. The subscription goes to the
+ * live account whose token the transaction carries, else stays with the account that holds it.
  */
 export const applyNotification = internalMutation({
   args: {
@@ -191,11 +198,9 @@ export const applyNotification = internalMutation({
     if (existing !== null && existing.lastSignedAt > facts.signedAt) {
       return "stale";
     }
-    let ownerId = existing?.ownerId;
-    if (ownerId === undefined && facts.appAccountToken !== undefined) {
-      ownerId = (await ownerOfToken(ctx, facts.appAccountToken)) ?? undefined;
-    }
-    await upsert(ctx, existing, ownerId, facts, args.gracePeriodExpiresAt);
+    const tokenOwner = facts.appAccountToken === undefined ? null : await ownerOfToken(ctx, facts.appAccountToken);
+    const buyer = tokenOwner !== null && (await isLiveAccount(ctx, tokenOwner)) ? tokenOwner : undefined;
+    await upsert(ctx, existing, buyer ?? existing?.ownerId, facts, args.gracePeriodExpiresAt);
     return "applied";
   },
 });
