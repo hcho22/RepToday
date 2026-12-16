@@ -4,15 +4,18 @@ import CallKit
 #endif
 
 /// A Debug build's record of what the locked-phone voice did, for the real-iPhone checks (VT-3.1 to VT-3.5):
-/// each line said, the tick, the headphone button, interruptions, the screen coming and going, and a call's
-/// own start and end. One JSON object per line in `Documents/session-audio-log.jsonl`, copied off the phone
-/// after a run. A Release build records nothing.
+/// each line said, the tick, the headphone button, interruptions, the screen coming and going and a call's
+/// own start and end, with the step, set and seconds left at each pause, resume, departure and return. One
+/// JSON object per line in `Documents/session-audio-log.jsonl`, copied off the phone after a run. A Release
+/// build records nothing.
 enum SessionAudioDiagnostics {
-    static func log(_ event: String, _ details: [String: String] = [:]) {
+    /// `details` is never evaluated in a Release build, so describing the session costs it nothing.
+    static func log(_ event: String, _ details: @autoclosure () -> [String: String] = [:]) {
         #if DEBUG
         let at = Date()
+        let details = details()
         writer.async {
-            var record: [String: String] = details
+            var record = details
             record["event"] = event
             record["at"] = String(format: "%.3f", at.timeIntervalSince1970)
             guard let data = try? JSONSerialization.data(withJSONObject: record, options: [.sortedKeys]) else { return }
