@@ -2281,7 +2281,7 @@ A Premium user builds a Custom Workout of their own and replays it, or one the C
 ## Spoken coaching with the app open (M2, US-VC01...US-VC03, 2026-12-14)
 
 A Premium user can follow a session by ear while the app is on screen: a voice names each move, says go and halfway, and counts the last three seconds ([ADR-0030](adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md)).
-Keeping the session going with the phone locked is M3 and is not built: leaving the app still pauses the session, and stops the voice.
+Keeping the session going with the phone locked is M3, in the next section.
 
 - **What it says.** `SpokenCoachingScript.line(for:)` is the one place the words live, a pure function of a `SpokenCoachingMoment`.
   It names a move by `Exercise.displayName`, so a move the user typed in a Custom Workout is spoken as they typed it, and gives one set's target.
@@ -2313,3 +2313,18 @@ Before this, a rung cleared only on four clean sets at the top of the range at E
 - **Evidence.** `SteadyTrainingTests` plays three sessions a week through the production services (`SteadyTraining`: the policy service's on-open re-program, the engine, the completion service and the phase evaluator): every level earns the Strength Phase by week 9 and is served a One-Arm Push-Up by week 35 at 15, 20 and 30 minutes, no 30-minute session runs over, and goal dates asked on five days land within two weeks.
   A user who trained 120 days under the old bar (`Fixtures/SessionsUnderTheEarlierClearingRule.json`, written by the earlier engine on the same schedule) earns the phase within three weeks of the update, moving each ladder at most one rung at the update, and keeps everything the old bar cleared.
 - **Known cost.** Climbing ladders make 15- and 20-minute sessions run over more often than before (about half of 15-minute sessions, by up to about 4 minutes, and a sixth of 20-minute ones); the 30-minute cap holds. Trimming them is separate work.
+
+## Spoken coaching with the phone locked (M3, US-VL01...US-VL02, 2026-12-14)
+
+With the voice on and heard, a Premium session keeps running when the phone is locked or the user switches apps, and the user follows it by ear ([ADR-0030](adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md)).
+It is built on the technique the locked-phone check proved on a real iPhone (`artifacts/reports/US-LC01/validation.md`).
+
+- **Staying alive.** The app's one background mode is `audio`. `SystemLockedSessionAudio` holds the audio session from the start of a voiced session to its end, through `SessionAudioDucking.holdForSession()`, and while the app is off screen an audio engine plays a soft clock tick every five seconds, so the app is always playing audible content. The tick is made in code, so no asset row is owed.
+- **Who drives the clock off screen.** The countdown views tick the player on screen; off screen a `SessionTicker` calls `ActiveSessionViewModel.tick(asOf:)` twice a second, the same work in one call. Both are idempotent, so they can overlap.
+- **When it keeps running.** `appLeftScreen`/`appReturned` replace the scene-phase calls. A session keeps running only while `keepsRunningOffScreen` holds: started, not complete, and the voice audible. Otherwise it pauses for the background as before (`pauseForBackground`). The voice going silent off screen - Premium ending - pauses it then. A user's own Pause outlives leaving and coming back.
+- **Music, and the button.** When other audio is playing as the hold is taken, the session mixes with it and the voice is said in the system's own speech session (`usesApplicationAudioSession = false`), which lowers the music while it talks; the headphone and lock-screen button stays with the music. With nothing else playing, the session does not mix, `MPRemoteCommandCenter` play, pause and toggle pause and resume the workout, every other command is disabled, and the lock screen shows a "Workout" item. Music started during such a session interrupts it, and the workout pauses.
+- **Interruptions.** A call or another app's audio pauses the session until the user resumes; resuming takes the audio session back, deciding again whether to mix. iOS can stop the whole app around a call and say so only later, so a gap of more than three seconds between off-screen ticks pauses the session from the last tick (`suspensionGap`), and the interruption does the same.
+- **Saving.** The session finishes through the same `finish()` and is saved once, with the same log as on screen. The hold is let go four seconds after the end, so "Session complete." is said to its end. A force-quit leaves the saved snapshot to resume as before.
+- **Ending locked.** A session that ends while locked stops its off-screen clock in `finish()`, so the app's next return does not read the time it sat suspended as iOS stopping it.
+- **Device checks.** A Debug build writes `Documents/session-audio-log.jsonl` (`SessionAudioDiagnostics`): each line said, the tick, the button, interruptions, the screen leaving and returning, iOS stopping the app, and a call's own start and end through `CXCallObserver`. A Release build records nothing. On a real iPhone the 30-minute pocket session passed, the voice over music and the force-quit were shown in part, and voice off, the button with nothing playing and the call are owed (`artifacts/reports/US-VL01/validation.md`).
+

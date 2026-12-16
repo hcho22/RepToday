@@ -58,6 +58,13 @@
 	</array>
 	<!-- Asked only when the user chooses Take Photo for their profile photo; choosing from the library
 	     uses the system photo picker, which needs no permission. -->
+	<!-- The one background mode (US-VL01, ADR-0030): a Premium workout with the voice on keeps talking with
+	     the phone locked. The audio is held only while such a session runs (`SystemLockedSessionAudio`), and
+	     between the voice's lines it plays an audible clock tick, the content the mode is for. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Rep Today uses the camera only when you choose to take a profile photo.</string>
 	<key>NSHealthUpdateUsageDescription</key>

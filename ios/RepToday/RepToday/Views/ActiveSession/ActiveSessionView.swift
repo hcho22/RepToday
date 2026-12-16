@@ -312,6 +312,7 @@ struct ActiveSessionView: View {
         viewModel.attachSpokenCoaching(speaker: services.spokenCoachingSpeaker) { [weak appState] in
             premium.subscription.tier == .premium && appState?.spokenCoachingEnabled == true
         }
+        viewModel.attachLockedSessionAudio(services.lockedSessionAudio, ticker: TimerSessionTicker())
     }
 
     private var session: some View {
@@ -383,19 +384,20 @@ struct ActiveSessionView: View {
         .onChange(of: viewModel.isComplete) { _, isComplete in
             if isComplete { UIApplication.shared.isIdleTimerDisabled = false }
         }
-        // Pause both countdowns while the app is away so neither blows past - and so a hold's cue can
-        // never fire at a screen the user is not looking at; resume on return. The elapsed session
-        // clock is wall-clock derived (US-K01) and intentionally keeps running, unseen (US-O03). A
-        // return to the foreground never un-freezes a *user* pause (US-CC06): `resumeFromForeground`
-        // leaves an explicit Pause held until the user taps Resume, so backgrounding a paused session
-        // and coming back keeps it paused.
+        // With the voice on and heard, the session runs on while the app is away, and the member follows it
+        // by ear (US-VL01). Otherwise both countdowns pause while the app is away so neither blows past -
+        // and so a hold's cue can never fire at a screen the user is not looking at - and resume on return.
+        // The elapsed session clock is wall-clock derived (US-K01) and intentionally keeps running, unseen
+        // (US-O03). A return to the foreground never un-freezes a *user* pause (US-CC06): `appReturned`
+        // leaves an explicit Pause held until the user taps Resume, so backgrounding a paused session and
+        // coming back keeps it paused.
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                viewModel.resumeFromForeground(asOf: Date())
+                viewModel.appReturned(asOf: Date())
                 Task { await services.refreshPremiumAccess() }
             case .inactive, .background:
-                viewModel.pauseForBackground(asOf: Date())
+                viewModel.appLeftScreen(asOf: Date())
             @unknown default:
                 break
             }

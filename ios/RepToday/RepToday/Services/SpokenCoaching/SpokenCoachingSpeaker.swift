@@ -15,7 +15,8 @@ final class SilentSpokenCoachingSpeaker: SpokenCoachingSpeaker {
 }
 
 /// The iPhone's own English voice. It needs no network, and it lowers the user's music or podcast while it
-/// talks rather than stopping it (`SessionAudioDucking`).
+/// talks rather than stopping it: through `SessionAudioDucking` with the app open, and through the system's
+/// speech session while a voiced session holds the audio to keep going with the phone locked.
 final class SystemSpokenCoachingSpeaker: NSObject, SpokenCoachingSpeaker, AVSpeechSynthesizerDelegate {
 
     /// How long other audio stays lowered after a line. The gaps inside "three, two, one" are shorter, so
@@ -42,11 +43,25 @@ final class SystemSpokenCoachingSpeaker: NSObject, SpokenCoachingSpeaker, AVSpee
             // Set before stopping, so the stopped line's callback is recognised as an old one.
             current = utterance
             if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
-            // The new hold begins before the old one ends, so the music stays down across the two lines.
             let previous = duck
-            duck = SessionAudioDucking.begin(timeout: Self.duckSafetyTimeout)
+            switch SessionAudioDucking.sessionHold {
+            case .mixing?:
+                // The session mixes with the member's music and stays active, so it cannot lower it. The
+                // system's own speech session does, and gives the music back after the line (US-LC01).
+                synthesizer.usesApplicationAudioSession = false
+                duck = nil
+            case .exclusive?:
+                // Nothing else is playing, so there is nothing to lower.
+                synthesizer.usesApplicationAudioSession = true
+                duck = nil
+            case nil:
+                synthesizer.usesApplicationAudioSession = true
+                // The new hold begins before the old one ends, so the music stays down across the two lines.
+                duck = SessionAudioDucking.begin(timeout: Self.duckSafetyTimeout)
+            }
             if let previous { SessionAudioDucking.end(previous) }
             synthesizer.speak(utterance)
+            SessionAudioDiagnostics.log("say", ["line": line])
         }
     }
 
