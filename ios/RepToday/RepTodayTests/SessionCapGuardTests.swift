@@ -5,7 +5,9 @@ import XCTest
 /// Focus Area set and generation regime (steady state, cold start, a Return), an assembled session has at
 /// most 3 main or Practice stations and at most 1 Core Sprinkle (2 with Abs), pauses 15 seconds between
 /// stations, rests at most 60 seconds after a round - and never plans past the length picked except by the
-/// floor of the day's ladders and one warm-up stretch, and then by at most 90 seconds (ADR-0034).
+/// floor of the day's ladders and its shortest warm-up stretch (ADR-0034, ADR-0035), and then on these
+/// histories by at most 90 seconds. Steady training takes a 5- or 10-minute session further, up to the
+/// 2 minutes ADR-0035 allows (`SteadyTrainingTests`).
 ///
 /// The bounds are literals on purpose, so moving a constant cannot quietly loosen the guard.
 final class SessionCapGuardTests: XCTestCase {

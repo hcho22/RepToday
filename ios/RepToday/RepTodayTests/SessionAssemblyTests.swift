@@ -305,7 +305,7 @@ final class SessionAssemblyTests: XCTestCase {
     }
 
     /// A session whose ladders alone run past its length at their floors keeps them and stays over by that
-    /// much, at most 90 seconds (ADR-0027): a 5-minute Push Day's one ladder at its floor.
+    /// much, here at most 90 seconds (ADR-0027, ADR-0035): a 5-minute Push Day's one ladder at its floor.
     func testAFiveMinuteSessionNeverDropsItsOnlyLadder() {
         for level in FitnessLevel.allCases {
             for day in TrainingDay.rotation {
@@ -358,6 +358,49 @@ final class SessionAssemblyTests: XCTestCase {
         XCTAssertEqual(farOver.warmup.map(\.exercise.id), ["mobility_down_dog"])
         XCTAssertEqual(farOver.stations.map(\.exercise.id), ["push_standard", "push_pike"])
         XCTAssertTrue(SessionAssembly.hasNothingLeftToGiveUp(farOver, targetSeconds: 60))
+    }
+
+    /// A session still over once down to one warm-up stretch swaps it for the shortest stretch that
+    /// complements the day and keeps that one (ADR-0035, the captain's choice of 2026-12-16): an advanced
+    /// 10-minute Push Day at its floor, Burpee Push-Up and Pike Push-Up, opening with Downward Dog's
+    /// 30-second hold in place of the World's Greatest Stretch.
+    func testAnOverlongSessionSwapsItsLastWarmUpStretchForItsShortest() throws {
+        func item(_ id: String, role: StationRole?, value: Int, sets: Int) throws -> PlannedItem {
+            .fixed(try XCTUnwrap(library.first { $0.id == id }, id), role: role, value: value, sets: sets)
+        }
+        let plan = SessionPlan(
+            trainingDay: .push,
+            requestedMinutes: 10,
+            warmup: [try item("mobility_worlds_greatest", role: nil, value: 10, sets: 1)],
+            stations: [
+                try item("push_burpee", role: .main, value: 10, sets: 4),
+                try item("push_pike", role: .main, value: 10, sets: 4),
+            ],
+            cooldown: [],
+            roundRestSeconds: 15,
+            shortestWarmupStretch: try item("mobility_down_dog", role: nil, value: 30, sets: 1)
+        )
+
+        // A session that fits keeps the warm-up stretch it was given.
+        var fits = plan
+        SessionAssembly.fit(&fits, targetSeconds: plan.totalSeconds)
+        XCTAssertEqual(fits.warmup.map(\.exercise.id), ["mobility_worlds_greatest"])
+
+        // Over: the shorter hold is still there to give, so the fit is not done until it swaps it in.
+        XCTAssertFalse(SessionAssembly.hasNothingLeftToGiveUp(plan, targetSeconds: 60))
+        var over = plan
+        SessionAssembly.fit(&over, targetSeconds: 60)
+        XCTAssertEqual(over.warmup.map(\.exercise.id), ["mobility_down_dog"])
+        XCTAssertEqual(over.stations.map(\.exercise.id), ["push_burpee", "push_pike"])
+        XCTAssertLessThan(over.totalSeconds, plan.totalSeconds)
+        XCTAssertTrue(SessionAssembly.hasNothingLeftToGiveUp(over, targetSeconds: 60))
+
+        // A stretch no shorter than the one the warm-up holds is never swapped in.
+        var level = over
+        level.shortestWarmupStretch = try item("mobility_cobra", role: nil, value: 30, sets: 1)
+        SessionAssembly.fit(&level, targetSeconds: 60)
+        XCTAssertEqual(level.warmup.map(\.exercise.id), ["mobility_down_dog"])
+        XCTAssertTrue(SessionAssembly.hasNothingLeftToGiveUp(level, targetSeconds: 60))
     }
 
     /// Every length, Training Day and history - with and without the desk-worker bias - lands within the

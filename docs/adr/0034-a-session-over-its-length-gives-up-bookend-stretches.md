@@ -1,6 +1,7 @@
 # ADR-0034: A session over its length gives up bookend stretches
 
 - Status: Accepted (2026-12-15); implemented 2026-12-15 (`Services/Engine/SessionAssembly.swift`).
+- Amended by: [ADR-0035](0035-a-short-session-over-its-length-opens-with-its-shortest-stretch.md) (2026-12-16) - a session still over once its warm-up is down to one stretch swaps that stretch for the shortest one that complements the day, and a 5- or 10-minute session may stay over by up to 2 minutes, so the 5- and 10-minute overruns below record this ADR's landing state.
 - Date: 2026-12-15
 - Deciders: captain (to trim the overruns ADR-0033 brought, once it merged); the rule below was chosen in implementation and reviewed with the change.
 - Amends: [ADR-0027](0027-thirty-minute-session-cap.md) - what a session still over its length gives up, and so what it may stay over by.
