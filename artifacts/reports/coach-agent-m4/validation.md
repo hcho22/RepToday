@@ -21,7 +21,7 @@ It names no account, email address, token, key or prompt with user data in it.
 | Check | Where | Result |
 | --- | --- | --- |
 | Apple JWS verification: three-certificate chain to the pinned Apple roots, marker extensions, validity at the signed date, ES256, every malformed or forged shape refused | `convex/appStoreJws.test.ts` | Pass |
-| Entitlement: notifications applied idempotently and in signed order, refunds and expiry end Premium, a subscription linked to one live account, restore never moves it from a live account, a link signed before the newest update never undoes a refund or grace period, account tokens, the `POST /appStore/notifications` answers | `convex/entitlements.test.ts` | Pass |
+| Entitlement: notifications applied idempotently and in signed order, refunds and expiry end Premium, a subscription linked to one live account, restore never moves it from a live account, a new purchase on the same Apple ID moves it to the account whose token it carries, a link signed before the newest update never undoes a refund or grace period, account tokens, the `POST /appStore/notifications` answers | `convex/entitlements.test.ts` | Pass |
 | Coach turn: Premium checked on every turn, ownership, daily limits, retries answered from memory without a second model call, tool calls clamped into proposals and unknown tools dropped, outcomes recorded, the under-18 diet decline before any model call and after the reply | `convex/coach.test.ts`, `convex/coachPrompt.test.ts` | Pass |
 | Custom Workout sync and account deletion of every Coach table | `convex/sync.test.ts`, `convex/accounts.test.ts` | Pass |
 | All Convex suites | `npm test` | 218 tests pass |
@@ -78,6 +78,7 @@ The `RepToday` scheme attaches the local StoreKit configuration, and a run Xcode
 - A renewal arrives as a `DID_RENEW` notification and moves the entitlement's expiry; a test notification sent from App Store Connect arrives.
 - A refund or lapse ends Premium on the next turn.
 - Reinstall and sign in to the same account: Restore links the subscription; a different account on the same Apple ID is told the subscription belongs to another account.
+- Signed in to a new account on a Sandbox Apple ID whose subscription another account holds, buy Premium again: the Coach opens for the new account, and the earlier account's Coach no longer does.
 - A reminder is delivered with the phone locked; deleting it in Settings stops it.
 - VoiceOver on the disclosure, a proposal card (Confirm, Not now, Done, Undo) and the Custom Workout editor.
 - A visual pass on a small phone at the largest text size, light and dark.
