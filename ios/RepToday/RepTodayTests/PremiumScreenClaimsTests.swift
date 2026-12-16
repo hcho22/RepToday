@@ -21,7 +21,7 @@ final class PremiumScreenClaimsTests: XCTestCase {
 
     func testThePremiumScreenListsWhatPremiumHoldsAndKeepsTheFreePromise() async throws {
         for (size, type, suffix) in [
-            (CGSize(width: 393, height: 1000), DynamicTypeSize.large, ""),
+            (CGSize(width: 393, height: 1180), DynamicTypeSize.large, ""),
             (CGSize(width: 375, height: 3600), .accessibility5, "-ax5-375"),
         ] {
             let paywall = PaywallViewModel(subscriptionService: MockSubscriptionService())
