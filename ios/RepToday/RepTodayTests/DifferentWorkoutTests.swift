@@ -8,8 +8,9 @@ import XCTest
 /// tests fold a whole sequence of presses through the real assembler and the real catalog, the way the
 /// Ready Screen does (`SessionVariation.advanced(past:)` then `SessionAssembly.assemble(variation:)`), and
 /// check every workout in it against the rules that govern any session: the fit (within the tolerance or
-/// an honest shortfall), the session shape and Training Day, movement access and injury flags, each
-/// ladder's current rung, four sets per station, and the Earned Reps behind every main and core station.
+/// an honest shortfall), the session shape apart from its cooldown (ADR-0034) and Training Day, movement
+/// access and injury flags, each ladder's current rung, four sets per station, and the Earned Reps behind
+/// every main and core station.
 /// They also pin that presses really change the moves, that a sequence cycles back to the default
 /// session deterministically, and that an empty variation is the session exactly as it was before the
 /// input existed.
@@ -215,7 +216,13 @@ final class DifferentWorkoutTests: XCTestCase {
                     )
                     XCTAssertEqual(workout.requestedMinutes, minutes, label)
                     XCTAssertEqual(workout.trainingDay, defaultWorkout.trainingDay, "\(label): changed the Training Day")
-                    XCTAssertEqual(workout.blocks.map(\.category), defaultWorkout.blocks.map(\.category), "\(label): changed the session shape")
+                    // A press's other stretches can cost more or less than the default's, so the fit may give up
+                    // the cooldown on one session of the sequence and keep it on another (ADR-0034).
+                    XCTAssertEqual(
+                        workout.blocks.map(\.category).filter { $0 != .cooldown },
+                        defaultWorkout.blocks.map(\.category).filter { $0 != .cooldown },
+                        "\(label): changed the session shape"
+                    )
 
                     for block in workout.blocks {
                         for item in block.exercises {

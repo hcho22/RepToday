@@ -1,6 +1,7 @@
 # ADR-0027: Thirty minutes is the longest session
 
 - Status: Accepted (decided 2026-12-08); app lengths and clamps implemented 2026-12-08 (`US-SC01`...`US-SC03`, `Services/Engine/SessionLength.swift`, `Models/User.swift`), the engine removal, Variation retirement and hinge rotation implemented 2026-12-08 (`US-SC04`...`US-SC06`, `Services/Engine/SessionAssembly.swift`, `Services/Engine/SessionShapeSelection.swift`, `Models/TrainingDay.swift`); the Coach's lengths (`US-SC07`, `US-SC08`, `convex/coachTools.ts`) land separately.
+- Amended by: [ADR-0034](0034-a-session-over-its-length-gives-up-bookend-stretches.md) (2026-12-15) - a session still over once its extras are gone gives up its cooldown stretches, then its warm-up stretches down to one, so the 90-second bound and the overruns below record this ADR's landing state.
 - Date: 2026-12-08
 - Deciders: captain, via the 30-minute cap design grill (2026-12-08)
 - Spec: `.claude/agent/tasks/prd-30-minute-session-cap_261208.md`
@@ -25,6 +26,7 @@ Marketing from here on is about 5- to 30-minute workouts with no equipment, and 
   The fit cuts reps toward the short-session floor while a session is over, and pads reps or grows the round rest only while it stays at or under the length.
   A session still over with every rep at its floor gives up its extras - the Abs Focus Area's extra Core Sprinkle, then a Practice Movement - but never a ladder's rung or the base Core Sprinkle.
   So a session whose ladders alone run past the length at their floors stays over by that much: at most 90 seconds on the shipped catalog, at 5 minutes and on some 10-15 minute Push and Legs Days.
+  (Amended by [ADR-0034](0034-a-session-over-its-length-gives-up-bookend-stretches.md): it then gives up its cooldown stretches and every warm-up stretch but one, and once ladders climb a 5- or 10-minute session can stay over by more than 90 seconds.)
   Today's headline still shows the length picked, never more.
 - The extended blend shape, the 45/60 slots, the 45/60 rest and pause caps, the 45-60 Core Sprinkle tier and the Variation (role, field, slot, validation) are deleted, not hidden.
 - A stored 45 or 60 (onboarding seed, learned default, today's choice, a Coach proposal) snaps to 30 silently; the engine clamps any request to 30.
@@ -50,7 +52,7 @@ Marketing from here on is about 5- to 30-minute workouts with no equipment, and 
 ## Consequences
 
 - Movement counts per session (warm-up + main + core + cooldown) top out at 8 at 30 minutes, 9 with Abs.
-- A session that used to plan up to three minutes over its length now lands at or under it, or over only by its ladders' floor; some 15-20 minute sessions give up the Abs extra Core Sprinkle or a Practice Movement to do so. `SessionCapGuardTests` and `TrainingDayFitHarnessTests` pin it, the overrun bound at 90 seconds.
+- A session that used to plan up to three minutes over its length now lands at or under it, or over only by its ladders' floor; some 15-20 minute sessions give up the Abs extra Core Sprinkle or a Practice Movement to do so. `SessionCapGuardTests` and `TrainingDayFitHarnessTests` pin it, the overrun bound at 90 seconds. (ADR-0034 adds the bookend stretches to what a session over its length gives up.)
 - On 20-30 minute Legs Days every user trains squat and lunge every time and each hinge ladder every other time, whatever their history, Focus Areas or presses; for a default user with only 20-30 minute Legs Days that is the sequence they already got, while a Glutes user trades a second hinge for squat and lunge every time.
   Either hinge chain clears the Hinge side of the Legs Foundation, so the Strength Phase stays reachable.
 - Users who used 45 or 60 minutes get 30; their history keeps its 45/60 logs.

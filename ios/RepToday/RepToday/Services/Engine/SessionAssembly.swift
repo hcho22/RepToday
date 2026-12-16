@@ -34,8 +34,9 @@ import Foundation
 ///   `maxRoundRestSeconds` (60); the pause between movements stays `transitionSeconds`. A session that
 ///   still cannot fill runs short, honestly (`plannedSeconds`), within `toleranceSeconds` (about three
 ///   minutes) when its levers allow. A session never plans past the length picked except by the floor of
-///   the day's ladders (ADR-0027): one still over with every rep at the floor gives up the Abs extra
-///   Core Sprinkle, then a Practice Movement, never a ladder's rung or the base Core Sprinkle.
+///   the day's ladders and one warm-up stretch (ADR-0027, ADR-0034): one still over with every rep at the
+///   floor gives up the Abs extra Core Sprinkle, then a Practice Movement, then its cooldown and every
+///   warm-up stretch but one, never a ladder's rung or the base Core Sprinkle.
 ///
 /// Identity and the reference clock enter here: ids are fresh `UUID`s and `createdAt` is the
 /// caller-supplied `asOf`. The *content* of the session is a pure, deterministic function of the inputs,
@@ -751,10 +752,12 @@ enum SessionAssembly {
     /// closest landing at or under it that its levers allow; whatever gap is left is the session's honest
     /// shortfall.
     /// 4. **Drop** - a session still over its length once every station is at its short-session floor
-    ///    gives up its extras and fits again: the Abs Focus Area's extra Core Sprinkle first, then a
-    ///    Practice Movement. It never drops a ladder's rung or the base Core Sprinkle, so a session whose
-    ///    ladders alone run past the length at their floors - a 5-minute session, a few 10-15 minute Push
-    ///    and Legs Days - stays over by that much: never over except by the floor of the day's ladders.
+    ///    gives up one thing at a time and fits again: the Abs Focus Area's extra Core Sprinkle first, then
+    ///    a Practice Movement, then its cooldown stretches, then its warm-up stretches down to the one a
+    ///    5- or 10-minute session opens with (ADR-0034). Among the stretches of a bookend the costliest goes
+    ///    first (the later on a tie), so each bookend loses the fewest stretches it can. It never drops a
+    ///    ladder's rung, the base Core Sprinkle or that last warm-up stretch, so a session whose ladders
+    ///    alone, with one warm-up stretch, run past the length at their floors stays over by that much.
     static func fit(_ plan: inout SessionPlan, targetSeconds: Int) {
         fitLevers(&plan, targetSeconds: targetSeconds)
         let baseCore = coreSprinkleCount(forRequestedMinutes: targetSeconds / 60)
@@ -765,6 +768,10 @@ enum SessionAssembly {
                 plan.stations.remove(at: last)
             } else if let last = practice.last {
                 plan.stations.remove(at: last)
+            } else if let costliest = costliestStretch(in: plan.cooldown) {
+                plan.cooldown.remove(at: costliest)
+            } else if plan.warmup.count > keptWarmupStretches, let costliest = costliestStretch(in: plan.warmup) {
+                plan.warmup.remove(at: costliest)
             } else {
                 break
             }
@@ -772,14 +779,26 @@ enum SessionAssembly {
         }
     }
 
-    /// Whether `plan` runs past `targetSeconds` only by the floor of its ladders (ADR-0027): every station
-    /// is a ladder's rung or the base Core Sprinkle, each at its short-session floor, so the fit has
-    /// nothing left it may cut or drop.
-    static func isOverOnlyByItsLaddersFloor(_ plan: SessionPlan, targetSeconds: Int) -> Bool {
+    /// The warm-up stretches a session over its length keeps: as many as the shortest session opens with,
+    /// so every Training Day still starts with a warm-up (ADR-0034).
+    static let keptWarmupStretches = warmupExerciseCount(forRequestedMinutes: SessionLength.shortest)
+
+    /// The stretch that takes longest to play, the later one on a tie.
+    private static func costliestStretch(in stretches: [PlannedItem]) -> Int? {
+        func seconds(_ index: Int) -> Int { stretches[index].sets * stretches[index].workSecondsPerSet }
+        return stretches.indices.max { (seconds($0), $0) < (seconds($1), $1) }
+    }
+
+    /// Whether the fit has nothing left to give up once `plan` is still past `targetSeconds` (ADR-0027,
+    /// ADR-0034): every station is a ladder's rung or the base Core Sprinkle, each at its short-session
+    /// floor, the cooldown is gone and the warm-up is down to the stretches it keeps.
+    static func hasNothingLeftToGiveUp(_ plan: SessionPlan, targetSeconds: Int) -> Bool {
         let baseCore = coreSprinkleCount(forRequestedMinutes: targetSeconds / 60)
         return plan.stations.allSatisfy { $0.role == .main || $0.role == .core }
             && plan.stations.filter { $0.role == .core }.count <= baseCore
             && plan.stations.allSatisfy { $0.value - RepGrammar.step < $0.floor }
+            && plan.cooldown.isEmpty
+            && plan.warmup.count <= keptWarmupStretches
     }
 
     /// Steps 1-3 of `fit`: cut, pad, then grow the round rest.

@@ -3,7 +3,8 @@ import XCTest
 
 /// US-FT03 / US-FT10: the Fixed Target sweep. Assembles every length at every level with Forearm Plank
 /// and Dead Bug forced into the Core Sprinkles, and checks each session still lands within the tolerance
-/// under its length, and past it only by the floor of its ladders (ADR-0027).
+/// under its length, and past it only by the floor of its ladders and one warm-up stretch (ADR-0027,
+/// ADR-0034).
 ///
 /// Forcing: the hollow ladder is left out of the catalog, Bird Dog is cleared in the history (so the
 /// stability ladder's current rung is Dead Bug), and Abs is a Focus Area (so the session carries a Core
@@ -52,7 +53,7 @@ final class FixedTargetSessionSweepTests: XCTestCase {
                     let gap = plan.totalSeconds - minutes * 60
                     if gap > 0 {
                         XCTAssertTrue(
-                            SessionAssembly.isOverOnlyByItsLaddersFloor(plan, targetSeconds: minutes * 60),
+                            SessionAssembly.hasNothingLeftToGiveUp(plan, targetSeconds: minutes * 60),
                             "\(level) \(day) \(minutes) min overruns by \(gap)s with something left to cut or drop"
                         )
                         XCTAssertLessThanOrEqual(gap, 90, "\(level) \(day) \(minutes) min overruns by \(gap)s")

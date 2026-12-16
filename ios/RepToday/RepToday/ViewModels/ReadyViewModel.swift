@@ -105,8 +105,8 @@ final class ReadyViewModel {
     /// fill it. Falls back to the request before a session exists.
     ///
     /// Never above the request: the fit never plans past the length the user picked except by the floor
-    /// of the day's ladders (ADR-0027, at most 90 seconds), and that session still fits the time they
-    /// have, so it reads as the pick rather than a minute more.
+    /// of the day's ladders and one warm-up stretch (ADR-0027, ADR-0034), and that session still fits the
+    /// time they have, so it reads as the pick rather than a minute more.
     var plannedMinutes: Int {
         guard let workout else { return selectedMinutes }
         let rounded = max(1, Int((Double(SessionAssembly.plannedSeconds(of: workout)) / 60).rounded()))
