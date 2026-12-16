@@ -167,9 +167,9 @@ final class GoalPlanEvidenceTests: XCTestCase {
     private static let planOrder = [
         "Your goal: One-Arm Push-Up",
         "Estimated date, Around May 11, 2027, An estimate from how often you train this ladder. It moves as you do.",
-        "Wide Push-Up, You're here.",
-        "One-Legged Push-Up, Next checkpoint.",
-        "Diamond Push-Up, Coming up.",
+        "One-Legged Push-Up, You're here.",
+        "Diamond Push-Up, Next checkpoint.",
+        "Spider Push-Up, Coming up.",
         "Earn the Strength Phase. Steady practice: 6 of 8 weeks. Foundations to clear: Legs, squat side.",
         "Archer Push-Up, Opens with the Strength Phase.",
         "One-Arm Push-Up, Your goal - opens with the Strength Phase.",

@@ -66,21 +66,4 @@ enum MovementAccess {
     static func isWithdrawn(_ exercise: Exercise) -> Bool {
         exercise.audience == .version2 || exercise.audience == .retired
     }
-
-    /// The highest-order rung of a chain this user may get at or below `order`, or - when every
-    /// available rung sits above it - the lowest available rung; `nil` when the chain offers this user
-    /// nothing at all. This is "the closest movement they do get on the same progression" for a user
-    /// whose logged frontier is a movement they no longer receive (ADR-0007), the same clamp
-    /// `ProgressionChainSelection.selectInChain` applies to the tier it serves.
-    static func closestAvailableRung(
-        in chain: [Exercise],
-        atOrBelow order: Int,
-        level: FitnessLevel,
-        phase: Phase
-    ) -> Exercise? {
-        let available = chain
-            .filter { isAvailable($0, level: level, phase: phase) }
-            .sorted { $0.progressionOrder < $1.progressionOrder }
-        return available.last { $0.progressionOrder <= order } ?? available.first
-    }
 }

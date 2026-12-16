@@ -26,7 +26,7 @@ A Foundation line also cleared only on its counting chains' entry rung, so someo
 5. **A Fixed Target is not climbed**: it still clears only on four clean sets at its target in one session, and the fit cuts its station last.
 6. **Ladders use the policy's pace** (`qualifyingSessionsToClimb(progressionRate:)`); Foundations and the Strength Phase use the neutral pace, so the Programmer cannot move the gate.
 7. **Any rung of a counting chain clears its Foundation line**, not only the entry rung.
-8. **The count exposes both "cleared" and "sessions left"**, and every reader uses it: the next rung served (`ProgressionChainSelection`), the Strength Phase (`PhaseEvaluator`), plateau diagnosis (`PlateauDiagnosis`, over its 70-day window) and goal dates (`GoalPlan`).
+8. **The count exposes both "cleared" and "sessions left"**, and every reader uses it: the next rung served (`ProgressionChainSelection`, which also puts the user on a rung on the Progress tab and the goal card through `LadderStanding`), the Strength Phase (`PhaseEvaluator`), plateau diagnosis (`PlateauDiagnosis`, over its 70-day window) and goal dates (`GoalPlan`).
 9. **Core comes only in sessions of 15 minutes or longer** (`SessionAssembly.shortestCoreSessionMinutes`).
    The Progress tab's Core row says so until Core clears, and the goal plan gives no date while recent sessions held no core work.
 

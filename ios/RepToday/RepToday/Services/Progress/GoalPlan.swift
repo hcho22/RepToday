@@ -72,7 +72,9 @@ struct GoalPlan: Equatable {
               let line = StrengthFoundation.line(for: goal.movementPattern),
               !MovementAccess.isWithdrawn(goal) else { return nil }
 
-        let ladder = Ladder(chainId: goal.progressionChainId, user: user, logs: logs, library: library)
+        let ladder = Ladder(
+            chainId: goal.progressionChainId, user: user, logs: logs, library: library, progressionRate: progressionRate
+        )
         let phaseProgress = PhaseEvaluator.progress(
             logs: logs,
             weeklyGoal: user.consistency.weeklyGoal,
@@ -146,13 +148,21 @@ struct GoalChoices: Equatable {
 
     var isEmpty: Bool { topMoves.isEmpty && others.isEmpty }
 
-    static func make(for user: User, logs: [WorkoutLog], library: [Exercise]) -> GoalChoices {
+    /// `progressionRate` is the Session Policy's pace, as for `GoalPlan.make`: the rung the user is on is the
+    /// one their next session serves.
+    static func make(
+        for user: User,
+        logs: [WorkoutLog],
+        library: [Exercise],
+        progressionRate: Double = AdaptiveOverload.neutralProgressionRate
+    ) -> GoalChoices {
         var top: [GoalChoice] = []
         var others: [GoalChoice] = []
         for line in StrengthFoundation.allLines {
             let chains = Dictionary(grouping: library.filter { $0.movementPattern == line.pattern }, by: \.progressionChainId)
             let open = chains.keys.sorted().flatMap { chainId -> [Exercise] in
-                Ladder(chainId: chainId, user: user, logs: logs, library: library).choosable(logs: logs)
+                Ladder(chainId: chainId, user: user, logs: logs, library: library, progressionRate: progressionRate)
+                    .choosable(logs: logs)
             }
             // Only the line's counting ladders can hold its top move, so Pull's is a row.
             let hardest = open.filter(line.counts).max { ($0.difficulty, $0.progressionOrder, $1.id) < ($1.difficulty, $1.progressionOrder, $0.id) }
@@ -180,16 +190,17 @@ private struct Ladder {
     let exercises: [Exercise]
     let standing: LadderStanding
 
-    init(chainId: String, user: User, logs: [WorkoutLog], library: [Exercise]) {
+    init(chainId: String, user: User, logs: [WorkoutLog], library: [Exercise], progressionRate: Double) {
         self.chainId = chainId
         exercises = library
             .filter { $0.progressionChainId == chainId && !MovementAccess.isWithdrawn($0) }
             .sorted { $0.progressionOrder < $1.progressionOrder }
         standing = LadderStanding(
             chain: exercises,
-            workedIds: LadderStanding.workedIds(in: logs),
+            logs: logs,
             level: user.profile.fitnessLevel,
-            phase: user.phase
+            phase: user.phase,
+            progressionRate: progressionRate
         )
     }
 
