@@ -310,7 +310,7 @@ xcconfig.
 
 | Build | Keychain item (service / account) | Deployment | How the xcconfig reaches the build |
 |---|---|---|---|
-| Release | `com.reptoday.analytics.production` / `release-archive` | `sensible-spider-810` | `tools/archive-release.sh` writes a temporary file, passes it with `-xcconfig` and removes it |
+| Release | `com.reptoday.analytics.production` / `release-archive` | `sensible-spider-810` | `tools/archive-release.sh` writes a temporary file, passes it with `-xcconfig`, filters the value out of `xcodebuild`'s output and removes the file |
 | Debug | `com.reptoday.analytics.development` / `debug-build` | `courteous-dogfish-560` | `tools/dev-telemetry-secret.sh install` writes the untracked `ios/RepToday/Config/DebugTelemetry.local.xcconfig`, which `Config/DebugTelemetry.xcconfig` optionally includes |
 
 The build setting and the target deployment's environment variable must match.

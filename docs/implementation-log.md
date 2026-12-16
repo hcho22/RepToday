@@ -2407,3 +2407,15 @@ Buying again in the same subscription group keeps the original transaction id, s
 - **The buyer wins.** `applyNotification` gives the subscription to the live account whose token the transaction carries, else leaves it with its holder. `linkVerified` lets the caller take a subscription from another live account only with a transaction that carries the caller's own token and is at least as new as the row.
 - **Restores still never move it.** A restore without the caller's token, the earlier account's Restore (which sends the newest transaction, carrying the buyer's token) and a replay of an older purchase are all still refused.
 - **Coverage.** Three tests in `convex/entitlements.test.ts` reproduce the device report; each fails on the earlier rule. The app is unchanged.
+
+## The Release archive prints no telemetry token (2026-12-16)
+
+`tools/archive-release.sh` promised that the production telemetry token never reaches its output, but `xcodebuild` prints every setting of an `-xcconfig` file before it builds, so each archive printed the token once near the top of its output.
+
+- **The filter.** Both of `xcodebuild`'s output streams now pass, each on its own, through a filter that replaces the value with `<redacted>`.
+  It reads the value from the private mode-600 xcconfig, never from an argument or the environment, and stops the archive if it cannot.
+  The echo still shows that the setting was applied: `REPTODAY_ANALYTICS_SECRET = <redacted>`.
+  A failed archive still stops the script with `xcodebuild`'s status.
+- **The guard.** `tools/test-archive-release.sh` (CI `ios` job) runs the real script against a stand-in `xcodebuild` that echoes the private xcconfig as the real one does, and fails if the token reaches standard output or standard error.
+- **Evidence.** The real script with the real `xcodebuild` (an unsigned Release archive, a stand-in Keychain holding a plainly fake token and a stand-in live validator) printed the token once before the change and `<redacted>` after, with the archived app still carrying the token.
+  The token stays in the built app and in Xcode's build intermediates in DerivedData, as before; neither is output.

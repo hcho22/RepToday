@@ -13,6 +13,10 @@
 
 `ios/RepToday/project.yml` commits only the production `.site` origin. Its Release token default remains empty. `tools/archive-release.sh <archive-path>` reads the Keychain item, validates its expected 64-hex-character shape, writes it to a mode-600 temporary xcconfig, passes only that file path to `xcodebuild`, and removes it on exit. The token does not enter Git, `project.yml`, the generated `.xcodeproj`, a committed xcconfig, logs, reports, PR text, or command text.
 
+`xcodebuild` prints every setting of an `-xcconfig` file before it builds, so the script passes both of its output streams through a filter that replaces the value with `<redacted>`, reading the value from the private xcconfig rather than an argument or the environment.
+`tools/test-archive-release.sh` (CI `ios` job) runs the real script against a stand-in `xcodebuild` that echoes the file the same way, and fails if the value reaches either stream.
+Archives made before that filter (2026-12-16) printed the token once near the top of their output, so a saved log of one of them holds it; see Rotation for what an exposure calls for.
+
 `LiveAnalyticsService.configured(...)` still requires both a usable HTTPS endpoint and a non-empty string token. A missing, non-string, or blank value - or an unusable endpoint - returns `nil`; `ServiceContainer.live(...)` selects `NoOpAnalyticsService`; the app remains nonfatal and sends nothing. Emptying both Release settings is therefore the client rollback/disable posture. The private archive script separately enforces the production token's 64-hex-character shape before injection.
 
 ## Backend-first durable-client prerequisite — pending live validation
