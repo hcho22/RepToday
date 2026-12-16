@@ -2372,3 +2372,12 @@ After a rung cleared, Today served the next rung while the Progress tab's "Where
 - **What Progress leaves out.** Today's pool can be narrower for a day (a Return's cap, an injury flag, a recent skip), and Today finds the highest rung worked in the last 70 days only; Progress reads neither, so after a longer gap it still shows the rung the user reached.
 - **Evidence.** `LadderStandingTests` plays the clear through the real catalog and engine (Today serves a Wide Push-Up after four finished Standard Push-Up sessions, and "Where you stand" and the map stand on it), the session before the clear, a locked next rung and a step-down; `GoalPlanTests` and `ProgressViewModelTests` hold the goal card and the policy's pace.
   The Goal Plan's rendered evidence (`GoalPlanEvidenceTests`) now stands its climber on the One-Legged Push-Up, since their four Wide Push-Up sessions clear the Wide Push-Up.
+
+## Saying what Premium includes (M6, US-PW01, 2026-12-15)
+
+The app's and the site's words about Premium now match what the merged app gates on Premium ([ADR-0031](adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md)).
+
+- **The Premium screen.** `PaywallView`'s list names a goal plan, building your own workouts, spoken coaching, the Coach and the deeper Progress view; the three Progress charts are one line now, so the screen stays short.
+- **The free promise.** Building your own workouts is Premium, so "your workouts are always free" no longer held. The Premium screen, its catalog message, the Progress upsell and the adults-only note now say every daily session is free. The two notes for someone under 18 who owns Premium name what it still includes.
+- **The site.** Both landing pages list the three in the Premium plan, say what a lapsed member keeps, answer "Can I build my own workout?" with yes for Premium in place of "Not from scratch", and add two questions on the voice and goal plans. The free list says daily sessions and names the free tones and vibrations. The support page gains a Free and Premium section, and the Privacy Policy names the goal on the profile and built Custom Workouts. Nothing is published; publishing is a separate approved step.
+- **Evidence.** `PremiumScreenClaimsTests` reads the hosted Premium screen at two text sizes for every claim and the free promise; the screenshots are under `artifacts/reports/US-PW01/` when written.

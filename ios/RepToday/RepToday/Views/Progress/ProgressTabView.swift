@@ -1503,7 +1503,7 @@ private struct PremiumUpsellCard: View {
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Your workouts are always free - Premium just adds the deeper view.")
+                Text("Every daily session is free - Premium adds the plan and the deeper view.")
                     .font(Theme.Typography.footnote)
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1516,7 +1516,7 @@ private struct PremiumUpsellCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Go deeper with Premium. Follow a plan to one goal move, and see your pattern-by-pattern balance, weekly training volume, and how your sessions have felt. Your workouts are always free.")
+        .accessibilityLabel("Go deeper with Premium. Follow a plan to one goal move, and see your pattern-by-pattern balance, weekly training volume, and how your sessions have felt. Every daily session is free.")
         .accessibilityAddTraits(.isButton)
     }
 }

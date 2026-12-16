@@ -136,11 +136,11 @@ final class PaywallViewModel {
         do {
             plans = try await subscriptionService.premiumPlans()
             if plans.isEmpty {
-                catalogMessage = "Plans aren't available right now. Your workouts are always free - try again later."
+                catalogMessage = "Plans aren't available right now. Every daily session is free - try again later."
             }
         } catch {
             plans = []
-            catalogMessage = "We couldn't load plans right now. Your workouts are always free - try again later."
+            catalogMessage = "We couldn't load plans right now. Every daily session is free - try again later."
         }
     }
 

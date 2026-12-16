@@ -33,10 +33,10 @@ enum AgeRulesCopy {
 
     static let coachTitle = "The coach is for people 18 and over"
     static let coachText = "Your workouts, plan and progress work just the same without it."
-    static let coachPremiumKept = "Your Premium still includes the deeper view on the Progress tab."
+    static let coachPremiumKept = "Your Premium still includes goal plans, your own workouts, spoken coaching and the deeper view on the Progress tab."
     static let manageSubscription = "Manage subscription"
-    static let premiumAdultsOnly = "Premium is for people 18 and over. Your workouts are always free."
-    static let restoredPremium = "Premium is on. The deeper view is on the Progress tab."
+    static let premiumAdultsOnly = "Premium is for people 18 and over. Every daily session is free."
+    static let restoredPremium = "Premium is on. Goal plans and the deeper view are on the Progress tab, and your own workouts are on Today."
 }
 
 /// The app's age question, where no age is known yet: the same stepper setup uses, unanswered until it is

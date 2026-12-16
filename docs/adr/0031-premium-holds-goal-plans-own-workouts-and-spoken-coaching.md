@@ -1,7 +1,7 @@
 # ADR-0031: Premium holds goal plans, building your own workouts and spoken coaching
 
 - Status: Accepted (decided 2026-12-14).
-  Goal plans and building your own workouts are built; spoken coaching is not.
+  All three are built, and the Premium screen and the public site list them (US-PW01).
 
 Premium held the Coach and the deeper Progress charts.
 We decided that goal plans, building and saving your own workouts without the Coach, and spoken coaching are Premium too, so that Premium has value for someone who does not want an AI chat.
