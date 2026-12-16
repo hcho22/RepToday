@@ -1459,6 +1459,14 @@ The [runtime authentication runbook](coach-runtime-authentication.md) owns the c
 The preceding story entries record their original landing state; their foundation terminology is superseded by that decision and the [Foundation glossary entry](../CONTEXT.md#foundation).
 Current rendered evidence is recorded in the [foundations validation report](../artifacts/reports/foundations-ppl/validation.md).
 
+### A line never trained reads Not started yet on the climb card (2026-12-15)
+
+- **What.** The Foundations rows on Your climb to Strength said "In progress" for every line not yet cleared, so a user who had never trained Core read "Core, in progress" there and "Core, not started yet" on Where you stand.
+  A line with no work toward progression now reads "Not started yet" on both; a trained line that has not cleared still reads "In progress".
+- **One source.** Whether a line was trained comes from `ChainPositionSummary.hasStarted`, the fact Where you stand and the ladder card already read, so the three cards cannot disagree; the cleared marks and counts still come from `PhaseProgress`.
+  The climb card now needs the analytics as well as the phase progress, which both read the same exercise library.
+- **Words only.** No engine, evaluator or persistence change.
+
 ## Staple movements for beginner and intermediate users (2026-10-01)
 
 [ADR-0007](adr/0007-staple-movements-for-beginner-and-intermediate.md) owns the decision: beginner and intermediate users in the Discipline Phase get staple movements only, advanced users keep the full variety, earning the Strength Phase lifts the restriction, and Gorilla Walk, Lizard Crawl and Underswitch are withdrawn until version 2.
