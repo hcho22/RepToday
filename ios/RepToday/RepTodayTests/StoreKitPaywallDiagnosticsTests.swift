@@ -178,7 +178,7 @@ final class StoreKitPaywallDiagnosticsTests: XCTestCase {
         while (vm.isLoading || vm.catalogMessage == nil) && Date() < deadline {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
-        guard vm.catalogMessage == "We couldn't load plans right now. Your workouts are always free - try again later.",
+        guard vm.catalogMessage == "We couldn't load plans right now. Every daily session is free - try again later.",
               !vm.isLoading else {
             XCTFail("Paywall catalog task did not settle before Restore")
             return
@@ -200,7 +200,7 @@ final class StoreKitPaywallDiagnosticsTests: XCTestCase {
         HostedSurface.pump(for: 0.2)
         let labels = AccessibilityTree.labels(in: surface.host.view)
         XCTAssertTrue(labels.contains("We couldn't restore right now. Please try again later."))
-        XCTAssertTrue(labels.contains("We couldn't load plans right now. Your workouts are always free - try again later."))
+        XCTAssertTrue(labels.contains("We couldn't load plans right now. Every daily session is free - try again later."))
         XCTAssertNotNil(AccessibilityTree.element(labeled: "Retry plans", in: surface.host.view))
         XCTAssertFalse(labels.contains { $0.hasPrefix("Products: ") || $0.hasPrefix("Restore: ") })
         XCTAssertFalse(labels.joined().contains("PRIVATE"))

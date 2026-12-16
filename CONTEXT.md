@@ -275,11 +275,11 @@ Authoritative code: `Services/Progress/GoalPlan.swift`; the decision is [ADR-002
 
 ## Spoken Coaching
 
-*Built, with the app open and with the phone locked ([ADR-0030](docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md)).*
 A Premium voice that guides a running session by ear alone: it names each move with its reps or seconds, says go and halfway, and counts down the last seconds on the clock.
 It does not count reps, so the user sets their own rep speed.
 It is off until the user turns it on, and it keeps going with the phone locked: with it on and heard, leaving the app does not pause the session, and the headphone button pauses it unless the user's music is playing, which keeps the button.
 It is not the **Coach**, which is a chat, nor the **Trainer**, who is drawn and silent.
+Authoritative code: `Services/SpokenCoaching/`; the decision is [ADR-0030](docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md).
 
 ## Focus Area
 

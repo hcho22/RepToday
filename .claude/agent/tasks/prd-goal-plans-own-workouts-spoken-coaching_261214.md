@@ -1,6 +1,6 @@
 # PRD: Goal plans, your own workouts and spoken coaching (2026-12-14)
 
-- Status: **Approved (2026-12-14).** M1 is done and M2 to M5 are implemented; see each milestone for the rest.
+- Status: **Approved (2026-12-14).** M1 is done and M2 to M6 are implemented; the real-iPhone checks (VT-6.3) and publishing the site remain; see each milestone for the rest.
 - Story prefixes: `US-LC##` (locked-phone check), `US-VC##` (voice), `US-VL##` (voice on a locked phone), `US-OW##` (own workouts), `US-GP##` (goal plans), `US-PW##` (Premium wording).
 - Decisions: [ADR-0029](../../../docs/adr/0029-goal-plans-read-progress-and-never-steer.md), [ADR-0030](../../../docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md), [ADR-0031](../../../docs/adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md), [ADR-0032](../../../docs/adr/0032-goal-plans-own-workouts-and-voice-ship-before-launch.md).
 - Terms: `CONTEXT.md` -> "Goal Plan", "Spoken Coaching", "Custom Workout".
@@ -298,12 +298,14 @@ The date is a pure function of the logs, the profile and an injected clock.
 
 ### US-PW01: Premium screen, site and docs
 
-- [ ] The Premium screen lists goal plans, own workouts and spoken coaching.
-- [ ] Both landing pages and support text describe the three, and no longer say building from scratch is not offered.
-- [ ] The free promise is restated unchanged: every daily session is free.
-- [ ] `FEATURE_MAP.md`, `AGENTS.md`, `docs/test-coverage.md` and, if what the app sends changed, `docs/privacy-manifest.md` with `PrivacyInfo.xcprivacy` are updated.
-- [ ] "Decided, not built" is removed from the glossary entries.
+- [x] The Premium screen lists goal plans, own workouts and spoken coaching.
+- [x] Both landing pages and support text describe the three, and no longer say building from scratch is not offered.
+- [x] The free promise is restated unchanged: every daily session is free.
+- [x] `FEATURE_MAP.md`, `AGENTS.md`, `docs/test-coverage.md` and, if what the app sends changed, `docs/privacy-manifest.md` with `PrivacyInfo.xcprivacy` are updated.
+- [x] "Decided, not built" is removed from the glossary entries.
 - [ ] Publishing the site is approved separately.
+
+**Status:** implemented. M6 sent nothing new, so `docs/privacy-manifest.md` and `PrivacyInfo.xcprivacy` stand; the Privacy Policy page now names the goal and built Custom Workouts, which M4 and M5 began storing. Where "free" meant every workout, the app and the site now say every daily session, since building your own workouts is Premium. The site is not published, and VT-6.3 needs a real iPhone.
 
 ### Validation tests after M6
 

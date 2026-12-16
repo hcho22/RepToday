@@ -97,6 +97,15 @@ There is no XP, no levels, and no badges in the MVP.
 
 The [foundation update decision](docs/adr/0006-foundations-push-pull-legs-core.md) explains existing-user recalculation and the one-time note on the climb card.
 
+### Premium
+
+Every daily session is free; Premium is an optional subscription for people 18 and over with an account ([ADR-0031](docs/adr/0031-premium-holds-goal-plans-own-workouts-and-spoken-coaching.md)).
+
+- **Goal plans** - pick one harder move, such as a first one-arm push-up, and the Progress tab shows the rungs left, the next checkpoint and an estimated date; the plan only reads progress and never changes a session ([ADR-0029](docs/adr/0029-goal-plans-read-progress-and-never-steer.md)).
+- **Your own workouts** - build a workout from the app's movements or typed moves, save it and replay it from the My workouts row on Today; a replay counts as showing up and never advances a ladder. After Premium ends, saved workouts still play.
+- **Spoken coaching** - an on-device voice names each move and counts down the clock, and with it on a session keeps going with the phone locked ([ADR-0030](docs/adr/0030-spoken-coaching-built-in-voice-that-runs-locked.md)).
+- **The Coach and the deeper view** - described below.
+
 ### Premium AI Coach
 
 - **An agent on its own tab** - the [Coach](CONTEXT.md#coach) is the fourth tab, for Premium users known to be 18 or over. It remembers the conversation with the account, answers questions about Rep Today training and general health and fitness ([ADR-0019](docs/adr/0019-coach-answers-general-health-and-fitness.md)), and redirects medical questions to a professional.

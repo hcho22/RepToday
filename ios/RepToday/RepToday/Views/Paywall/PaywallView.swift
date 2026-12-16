@@ -205,7 +205,7 @@ struct PaywallView: View {
     }
 
     private var pitch: some View {
-        Text("Your workouts are always free. Premium adds the coach and the deeper view for when you want them.")
+        Text("Every daily session is free, always. Premium adds more for when you want it.")
             .font(Theme.Typography.body)
             .foregroundStyle(Theme.Colors.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -228,14 +228,20 @@ struct PaywallView: View {
         }
     }
 
+    /// What Premium holds (ADR-0031): the three it gained before launch, then the Coach and the deeper
+    /// Progress view. Each line names a feature the app gates on Premium; a line with no feature behind
+    /// it is a false claim on a purchase screen.
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // The Coach (M4): the one Premium surface that acts, always waiting for the user's OK.
+            PaywallBenefitRow(icon: .map,
+                              text: "A plan to one harder move, such as a first one-arm push-up, with an estimated date")
+            PaywallBenefitRow(icon: .plus, text: "Build your own workouts, save them and replay them from Today")
+            PaywallBenefitRow(icon: .sound,
+                              text: "A voice that names each move and counts down the clock, even with your phone locked")
             PaywallBenefitRow(icon: .coach,
                               text: "A coach that knows your training - it logs a run, adjusts today and writes workouts, with your OK")
-            PaywallBenefitRow(icon: .chart, text: "Pattern-by-pattern balance across every movement")
-            PaywallBenefitRow(icon: .calendar, text: "Your weekly training volume over time")
-            PaywallBenefitRow(icon: .spark, text: "How your sessions have felt - your difficulty mix")
+            PaywallBenefitRow(icon: .chart,
+                              text: "The deeper view on Progress: pattern balance, weekly volume and how your sessions have felt")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

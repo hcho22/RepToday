@@ -568,8 +568,8 @@ Where: the end of the tab, for Premium.
 What: shows your strength journey, movement patterns, weekly volume and how sessions felt.
 
 ## Premium
-Where: the sheet opened from the Coach preview or the Progress tab.
-What: compare and buy a plan.
+Where: the sheet opened from the Coach preview, the Progress tab, the Spoken coaching row in Settings, or Build and Edit in My workouts.
+What: read what Premium adds - a goal plan, your own workouts, spoken coaching, the Coach and the deeper view - then compare and buy a plan.
 Also called: paywall.
 Code: `Views/Paywall/PaywallView.swift`
 

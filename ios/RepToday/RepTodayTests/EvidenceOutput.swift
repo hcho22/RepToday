@@ -49,6 +49,7 @@ enum EvidenceOutput {
         static let completionStatWrap = "completion-stat-wrap"
         static let goalPlans = "goal-plans"
         static let myWorkouts = "my-workouts"
+        static let premiumScreen = "US-PW01"
     }
 
     /// The directory `story`'s evidence is written to for this run.
