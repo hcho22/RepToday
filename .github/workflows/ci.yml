@@ -210,6 +210,9 @@ jobs:
       - name: Test the Release archive script prints no telemetry token (offline stand-ins)
         run: bash tools/test-archive-release.sh
 
+      - name: Test the production usage-data secret rotation (offline stand-ins)
+        run: bash tools/test-rotate-production-telemetry-secret.sh
+
       - name: Test app bundle metadata validator
         run: python3 tools/test-app-bundle-metadata.py
 
