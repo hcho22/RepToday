@@ -113,7 +113,8 @@ enum PhaseEvaluator {
             requiredWeeks: sustainedWeeks,
             currentScore: score,
             scoreThreshold: consistencyThreshold,
-            foundations: foundations
+            foundations: foundations,
+            weeklyGoal: max(1, weeklyGoal)
         )
     }
 
@@ -217,6 +218,14 @@ struct PhaseProgress: Equatable {
 
     /// The four foundations and whether each is cleared, in display order (Push, Pull, Legs, Core).
     let foundations: [FoundationProgress]
+
+    /// The sessions a week the score counts as a full week, so a surface can say what holds the bar.
+    var weeklyGoal: Int = ConsistencyScore.defaultWeeklyGoal
+
+    /// What holds the bar, said the same way on every surface: "2 sessions a week holds the bar." (ADR-0037)
+    var weeklyGoalSentence: String {
+        "\(CountWording.phrase(weeklyGoal, singular: "session", plural: "sessions")) a week holds the bar."
+    }
 
     // MARK: Derived (the gate's own combinations)
 

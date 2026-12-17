@@ -45,7 +45,7 @@ With every session a Return, the once-a-week user never moved up a rung.
 - Played through the engine, a once-a-week user at every level scores no higher than a Monday-and-Thursday user on any day of 40 weeks, and moves up rungs (`OnceAWeekTrainingTests`).
   At 15 minutes the once-a-week user scores 33 after each session and 26 by the end of its week, against 59 and 52 for Mondays and Thursdays; under the old rule they passed that from week 7 and scored 100 from week 13.
   They move up rungs on 3 to 8 ladders in 40 weeks, depending on level; under the old rule beginners and intermediates never moved and advanced users were served easier rungs, under the Return's difficulty cap.
-- Twice a week still scores under the 80 the Strength Phase needs; that bar is not changed here.
+- Twice a week still scores under the 80 the Strength Phase needs; that bar is not changed here. ([ADR-0037](0037-two-sessions-make-a-full-week.md) later made two sessions a full week, so twice a week now reaches it.)
 - A user with fewer than three session days in the last 70 days, who trains less often than about every three weeks, has their rhythm read from their three latest session days in the whole history (amended 2026-12-17).
   As first decided, such a user had no rhythm on record, so every session after 7 days or more was a Return, eased, held and scored as a full show-up: at 15 minutes and a weekly goal of 3, steady every 23 days scored 12 to 14 on a session day, while every 24, 28 or 35 days scored 100 and an intermediate user moved up no ladder in a year.
   Now a steady rhythm of 24 to 56 days is never a Return after cold start and scores as it is: 11 on a session day every 28 days with a goal of 3, 17 with a goal of 2 (`RareRhythmTrainingTests`).

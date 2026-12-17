@@ -44,7 +44,7 @@ enum TrainingDayFixtures {
             phase: phase,
             subscription: Subscription(tier: .free, provider: .apple, expiresAt: nil, trialEndsAt: nil),
             consistency: Consistency(
-                weeklyGoal: 3,
+                weeklyGoal: ConsistencyScore.defaultWeeklyGoal,
                 score: 50,
                 workoutsThisWeek: 1,
                 longestChain: 0,

@@ -288,7 +288,7 @@ extension UserProfile {
 /// and no XP - a single miss dents `score` but never zeroes it, and a 5-minute session
 /// counts as a full show-up. `longestChain` is surfaced as earned pride, never a threat.
 struct Consistency: Codable, Equatable {
-    /// Target sessions per week (default 3).
+    /// Sessions that make a full week (`ConsistencyScore.defaultWeeklyGoal`, 2 since ADR-0037).
     var weeklyGoal: Int
     /// Rolling 0-100 weighted average of weekly adherence.
     var score: Double
@@ -297,6 +297,63 @@ struct Consistency: Codable, Equatable {
     var longestChain: Int
     var totalWorkoutsCompleted: Int
     var totalMinutesExercised: Int
+    /// Which weekly-goal rule wrote `weeklyGoal`: `legacyWeeklyGoalRevision` for a record saved before
+    /// ADR-0037, `currentWeeklyGoalRevision` since. It separates the 3 every account was given before
+    /// ADR-0037, which reads as 2, from a 3 a later setting lets a user choose, which must stay 3.
+    var weeklyGoalRevision: Int = Consistency.currentWeeklyGoalRevision
+
+    /// A record saved before ADR-0037 carries no revision.
+    static let legacyWeeklyGoalRevision = 0
+    /// ADR-0037: two sessions make a full week.
+    static let currentWeeklyGoalRevision = 1
+    /// The goal every account was given before ADR-0037. No screen ever let a user pick another.
+    static let legacyDefaultWeeklyGoal = 3
+
+    /// Whether this record still has to be saved under the current rule, so the copy on the account
+    /// (which the Coach reads) moves too. The app-open reconciliation saves it (`StrengthGraduationViewModel`).
+    var needsWeeklyGoalMove: Bool { weeklyGoalRevision < Self.currentWeeklyGoalRevision }
+
+    init(
+        weeklyGoal: Int,
+        score: Double,
+        workoutsThisWeek: Int,
+        longestChain: Int,
+        totalWorkoutsCompleted: Int,
+        totalMinutesExercised: Int,
+        weeklyGoalRevision: Int = Consistency.currentWeeklyGoalRevision
+    ) {
+        self.weeklyGoal = weeklyGoal
+        self.score = score
+        self.workoutsThisWeek = workoutsThisWeek
+        self.longestChain = longestChain
+        self.totalWorkoutsCompleted = totalWorkoutsCompleted
+        self.totalMinutesExercised = totalMinutesExercised
+        self.weeklyGoalRevision = weeklyGoalRevision
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case weeklyGoal, score, workoutsThisWeek, longestChain, totalWorkoutsCompleted, totalMinutesExercised
+        case weeklyGoalRevision
+    }
+
+    /// A record saved before ADR-0037 reads its weekly goal of 3 as 2 from the moment it is decoded, so every
+    /// reader - the score, the phase gate, the Goal Plan - agrees before the moved record is saved. It keeps
+    /// its legacy revision until it is saved under the current rule. The same rule runs on the server
+    /// (`convex/coachPrompt.ts`), which reads records an older app may still write.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let revision = try container.decodeIfPresent(Int.self, forKey: .weeklyGoalRevision) ?? Self.legacyWeeklyGoalRevision
+        let storedGoal = try container.decode(Int.self, forKey: .weeklyGoal)
+        weeklyGoal = revision < Self.currentWeeklyGoalRevision && storedGoal == Self.legacyDefaultWeeklyGoal
+            ? ConsistencyScore.defaultWeeklyGoal
+            : storedGoal
+        score = try container.decode(Double.self, forKey: .score)
+        workoutsThisWeek = try container.decode(Int.self, forKey: .workoutsThisWeek)
+        longestChain = try container.decode(Int.self, forKey: .longestChain)
+        totalWorkoutsCompleted = try container.decode(Int.self, forKey: .totalWorkoutsCompleted)
+        totalMinutesExercised = try container.decode(Int.self, forKey: .totalMinutesExercised)
+        weeklyGoalRevision = revision
+    }
 }
 
 // MARK: - Subscription

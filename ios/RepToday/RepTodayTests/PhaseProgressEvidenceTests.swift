@@ -91,15 +91,16 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         return user
     }
 
-    private func makeViewModel(logs: [WorkoutLog], activities: [OutsideActivity] = []) -> ProgressViewModel {
-        ProgressViewModel(
+    private func makeViewModel(logs: [WorkoutLog], activities: [OutsideActivity] = [], asOf: Date? = nil) -> ProgressViewModel {
+        let now = asOf ?? self.asOf
+        return ProgressViewModel(
             userService: MockUserService(user: disciplineUser()),
             workoutLogService: MockWorkoutLogService(logs: logs),
             outsideActivityService: InMemoryOutsideActivityService(activities: activities),
             exerciseService: try! MockExerciseService(),
             subscriptionService: MockSubscriptionService(subscription: .free),
-            consistencyService: ConsistencyScoreService(now: { self.asOf }, calendar: calendar),
-            now: { self.asOf },
+            consistencyService: ConsistencyScoreService(now: { now }, calendar: calendar),
+            now: { now },
             calendar: calendar
         )
     }
@@ -218,6 +219,42 @@ final class PhaseProgressEvidenceTests: XCTestCase {
             labels().contains { $0.contains("Consistency \(sessionsOnly),") },
             "the climb card's number never reads as the Consistency Score; tree reads \(labels())"
         )
+        _ = host
+    }
+
+    /// Intent (ADR-0037): two sessions make a full week, and the climb card says so. Ten weeks of Mondays and
+    /// Thursdays read 78 on the Sunday before the next Monday (52 under the earlier goal of 3), and the card
+    /// names the two sessions a week that hold the bar.
+    func testTheClimbCardSaysTwoSessionsAWeekHoldsTheBar() async throws {
+        // Sunday 12 July 2026: the first day of a week with no session yet.
+        let sunday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 7, day: 12, hour: 12)))
+        let logs = (1...10).flatMap { weeksAgo in
+            [6, 3].map { daysBeforeSunday in
+                // The Monday and Thursday of the week that ended `weeksAgo` Sundays back.
+                let day = calendar.date(byAdding: .day, value: -(weeksAgo - 1) * 7 - daysBeforeSunday, to: sunday)!
+                return WorkoutLog(
+                    id: UUID(), workoutId: UUID(), completedAt: day,
+                    requestedMinutes: 15, durationMinutes: 15, wasReturn: false,
+                    shape: .singleFocus, focusPillar: .strength, perceivedDifficulty: nil, exercises: []
+                )
+            }
+        }
+        let viewModel = makeViewModel(logs: logs, asOf: sunday)
+        await viewModel.load()
+        XCTAssertEqual(viewModel.phaseProgress.map { Int($0.currentScore.rounded()) }, 78)
+
+        let layoutSize = CGSize(width: 393, height: 3400)
+        let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
+        window = hostedWindow
+        XCTAssertTrue(
+            labelsContain("Session consistency 78, building toward 80+. 2 sessions a week holds the bar."),
+            "tree reads \(labels())"
+        )
+
+        guard let root = window?.rootViewController?.view else { return XCTFail("no hosted surface") }
+        let image = HostedSurface.capture(root, size: CGSize(width: layoutSize.width, height: 1500))
+        let path = try EvidenceOutput.write(image, named: "climb-card-two-sessions.png", for: EvidenceOutput.Story.twiceAWeek)
+        print("ADR-0037 EVIDENCE: climb-card-two-sessions.png -> \(path)")
         _ = host
     }
 }

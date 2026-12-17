@@ -128,26 +128,28 @@ final class GoalPlanTests: XCTestCase {
     }
 
     /// Supine Floor Row climbs 20, 25, 30: 3 sessions, 21 days. Beside it the Strength Phase waits on the
-    /// squat side, which Reverse Lunge clears soonest: 5, 10, 15 per side, also 21 days at the weekly goal's
-    /// pace. Single-Arm Supine Floor Row opens only then and needs one session more: 28 days. A missed week
-    /// slows the row ladder to 3 sessions in 28 days, so its 4 sessions take 38.
+    /// squat side. Reverse Lunge, never trained, climbs 5, 10, 15 per side at the weekly goal's pace (2 sessions
+    /// a week over the three-day Rotation, ADR-0037): 3 sessions, 32 days. The wall sit, at the 4 Legs Days in
+    /// 28 days the history shows, clears sooner: 4 sessions, 28 days. Single-Arm Supine Floor Row opens only
+    /// then and needs one session more: 35 days. A week later the missed week slows the rows and the wall sit
+    /// to 3 sessions in 28 days, so Reverse Lunge clears soonest, in 32 days, and the row one 10 days on: 42.
     func testALockedGoalIsDatedAfterItsOpenRungsAndAMissedWeekOnlyMovesIt() async throws {
         let user = GoalPlanFixtures.user()
         let logs = GoalPlanFixtures.climber()
         let locked = try await plan("pull_floor_row_single_arm", for: user, logs: logs)
-        XCTAssertEqual(locked.status, .climbing(.around(GoalPlanFixtures.day(2026, 12, 8))))
+        XCTAssertEqual(locked.status, .climbing(.around(GoalPlanFixtures.day(2026, 12, 15))))
 
         let aWeekLater = try await plan("pull_floor_row_single_arm", for: user, logs: logs, asOf: GoalPlanFixtures.day(2026, 11, 17).addingTimeInterval(12 * 3600))
-        XCTAssertEqual(aWeekLater.status, .climbing(.around(GoalPlanFixtures.day(2026, 12, 25))))
+        XCTAssertEqual(aWeekLater.status, .climbing(.around(GoalPlanFixtures.day(2026, 12, 29))))
     }
 
-    /// With no history the pace is the weekly goal: 3 sessions a week over a three-day Rotation bring the row
-    /// ladder round every 7 days, and each of the two hinge ladders, which take turns, every 14. Wall Scapular
-    /// Pull takes 4 sessions, 28 days, but the Strength Phase cannot be earned before a hinge ladder's first
-    /// rung is cleared, 4 sessions and 56 days. Then one Supine Floor Row: 63 days.
+    /// With no history the pace is the weekly goal: 2 sessions a week (ADR-0037) over a three-day Rotation bring
+    /// the row ladder round 2 times in 21 days, and each of the two hinge ladders, which take turns, 2 times in
+    /// 42. Wall Scapular Pull takes 4 sessions, 42 days, but the Strength Phase cannot be earned before a hinge
+    /// ladder's first rung is cleared, 4 sessions and 84 days. Then one Supine Floor Row, 11 days: 95 days.
     func testANewUsersPaceIsTheWeeklyGoalAndALockedGoalWaitsForThePhase() async throws {
         let plan = try await plan("pull_floor_row", for: GoalPlanFixtures.user(level: .beginner), logs: [])
-        XCTAssertEqual(plan.status, .climbing(.around(GoalPlanFixtures.day(2027, 1, 12))))
+        XCTAssertEqual(plan.status, .climbing(.around(GoalPlanFixtures.day(2027, 2, 13))))
     }
 
     /// Every Foundation cleared, but only six weeks of history: the phase waits on its eighth week, the one
@@ -312,4 +314,50 @@ final class GoalPlanTests: XCTestCase {
         XCTAssertNil(decoded.goalExerciseId)
         XCTAssertEqual(decoded.fitnessLevel, .intermediate)
     }
+
+    /// Intent (ADR-0037): the Goal Plan's Strength step says what holds the bar: two sessions a week.
+    func testTheStrengthStepSaysTwoSessionsAWeekHoldsTheBar() {
+        let progress = PhaseProgress(activeWeeks: 10, requiredWeeks: 8, currentScore: 78, scoreThreshold: 80, foundations: [])
+        XCTAssertEqual(
+            GoalPlanCopy.missing(progress),
+            ["Session consistency: 78, building toward 80. 2 sessions a week holds the bar."]
+        )
+    }
+
+    /// Intent (ADR-0037): the Strength date assumes the user meets their weekly goal, now 2. Nine weeks of
+    /// Mondays and Thursdays that clear every foundation leave only the phase between the user and Single-Arm
+    /// Supine Floor Row: under the goal of 2 the score already holds the bar, so the date is the ladder's own,
+    /// while under the earlier goal of 3 the same history waits weeks for the score.
+    func testTheStrengthDateReadsTheTwoSessionWeek() async throws {
+        let library = try await GoalPlanFixtures.library()
+        let twiceAWeek = (0..<9).flatMap { weeksBack in
+            [1, 5].map { daysAgo in
+                TrainingDayFixtures.log(
+                    [
+                        TrainingDayFixtures.station("push_wide", pattern: .push, value: 30, earned: 30),
+                        TrainingDayFixtures.station("pull_floor_row", pattern: .pull, value: 30, earned: 30),
+                        TrainingDayFixtures.station("squat_wall_sit", pattern: .squat, value: 60, earned: 60, isHold: true),
+                        TrainingDayFixtures.station("hinge_glute_bridge", pattern: .hinge, value: 30, earned: 30),
+                        TrainingDayFixtures.station("core_forearm_plank", pattern: .core, role: .core, value: 60, earned: 60, isHold: true),
+                    ],
+                    completedAt: TrainingDayFixtures.date(daysAgo: daysAgo + 7 * weeksBack),
+                    requestedMinutes: 20
+                )
+            }
+        }
+        func date(goal: Int) async throws -> Date {
+            var user = GoalPlanFixtures.user()
+            user.consistency.weeklyGoal = goal
+            let plan = try await plan("pull_floor_row_single_arm", for: user, logs: twiceAWeek)
+            guard case .climbing(.around(let date)) = plan.status else {
+                XCTFail("goal \(goal): \(plan.status)")
+                return .distantPast
+            }
+            return date
+        }
+        let underTwo = try await date(goal: 2)
+        let underThree = try await date(goal: 3)
+        XCTAssertLessThan(underTwo, underThree)
+    }
 }
+
