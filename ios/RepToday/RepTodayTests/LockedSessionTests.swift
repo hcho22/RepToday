@@ -259,6 +259,33 @@ final class LockedSessionTests: XCTestCase {
         XCTAssertEqual(session.audio.calls.last, .stop)
     }
 
+    // MARK: - The device log (VT-3.2 to VT-3.4)
+
+    /// The Debug log read back after each real-iPhone run records where the session stands: the step, the set
+    /// and the seconds the member sees, held while paused, so a run shows the session kept its place.
+    func testTheDeviceLogRecordsTheSecondsTheMemberSees() async throws {
+        let session = Player(workout: try await twoMoves(), start: start)
+        session.play(seconds: 4)
+        let remaining = session.player.workWindowRemaining(asOf: session.now)
+        XCTAssertEqual(session.player.diagnosticPosition(asOf: session.now), [
+            "step": "1/2", "set": "1", "countdown": "work", "remaining": "\(remaining)", "paused": "no",
+            "complete": "no"
+        ])
+
+        session.audio.press(.interrupted)
+        session.wait(seconds: 30)
+        let paused = session.player.diagnosticPosition(asOf: session.now)
+        XCTAssertEqual(paused["remaining"], "\(remaining)", "the log's seconds ran while paused")
+        XCTAssertEqual(paused["paused"], "yes")
+
+        session.player.resume(asOf: session.now)
+        for _ in 0..<600 where !session.player.isResting { session.play(seconds: 0.5) }
+        XCTAssertTrue(session.player.isResting, "the first move never reached its rest")
+        let resting = session.player.diagnosticPosition(asOf: session.now)
+        XCTAssertEqual(resting["countdown"], "rest")
+        XCTAssertEqual(resting["remaining"], "\(session.player.restRemaining(asOf: session.now))")
+    }
+
     // MARK: - Helpers
 
     /// A log's work, without the ids each log mints for its rows.

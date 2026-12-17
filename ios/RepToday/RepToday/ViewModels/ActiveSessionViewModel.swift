@@ -1481,10 +1481,31 @@ final class ActiveSessionViewModel {
         lockedAudio != nil && hasStarted && !isComplete && spokenCoach?.isAudible == true
     }
 
+    /// Where the session stands, as the Debug log of the real-iPhone checks records it beside each pause,
+    /// resume, departure and return: a run shows the session held its place only if the log carries the
+    /// step, the set and the seconds left on the countdown.
+    func diagnosticPosition(asOf date: Date) -> [String: String] {
+        let countdown: (name: String, remaining: Int)? =
+            isRunningWorkWindow ? ("work", workWindowRemaining(asOf: date))
+            : isHolding ? ("hold", holdRemaining(asOf: date))
+            : isResting ? ("rest", restRemaining(asOf: date))
+            : nil
+        return [
+            "step": "\(currentStepIndex + 1)/\(steps.count)",
+            "set": "\(currentSet)",
+            "countdown": countdown?.name ?? "none",
+            "remaining": countdown.map { "\($0.remaining)" } ?? "",
+            "paused": isUserPaused ? "yes" : "no",
+            "complete": isComplete ? "yes" : "no"
+        ]
+    }
+
     /// The phone was locked or the member switched apps.
     func appLeftScreen(asOf date: Date) {
         guard !isRunningOffScreen else { return }
-        SessionAudioDiagnostics.log("away", ["runs": keepsRunningOffScreen ? "yes" : "no"])
+        SessionAudioDiagnostics.log(
+            "away", diagnosticPosition(asOf: date).merging(["runs": keepsRunningOffScreen ? "yes" : "no"]) { $1 }
+        )
         guard keepsRunningOffScreen else { return pauseForBackground(asOf: date) }
         isRunningOffScreen = true
         lastRanAt = date
@@ -1498,7 +1519,7 @@ final class ActiveSessionViewModel {
     /// The app is on screen again: a session that ran off screen shows the step the voice is on; one paused
     /// for the background resumes, unless the member had paused it.
     func appReturned(asOf date: Date) {
-        SessionAudioDiagnostics.log("back")
+        defer { SessionAudioDiagnostics.log("back", diagnosticPosition(asOf: date)) }
         guard isRunningOffScreen else { return resumeFromForeground(asOf: date) }
         _ = isStillRunning(asOf: date)
         stopRunningOffScreen()
@@ -1607,6 +1628,7 @@ final class ActiveSessionViewModel {
         pauseWorkWindow(asOf: date)
         spokenCoach?.paused(at: date)
         syncLockedAudio()
+        SessionAudioDiagnostics.log("paused", diagnosticPosition(asOf: date))
     }
 
     /// Resume a user pause (US-CC06), rescheduling the frozen countdown from its exact remainder so the
@@ -1622,6 +1644,7 @@ final class ActiveSessionViewModel {
         resumeWorkWindow(asOf: date)
         spokenCoach?.resumed(at: date)
         syncLockedAudio()
+        SessionAudioDiagnostics.log("resumed", diagnosticPosition(asOf: date))
     }
 
     /// Pause every live countdown because the app is backgrounding (US-K02/O03/CC01). Unlike `pause`, it
