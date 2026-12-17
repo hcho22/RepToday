@@ -338,7 +338,7 @@ final class ReadyViewModel {
             // policy applies on the next open (US-F03), never mid-session.
             if !hasCheckedReprogramOnOpen {
                 hasCheckedReprogramOnOpen = true
-                reprogramTask = reprogramIfDue(user: user, recentLogs: recentLogs, asOf: now())
+                reprogramTask = reprogramIfDue(user: user, recentLogs: recentLogs, history: history, asOf: now())
             }
         } catch {
             errorMessage = "We couldn't load today's session."
@@ -362,12 +362,18 @@ final class ReadyViewModel {
     /// in the background against the highest-precedence one (US-F03). Fire-and-forget: the returned
     /// task never blocks the UI, the newly written policy applies only on the next open, and any
     /// failure is silent - the existing policy stays in force.
-    private func reprogramIfDue(user: User, recentLogs: [WorkoutLog], asOf: Date) -> Task<Void, Never> {
+    private func reprogramIfDue(
+        user: User,
+        recentLogs: [WorkoutLog],
+        history: [WorkoutLog],
+        asOf: Date
+    ) -> Task<Void, Never> {
         Task { [sessionPolicyService] in
             do {
                 let triggers = try await sessionPolicyService.dueTriggers(
                     user: user,
                     recentLogs: recentLogs,
+                    history: history,
                     asOf: asOf
                 )
                 guard let trigger = triggers.first else { return }

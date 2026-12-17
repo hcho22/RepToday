@@ -67,42 +67,71 @@ enum ReturnOverride {
 
     // MARK: - Return detection
 
-    /// Whether the next session is a Return: the gap since the most recent completed session reaches
-    /// `returnGapDays` - a week, or longer for a user whose own rhythm is slower (ADR-0036). Someone who
-    /// trains every Monday is keeping their rhythm, not coming back, so their sessions are neither eased
-    /// nor held and their weeks are scored as they are. Pure over `(recentLogs, asOf)` - the gap is a
-    /// calendar-day difference, no wall clock. A fresh user with no history is never "returning" (cold
-    /// start owns their first sessions), so an empty log set returns `false`.
+    /// Whether the next session is a Return: the gap since the most recent completed session in
+    /// `recentLogs` reaches `returnGapDays` - a week, or longer for a user whose own rhythm is slower
+    /// (ADR-0036). Someone who trains every Monday, or every four weeks, is keeping their rhythm, not coming
+    /// back, so their sessions are neither eased nor held and their weeks are scored as they are. Pure over
+    /// `(recentLogs, history, asOf)` - the gap is a calendar-day difference, no wall clock. A fresh user
+    /// with no history is never "returning" (cold start owns their first sessions), so an empty log set
+    /// returns `false`. The gap is read from `recentLogs` alone, so a last session older than that window
+    /// is no Return; `history` only tells the rhythm (`usualGapDays`).
     ///
     /// This detection is the one seam US-F01's `return` trigger detection also reads, so it lives here
     /// as a pure, reusable function rather than buried inside assembly.
-    static func isReturn(recentLogs: [WorkoutLog], asOf: Date, calendar: Calendar = .current) -> Bool {
+    static func isReturn(
+        recentLogs: [WorkoutLog],
+        history: [WorkoutLog],
+        asOf: Date,
+        calendar: Calendar = .current
+    ) -> Bool {
         guard let gap = daysSinceLastSession(recentLogs: recentLogs, asOf: asOf, calendar: calendar) else {
             return false
         }
-        return Double(gap) >= returnGapDays(recentLogs: recentLogs, calendar: calendar)
+        return Double(gap) >= returnGapDays(recentLogs: recentLogs, history: history, calendar: calendar)
     }
 
     /// The gap, in days, after which the next session is a Return: `returnThresholdDays`, or
     /// `rhythmGapMultiplier` times the user's usual gap (`usualGapDays`) when that is longer.
-    static func returnGapDays(recentLogs: [WorkoutLog], calendar: Calendar = .current) -> Double {
+    static func returnGapDays(
+        recentLogs: [WorkoutLog],
+        history: [WorkoutLog],
+        calendar: Calendar = .current
+    ) -> Double {
         let floor = Double(returnThresholdDays)
-        guard let usual = usualGapDays(recentLogs: recentLogs, calendar: calendar) else { return floor }
+        guard let usual = usualGapDays(recentLogs: recentLogs, history: history, calendar: calendar) else {
+            return floor
+        }
         return max(floor, rhythmGapMultiplier * Double(usual))
     }
 
     /// The user's usual gap between session days: the median of the gaps between consecutive days that
-    /// hold a session, or `nil` with fewer than `rhythmMinimumGaps` of them. Several sessions on one day
-    /// are one session day, and a Recovery flow is none. The median, not the mean, so one long break in
-    /// the logs does not stretch the rhythm it interrupted; with an even count, the lower middle gap, so a
-    /// mixed rhythm reads as its quicker half and a break keeps counting as one.
-    static func usualGapDays(recentLogs: [WorkoutLog], calendar: Calendar = .current) -> Int? {
-        let days = Set(recentLogs.filter { !$0.isRecovery }.map { calendar.startOfDay(for: $0.completedAt) }).sorted()
+    /// hold a session in `recentLogs`. When `recentLogs` holds too few session days to show a rhythm (fewer
+    /// than `rhythmMinimumGaps` gaps), it is read from the latest `rhythmMinimumGaps + 1` session days of the
+    /// whole `history` instead, so a steady rhythm slower than the window (every four weeks) is still the
+    /// user's rhythm rather than a Return every time; `nil` when the history holds too few as well. Several
+    /// sessions on one day are one session day, and a Recovery flow is none. The median, not the mean, so one
+    /// long break in the logs does not stretch the rhythm it interrupted; with an even count, the lower
+    /// middle gap, so a mixed rhythm reads as its quicker half and a break keeps counting as one - which is
+    /// what keeps a real break from a faster rhythm a Return when the history fallback reads it.
+    static func usualGapDays(
+        recentLogs: [WorkoutLog],
+        history: [WorkoutLog],
+        calendar: Calendar = .current
+    ) -> Int? {
+        var days = sessionDays(in: recentLogs, calendar: calendar)
+        if days.count <= rhythmMinimumGaps {
+            days = Array(sessionDays(in: history, calendar: calendar).suffix(rhythmMinimumGaps + 1))
+        }
         guard days.count > rhythmMinimumGaps else { return nil }
         let gaps = zip(days, days.dropFirst())
             .map { calendar.dateComponents([.day], from: $0, to: $1).day ?? 0 }
             .sorted()
         return gaps[(gaps.count - 1) / 2]
+    }
+
+    /// The distinct days holding a session (not a Recovery flow), oldest first.
+    private static func sessionDays(in logs: [WorkoutLog], calendar: Calendar) -> [Date] {
+        Set(logs.filter { !$0.isRecovery }.map { calendar.startOfDay(for: $0.completedAt) }).sorted()
     }
 
     /// Calendar days since the most recent logged session, or `nil` when there is no history. A log is

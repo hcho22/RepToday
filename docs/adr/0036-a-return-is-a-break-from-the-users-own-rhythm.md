@@ -21,7 +21,9 @@ With every session a Return, the once-a-week user never moved up a rung.
 1. **The usual gap** (`ReturnOverride.usualGapDays`) is the median of the gaps between consecutive days that hold a session, in the 70 days of logs the engine and the Programmer already read.
    Several sessions on one day are one session day, and a Recovery flow is none.
    With an even number of gaps it is the lower of the two middle ones.
-2. **A rhythm takes three session days** (`rhythmMinimumGaps`, two gaps); with fewer, the 7-day floor alone decides.
+2. **A rhythm takes three session days** (`rhythmMinimumGaps`, two gaps).
+   Amended 2026-12-17: when the 70 days hold fewer, the usual gap is read the same way from the three latest session days in the whole history, and only with fewer than three in the whole history does the 7-day floor alone decide.
+   The time since the last session is still measured inside the 70 days.
 3. **The gap that makes a Return** (`ReturnOverride.returnGapDays`) is the larger of 7 days and 1.5 times the usual gap.
    Every rhythm of two or more sessions a week keeps 7 days, a steady once-a-week rhythm needs 11, and once every two weeks needs 21.
 4. **What a Return does is unchanged**: the difficulty cap, the eased volume, no Practice Movement, the three-session Re-entry Ramp, no climb on a held session, the `wasReturn` stamp, the Programmer's `return` trigger, and the score's rule that a Return week is a full show-up and excuses the empty weeks it closed.
@@ -44,8 +46,12 @@ With every session a Return, the once-a-week user never moved up a rung.
   At 15 minutes the once-a-week user scores 33 after each session and 26 by the end of its week, against 59 and 52 for Mondays and Thursdays; under the old rule they passed that from week 7 and scored 100 from week 13.
   They move up rungs on 3 to 8 ladders in 40 weeks, depending on level; under the old rule beginners and intermediates never moved and advanced users were served easier rungs, under the Return's difficulty cap.
 - Twice a week still scores under the 80 the Strength Phase needs; that bar is not changed here.
-- A user with fewer than three session days in the last 70 days, who trains less often than about every three weeks, has no rhythm on record, so each session after 7 days or more is still a Return: eased, held, and scored as a full show-up with its empty weeks excused.
-  That keeps the comeback promise for someone coming back after a long time away.
+- A user with fewer than three session days in the last 70 days, who trains less often than about every three weeks, has their rhythm read from their three latest session days in the whole history (amended 2026-12-17).
+  As first decided, such a user had no rhythm on record, so every session after 7 days or more was a Return, eased, held and scored as a full show-up: at 15 minutes and a weekly goal of 3, steady every 23 days scored 12 to 14 on a session day, while every 24, 28 or 35 days scored 100 and an intermediate user moved up no ladder in a year.
+  Now a steady rhythm of 24 to 56 days is never a Return after cold start and scores as it is: 11 on a session day every 28 days with a goal of 3, 17 with a goal of 2 (`RareRhythmTrainingTests`).
+  A break from a faster rhythm is still a Return, because the lower middle of the two gaps is the faster one: three sessions a week, nine weeks away, then a session back and another three weeks later are both Returns, and someone who slows from three a week to every 28 days has two Returns and then ordinary sessions.
+  Everyone with three or more session days in the 70 days is unchanged.
+  A last session older than the 70 days is still no Return; that is a separate defect.
 - A burst of sessions after a real break still scores high, because the break is a Return and its empty weeks are excused, as US-H01 intends.
 - A once-a-week user who updates keeps the Return stamps already logged.
   Their next session is not a Return, but the latest stamp still holds up to three more sessions in its Re-entry Ramp, and their score falls from 100 to the once-a-week level over the 8 weeks it reads, as those Return weeks leave it.

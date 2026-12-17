@@ -263,7 +263,7 @@ final class CoreDataServicesTests: XCTestCase {
         // fresh user has no due triggers - the CoreData policy store composes like the in-memory one.
         let policy = try await services.sessionPolicyService.currentPolicy(for: user)
         XCTAssertEqual(policy, .default)
-        let triggers = try await services.sessionPolicyService.dueTriggers(user: user, recentLogs: [], asOf: base)
+        let triggers = try await services.sessionPolicyService.dueTriggers(user: user, recentLogs: [], history: [], asOf: base)
         XCTAssertTrue(triggers.isEmpty)
     }
 

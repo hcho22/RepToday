@@ -36,25 +36,27 @@ import Foundation
 /// is the one precedence rule the PRD pins, and it is enforced here at the source so no downstream
 /// caller can re-introduce challenge for a disengaging user.
 ///
-/// Like every engine step this is a pure function of its inputs `(user, recentLogs, library, asOf)` -
+/// Like every engine step this is a pure function of its inputs `(user, recentLogs, history, library, asOf)` -
 /// the clock is always passed in as `asOf` and stamped onto each trigger's `detectedAt`, never read
 /// from the wall clock inside the logic - so detection stays deterministic and unit-testable. The
 /// concrete `SessionPolicyServiceProtocol` (US-F03) supplies the validated `library` from its
-/// exercise service and adapts this to the protocol's library-free `dueTriggers(user:recentLogs:asOf:)`.
+/// exercise service and adapts this to the protocol's library-free `dueTriggers(user:recentLogs:history:asOf:)`.
 enum ReprogramTriggerDetection {
 
     // MARK: - Detection entry point
 
     /// The re-program triggers due as of `asOf`, in precedence order (highest precedence first).
     ///
-    /// Pure and deterministic for a given `(user, recentLogs, library, asOf)`. `library` is the
+    /// Pure and deterministic for a given `(user, recentLogs, history, library, asOf)`. `library` is the
     /// validated catalog, needed only to resolve advancement criteria and chain position for the
-    /// Physical Stall signal; the other three triggers read logs and the injected clock alone.
+    /// Physical Stall signal; the other three triggers read logs and the injected clock alone. `history` is
+    /// the whole log history, read only by the Return for the rhythm of a sparse window.
     ///
     /// Trigger Precedence is enforced here: if `disengagement` is due, `physicalStall` is dropped.
     static func dueTriggers(
         user: User,
         recentLogs: [WorkoutLog],
+        history: [WorkoutLog],
         library: [Exercise],
         asOf: Date,
         calendar: Calendar = .current
@@ -64,7 +66,7 @@ enum ReprogramTriggerDetection {
         if weeklyBoundaryDue(recentLogs: recentLogs, asOf: asOf, calendar: calendar) {
             kinds.append(.weeklyBoundary)
         }
-        if ReturnOverride.isReturn(recentLogs: recentLogs, asOf: asOf, calendar: calendar) {
+        if ReturnOverride.isReturn(recentLogs: recentLogs, history: history, asOf: asOf, calendar: calendar) {
             kinds.append(.return)
         }
 

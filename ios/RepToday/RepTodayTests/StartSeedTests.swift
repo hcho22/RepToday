@@ -1635,7 +1635,7 @@ final class StartSeedTests: XCTestCase {
         let logs = [repsLog(id: "push_diamond", reps: [10, 10, 10], daysAgo: 30)]
         let asOfReturn = asOf
         XCTAssertTrue(
-            ReturnOverride.isReturn(recentLogs: logs, asOf: asOfReturn, calendar: calendar),
+            ReturnOverride.isReturn(recentLogs: logs, history: logs, asOf: asOfReturn, calendar: calendar),
             "the fixture must actually be a Return"
         )
 

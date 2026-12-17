@@ -784,7 +784,7 @@ final class SessionAssemblyTests: XCTestCase {
     /// flagged as a Return, even when the raw gap reads as one.
     func testReturnSuppressedDuringColdStart() {
         let logs = [TrainingDayFixtures.trainingLog(.push, completedAt: TrainingDayFixtures.date(daysAgo: 10))]
-        XCTAssertTrue(ReturnOverride.isReturn(recentLogs: logs, asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar))
+        XCTAssertTrue(ReturnOverride.isReturn(recentLogs: logs, history: logs, asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar))
         let workout = assemble(minutes: 10, user: coldStartUser(), logs: logs, policy: coldStartPolicy(cappedMaxDifficulty: 2))
         XCTAssertFalse(workout.wasReturn, "cold start owns the first sessions, not the Return path")
         XCTAssertEqual(workout.focusPillar, .strength)

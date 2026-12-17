@@ -184,11 +184,13 @@ protocol SessionPolicyServiceProtocol {
     ) async throws -> SessionPolicy
 
     /// The re-program triggers due as of `asOf`, in precedence order (US-F01). Pure and
-    /// deterministic for a given `(user, recentLogs, asOf)` - the clock is passed in, never
-    /// read inside the logic.
+    /// deterministic for a given `(user, recentLogs, history, asOf)` - the clock is passed in, never
+    /// read inside the logic. `history` is the whole log history, which the Return reads a sparse
+    /// window's rhythm from, exactly as the engine does (`ReturnOverride.isReturn`).
     func dueTriggers(
         user: User,
         recentLogs: [WorkoutLog],
+        history: [WorkoutLog],
         asOf: Date
     ) async throws -> [ReprogramTrigger]
 }

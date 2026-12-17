@@ -39,6 +39,7 @@ final class MockSessionPolicyService: SessionPolicyServiceProtocol {
     func dueTriggers(
         user: User,
         recentLogs: [WorkoutLog],
+        history: [WorkoutLog],
         asOf: Date
     ) async throws -> [ReprogramTrigger] {
         // No triggers ever fire in the mock - real detection lands in US-F01.

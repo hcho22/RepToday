@@ -305,7 +305,7 @@ final class FixedTargetTests: XCTestCase {
     func testAReturnEasesThePlankAndTheTargetResumesAfterward() throws {
         let plank = try exercise("core_forearm_plank")
         let beforeTheBreak = [plankLog(seconds: 180, earned: 180, daysAgo: 20, difficulty: .tooHard)]
-        XCTAssertTrue(ReturnOverride.isReturn(recentLogs: beforeTheBreak, asOf: asOf, calendar: calendar))
+        XCTAssertTrue(ReturnOverride.isReturn(recentLogs: beforeTheBreak, history: beforeTheBreak, asOf: asOf, calendar: calendar))
         let returnPlan = forcedPlan(level: .advanced, minutes: 30, logs: beforeTheBreak + [birdDogCleared(daysAgo: 21)])
         let eased = try XCTUnwrap(station("core_forearm_plank", in: returnPlan))
         XCTAssertLessThan(eased.value, 180)

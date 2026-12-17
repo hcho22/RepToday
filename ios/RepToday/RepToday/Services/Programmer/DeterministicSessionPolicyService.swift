@@ -82,12 +82,14 @@ final class DeterministicSessionPolicyService: SessionPolicyServiceProtocol {
     func dueTriggers(
         user: User,
         recentLogs: [WorkoutLog],
+        history: [WorkoutLog],
         asOf: Date
     ) async throws -> [ReprogramTrigger] {
         let library = try await exerciseService.exercises()
         return ReprogramTriggerDetection.dueTriggers(
             user: user,
             recentLogs: recentLogs.filter { !$0.isRecovery },
+            history: history.filter { !$0.isRecovery },
             library: library,
             asOf: asOf
         )
