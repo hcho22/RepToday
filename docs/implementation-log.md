@@ -2458,3 +2458,17 @@ Before this, every account was given a goal of 3 at onboarding, a twice-a-week u
 - **After.** Played through the production services, Mondays and Thursdays read 78 on a Sunday, 89 after Monday and 100 after Thursday, and earn the Strength Phase by week 13 at every level at 15 and 30 minutes; once a week still peaks at 50.
 - **Evidence.** `TwiceAWeekStrengthTests` (the playthroughs, written to the `twice-a-week` evidence folder), `StrengthGraduationViewModelTests` (a stored pre-change record with a qualifying twice-a-week history reads 2 and earns the phase on open), `ModelsTests` (the decode rule), `SessionCompletionServiceTests` (the next completed session saves a stored 3 as 2 under the current revision), `OnboardingViewModelTests`, and `convex/coachPrompt.test.ts`.
 - **Known cost.** The score no longer tells two sessions a week from three.
+
+## The Welcome Page leaves the accessibility tree when it stops taking touches (2026-12-17)
+
+`SkipSignInUITests.testAnOlderInstallCanSkipTheOfferAndDeleteItsDataWithNoAccount` failed on every run on an iOS 27.2 Simulator: it pressed the Profile tab about a third of a second after "Let's go", Today stayed selected, and the Settings row it looked for next was not there.
+"Let's go" removed the page with an opacity transition, which took it out of the accessibility tree at once but let it take every touch until its 0.25-second fade ended, and XCTest's wait for the app to go idle does not cover that fade.
+So the tab read as reachable while its press landed on the fading page.
+
+- **The page.** `RootView` fades the page with a visual effect and removes it, marking the Welcome seen, only when the fade ends, so the page stays in the accessibility tree while it takes touches and leaves both at once.
+  It looks the same and still absorbs a second tap on "Let's go", which sits over the tab bar; a plain `.opacity` fade would stop taking touches at once and pass that tap to the tab under it.
+  The tabs count as revealed from the end of the fade, so the Health prompt and a waiting graduation reveal follow it by a quarter of a second more than before.
+- **The tests.** `TestApp.passWelcomePage` returns once "Let's go" has left the accessibility tree, which with the page change is when the tabs take touches.
+  XCTest looks for the button's absence about once a second, longer than the fade, so on its own that wait would also pass the test on the old page, by delay rather than by signal.
+  With the fade lengthened to 2 seconds, the old page fails the test at the Settings tap and the new page passes it.
+- **Evidence.** The test passed 10 runs in a row with both changes, and failed with the new page and the old helper, which pressed the tab while the page still took touches.

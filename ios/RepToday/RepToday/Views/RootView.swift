@@ -21,6 +21,8 @@ struct RootView: View {
     @State private var pendingGraduationLevel: FitnessLevel?
     @State private var appOpenReconciliationComplete = false
     @State private var isAccountAgeNotePresented = false
+    /// "Let's go" was pressed and the Welcome Page is fading out over Today.
+    @State private var isWelcomeFading = false
 
     var body: some View {
         @Bindable var appState = appState
@@ -76,7 +78,13 @@ struct RootView: View {
                     isReady: appOpenReconciliationComplete,
                     onContinue: dismissWelcome
                 )
-                .transition(.opacity)
+                // The fade-out is a visual effect so the page stays in the accessibility tree and keeps
+                // taking touches until it ends, then leaves both at once (`dismissWelcome`). A removal
+                // transition leaves the tree at once but takes touches to the end, so a tab that reads as
+                // reachable loses its press; `.opacity` stops taking touches at once, so a second tap on
+                // "Let's go" would land on the tab bar under it.
+                .visualEffect { [isWelcomeFading] content, _ in content.opacity(isWelcomeFading ? 0 : 1) }
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 .zIndex(0.5)
             }
 
@@ -254,14 +262,21 @@ struct RootView: View {
         }
     }
 
-    /// "Let's go" on the Welcome Page: reveal Today - always Today, whichever tab was last open. Any
-    /// graduation reveal that was waiting follows (`onChange(of: isWelcomePending)`).
+    /// "Let's go" on the Welcome Page: reveal Today - always Today, whichever tab was last open. The page
+    /// counts as seen once its fade has ended, so the tabs are revealed only when it no longer covers them;
+    /// any graduation reveal that was waiting follows (`onChange(of: isWelcomePending)`).
     private func dismissWelcome() {
+        guard !isWelcomeFading else { return }
         appState.selectedTab = .home
         if reduceMotion {
             appState.markWelcomeSeen()
-        } else {
-            withAnimation(.easeInOut(duration: 0.25)) { appState.markWelcomeSeen() }
+            return
+        }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            isWelcomeFading = true
+        } completion: {
+            appState.markWelcomeSeen()
+            isWelcomeFading = false
         }
     }
 

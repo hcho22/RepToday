@@ -166,13 +166,18 @@ final class TestApp {
         }
     }
 
-    /// Taps "Let's go" on the Welcome Page once the app behind it is ready (US-HO01).
+    /// Taps "Let's go" on the Welcome Page once the app behind it is ready (US-HO01), and returns once the
+    /// page has gone.
     func passWelcomePage() {
         let letsGo = app.buttons["Let's go"]
         XCTAssertTrue(letsGo.waitForExistence(timeout: 20), "an onboarded cold launch opens on the Welcome Page")
         let ready = testCase.expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: letsGo)
         testCase.wait(for: [ready], timeout: 20)
         letsGo.tap()
+        // The page fades out still taking every touch, and leaves the accessibility tree when the fade ends.
+        // XCTest's wait for the app to go idle does not cover that fade, so a press made before the page has
+        // left lands on it, not on the tab under it.
+        XCTAssertTrue(letsGo.waitForNonExistence(timeout: 10), "the Welcome Page never left after Let's go")
     }
 
     /// Sends the app to the background and brings it back - a resume, not a launch.
