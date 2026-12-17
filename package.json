@@ -12,13 +12,13 @@
   },
   "dependencies": {
     "asn1js": "^3.0.7",
-    "convex": "^1.16.0",
+    "convex": "^1.51.2",
     "pkijs": "^3.4.0"
   },
   "devDependencies": {
     "@edge-runtime/vm": "^5.0.0",
     "convex-test": "^0.0.55",
     "typescript": "^5.5.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   }
 }
