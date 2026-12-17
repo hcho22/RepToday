@@ -9,9 +9,11 @@
  */
 
 import type * as accounts from "../accounts.js";
+import type * as agePolicy from "../agePolicy.js";
 import type * as appStore from "../appStore.js";
 import type * as appStoreJws from "../appStoreJws.js";
 import type * as appStoreNotifications from "../appStoreNotifications.js";
+import type * as appleAccess from "../appleAccess.js";
 import type * as appleRoots from "../appleRoots.js";
 import type * as coach from "../coach.js";
 import type * as coachCatalog from "../coachCatalog.js";
@@ -38,9 +40,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
+  agePolicy: typeof agePolicy;
   appStore: typeof appStore;
   appStoreJws: typeof appStoreJws;
   appStoreNotifications: typeof appStoreNotifications;
+  appleAccess: typeof appleAccess;
   appleRoots: typeof appleRoots;
   coach: typeof coach;
   coachCatalog: typeof coachCatalog;
