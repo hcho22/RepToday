@@ -37,9 +37,19 @@ enum ReturnOverride {
 
     // MARK: - Tuning constants
 
-    /// Days of gap since the last completed session past which the next session is served as a Return.
-    /// Tunable (PRD provisional `>= 7`); a shorter gap is just a normal session.
+    /// The shortest gap since the last completed session that can make the next session a Return (PRD
+    /// provisional `>= 7`); a shorter gap is just a normal session. A user with a rhythm of their own needs
+    /// a longer one (`returnGapDays`, ADR-0036).
     static let returnThresholdDays = 7
+
+    /// A gap this many times the user's usual gap between session days is a break from their own rhythm
+    /// (ADR-0036). At one and a half, every rhythm of two or more sessions a week - a usual gap of four days
+    /// or less - stays on the week-long floor, while a steady once-a-week rhythm needs 11 days.
+    static let rhythmGapMultiplier = 1.5
+
+    /// The fewest gaps between session days that show a rhythm: three session days. With fewer, the
+    /// week-long floor alone decides.
+    static let rhythmMinimumGaps = 2
 
     /// Sessions the Re-entry Ramp walks difficulty back up over after a Return (PRD provisional 3): the
     /// ramp covers the first this-many sessions completed after the Return session, then ends.
@@ -57,10 +67,12 @@ enum ReturnOverride {
 
     // MARK: - Return detection
 
-    /// Whether the next session is a Return: the gap since the most recent completed session exceeds
-    /// `returnThresholdDays`. Pure over `(recentLogs, asOf)` - the gap is a calendar-day difference, no
-    /// wall clock. A fresh user with no history is never "returning" (cold start owns their first
-    /// sessions), so an empty log set returns `false`.
+    /// Whether the next session is a Return: the gap since the most recent completed session reaches
+    /// `returnGapDays` - a week, or longer for a user whose own rhythm is slower (ADR-0036). Someone who
+    /// trains every Monday is keeping their rhythm, not coming back, so their sessions are neither eased
+    /// nor held and their weeks are scored as they are. Pure over `(recentLogs, asOf)` - the gap is a
+    /// calendar-day difference, no wall clock. A fresh user with no history is never "returning" (cold
+    /// start owns their first sessions), so an empty log set returns `false`.
     ///
     /// This detection is the one seam US-F01's `return` trigger detection also reads, so it lives here
     /// as a pure, reusable function rather than buried inside assembly.
@@ -68,7 +80,29 @@ enum ReturnOverride {
         guard let gap = daysSinceLastSession(recentLogs: recentLogs, asOf: asOf, calendar: calendar) else {
             return false
         }
-        return gap >= returnThresholdDays
+        return Double(gap) >= returnGapDays(recentLogs: recentLogs, calendar: calendar)
+    }
+
+    /// The gap, in days, after which the next session is a Return: `returnThresholdDays`, or
+    /// `rhythmGapMultiplier` times the user's usual gap (`usualGapDays`) when that is longer.
+    static func returnGapDays(recentLogs: [WorkoutLog], calendar: Calendar = .current) -> Double {
+        let floor = Double(returnThresholdDays)
+        guard let usual = usualGapDays(recentLogs: recentLogs, calendar: calendar) else { return floor }
+        return max(floor, rhythmGapMultiplier * Double(usual))
+    }
+
+    /// The user's usual gap between session days: the median of the gaps between consecutive days that
+    /// hold a session, or `nil` with fewer than `rhythmMinimumGaps` of them. Several sessions on one day
+    /// are one session day, and a Recovery flow is none. The median, not the mean, so one long break in
+    /// the logs does not stretch the rhythm it interrupted; with an even count, the lower middle gap, so a
+    /// mixed rhythm reads as its quicker half and a break keeps counting as one.
+    static func usualGapDays(recentLogs: [WorkoutLog], calendar: Calendar = .current) -> Int? {
+        let days = Set(recentLogs.filter { !$0.isRecovery }.map { calendar.startOfDay(for: $0.completedAt) }).sorted()
+        guard days.count > rhythmMinimumGaps else { return nil }
+        let gaps = zip(days, days.dropFirst())
+            .map { calendar.dateComponents([.day], from: $0, to: $1).day ?? 0 }
+            .sorted()
+        return gaps[(gaps.count - 1) / 2]
     }
 
     /// Calendar days since the most recent logged session, or `nil` when there is no history. A log is

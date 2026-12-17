@@ -2419,3 +2419,15 @@ Buying again in the same subscription group keeps the original transaction id, s
 - **The guard.** `tools/test-archive-release.sh` (CI `ios` job) runs the real script against a stand-in `xcodebuild` that echoes the private xcconfig as the real one does, and fails if the token reaches standard output or standard error.
 - **Evidence.** The real script with the real `xcodebuild` (an unsigned Release archive, a stand-in Keychain holding a plainly fake token and a stand-in live validator) printed the token once before the change and `<redacted>` after, with the archived app still carrying the token.
   The token stays in the built app and in Xcode's build intermediates in DerivedData, as before; neither is output.
+
+## A Return is a break from the user's own rhythm (ADR-0036, 2026-12-16)
+
+A session is a Return only when the gap since the last one is at least a week and at least one and a half times the user's usual gap between session days ([ADR-0036](adr/0036-a-return-is-a-break-from-the-users-own-rhythm.md)).
+Before this, a gap of a week was always a Return, so someone who trained every Monday had every session after cold start eased, capped at difficulty 2 and held, scored 100 because a Return week counts as a full show-up, and never moved up a rung.
+- **Where.** `ReturnOverride.isReturn` reads `returnGapDays`: the larger of 7 days and 1.5 times `usualGapDays`, the median gap between consecutive session days in the logs it is given (the 70 days `SessionAssembly` and the Programmer's trigger detection already pass), once they hold three session days.
+  Everything a Return does, and the Consistency Score's rule for it, is unchanged.
+- **After.** Played for 40 weeks at 15 minutes, a once-a-week user scores 33 after each Monday session and 26 by Sunday at every level, against 59 and 52 for Mondays and Thursdays; under the old rule they passed twice a week from week 7 and scored 100 from week 13.
+  They now move up rungs: a beginner on 3 ladders (Standard to Wide Push-Up at week 13 first), an intermediate on 8 and an advanced user on 4.
+  Under the old rule beginners and intermediates never moved, and an advanced user was served easier rungs on 8 ladders under the Return's difficulty cap.
+- **Evidence.** `ReturnOverrideTests` pins the rhythms (once a week: a Return from 11 days; two or three sessions a week: from 7; three session days to show a rhythm; one long break not slowing it), and `OnceAWeekTrainingTests` plays 40 weeks once and twice a week at every level through the production services: once a week never scores above twice a week and moves up rungs.
+- **Known cost.** Someone with fewer than three session days in 70 days keeps a Return after every week away, and so a full show-up in the score; twice a week still scores under the 80 the Strength Phase needs.
