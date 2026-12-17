@@ -5,7 +5,8 @@ import XCTest
 /// makes discipline override optimization after a gap.
 ///
 /// Coverage mirrors the PRD acceptance criteria at the unit level: a Return is detected once the gap
-/// since the last completed session crosses the threshold; a Return leads with strength (US-005) while
+/// since the last completed session crosses the threshold, which a user's own slower rhythm raises
+/// (ADR-0036); a Return leads with strength (US-005) while
 /// keeping the comeback gentle via the capped eligible difficulty and eased volume floor regardless of
 /// staleness; and the Re-entry Ramp's volume scale starts at the gentle floor and climbs back to
 /// neutral as the counter decrements. The end-to-end behavior over the real pipeline lives in
@@ -95,6 +96,68 @@ final class ReturnOverrideTests: XCTestCase {
         XCTAssertEqual(ReturnOverride.daysSinceLastSession(recentLogs: logs, asOf: asOf, calendar: calendar), 2)
         XCTAssertFalse(ReturnOverride.isReturn(recentLogs: logs, asOf: asOf, calendar: calendar),
                        "a recent session among older ones is not a Return")
+    }
+
+    // MARK: - A rhythm of the user's own (ADR-0036)
+
+    private func isReturn(sessionsDaysAgo days: [Int]) -> Bool {
+        ReturnOverride.isReturn(recentLogs: days.map { log(daysAgo: $0) }, asOf: asOf, calendar: calendar)
+    }
+
+    /// Someone who trains on the same days of every week: `latestWeek` holds how many days ago each of the
+    /// latest week's sessions was, and each earlier week repeats them 7 days further back. Built with plain
+    /// loops because a `flatMap` over integer literals here is more than the compiler type-checks in time.
+    private func weeklySessionsDaysAgo(_ latestWeek: [Int], weeks: Int) -> [Int] {
+        var daysAgo: [Int] = []
+        for week in 0..<weeks {
+            for day in latestWeek { daysAgo.append(week * 7 + day) }
+        }
+        return daysAgo
+    }
+
+    /// Someone who trains every Monday is keeping their rhythm, not coming back (REPT-15): a week since the
+    /// last session is not a Return, nor is running three days late. A gap of one and a half times their
+    /// usual week, 11 days, is, and so is missing a week (US-E06).
+    func testAOnceAWeekRhythmIsAReturnOnlyAfterElevenDays() {
+        XCTAssertFalse(isReturn(sessionsDaysAgo: weeklySessionsDaysAgo([7], weeks: 8)), "the next Monday")
+        XCTAssertFalse(isReturn(sessionsDaysAgo: weeklySessionsDaysAgo([10], weeks: 8)), "three days late")
+        XCTAssertTrue(isReturn(sessionsDaysAgo: weeklySessionsDaysAgo([11], weeks: 8)), "four days late")
+        XCTAssertTrue(isReturn(sessionsDaysAgo: weeklySessionsDaysAgo([14], weeks: 8)), "a missed week")
+    }
+
+    /// Two or three sessions a week keep the week-long threshold: their usual gap is four days or less,
+    /// whichever way their three- and four-day gaps fall in the logs.
+    func testTwoOrThreeSessionsAWeekAreAReturnAfterAWeek() {
+        let mondayThursday = weeklySessionsDaysAgo([0, 4], weeks: 8)
+        let thursdayMonday = weeklySessionsDaysAgo([0, 3], weeks: 8)
+        let mondayWednesdayFriday = weeklySessionsDaysAgo([0, 2, 4], weeks: 8)
+        for (name, rhythm) in [
+            ("Mondays and Thursdays", mondayThursday),
+            ("Thursdays and Mondays", thursdayMonday),
+            ("Mondays, Wednesdays and Fridays", mondayWednesdayFriday),
+        ] {
+            XCTAssertEqual(ReturnOverride.returnGapDays(recentLogs: rhythm.map { log(daysAgo: $0) }, calendar: calendar), 7, name)
+            XCTAssertFalse(isReturn(sessionsDaysAgo: rhythm.map { $0 + 6 }), "\(name): six days")
+            XCTAssertTrue(isReturn(sessionsDaysAgo: rhythm.map { $0 + 7 }), "\(name): a week")
+        }
+    }
+
+    /// A rhythm takes three session days: with two, a week since the last one is a Return whatever the gap
+    /// between them. Two sessions on one day are one session day.
+    func testARhythmTakesThreeSessionDays() {
+        XCTAssertTrue(isReturn(sessionsDaysAgo: [7, 14]))
+        XCTAssertTrue(isReturn(sessionsDaysAgo: [7, 14, 14]))
+        XCTAssertFalse(isReturn(sessionsDaysAgo: [7, 14, 21]))
+    }
+
+    /// One long break in the logs does not slow the rhythm it interrupted: two weeks of three sessions a
+    /// week either side of 40 days off, all inside the engine's 70 days, are still a Return after a week.
+    /// Their mean gap, over five days, would have made it nine.
+    func testOneLongBreakDoesNotSlowTheRhythm() {
+        let recent = weeklySessionsDaysAgo([7, 9, 11], weeks: 2)
+        let earlier = recent.map { $0 + 51 }
+        XCTAssertEqual(earlier.first! - recent.last!, 40)
+        XCTAssertTrue(isReturn(sessionsDaysAgo: recent + earlier))
     }
 
     // MARK: - Difficulty cap

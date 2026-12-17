@@ -102,7 +102,7 @@ There are two tsconfigs on purpose: `convex/tsconfig.json` is what the Convex CL
 ## The Deterministic Engine
 
 Pure Swift, on-device, no network, no LLM, <100ms. Since M1 (`.claude/agent/tasks/prd-ppl-rest-accounts-coach-agent_261110.md`, `US-TD##`; ADR-0012 to ADR-0015) every session is a **Training Day**; `CONTEXT.md` owns the vocabulary.
-Step 0 overrides (cold start with its **Start Seed**, Return with its Re-entry Ramp) still run first and are no-ops in the steady state.
+Step 0 overrides (cold start with its **Start Seed**, Return with its Re-entry Ramp) still run first and are no-ops in the steady state; a Return is a break from the user's own rhythm, not a fixed week (ADR-0036).
 
 1. **Rotation** - `Services/Engine/TrainingRotation.swift`: Push -> Pull -> Legs, advancing only on a completed Training Day log (a log's day is read off its station roles, so pre-M1 logs carry none and existing users start at Push), with a Rest Day owed after each Cycle until a session-free day; "Train anyway" forfeits it; an Outside Activity (M2) defers its group. Pure and `asOf`-injected.
 2. **Filter pool** - movement access (`MovementAccess`, ADR-0007: staples for beginner/intermediate in the Discipline Phase; `.version2` and `.retired` movements offered to nobody), injuries, recent skips; everything is bodyweight.
@@ -117,7 +117,7 @@ Step 0 overrides (cold start with its **Start Seed**, Return with its Re-entry R
 
 No XP, no levels, no badges, no streak to break.
 
-- **Consistency Score** - `weeklyAdherence = min(1, workoutsCompleted / weeklyGoal)`, a recency-weighted rolling average x 100. A 5-min session is a full show-up; a miss dents but never zeroes; a Return excuses the gap weeks it closed. `longestChain` is an all-time maximum surfaced as earned pride.
+- **Consistency Score** - `weeklyAdherence = min(1, workoutsCompleted / weeklyGoal)`, a recency-weighted rolling average x 100. A 5-min session is a full show-up; a miss dents but never zeroes; a Return excuses the gap weeks it closed, and a steady once-a-week rhythm is not a Return (ADR-0036). `longestChain` is an all-time maximum surfaced as earned pride.
 - **PhaseEvaluator** - deterministic, never user-selectable; Strength requires both sustained consistency and cleared foundations under the rule owned by `CONTEXT.md` ("Foundation") and implemented in `Models/StrengthFoundation.swift`. `SessionCompletionService` persists a newly earned phase - a session's own log once its completion screen closes, after the rating and any "couldn't finish" marks are saved (`recordEarnedPhase()`, ADR-0011), and the earlier logs at each completion - while `StrengthGraduationViewModel` reconciles only histories that currently qualify on app open before phase-dependent tabs are built. The no-downgrade persistence contract is owned by `UserServiceProtocol`; the celebration flag is presentation state, never phase authority. Earning Strength lifts the staple-movement restriction for every fitness level (`MovementAccess`, ADR-0007; it superseded US-SP01's difficulty-cap lift), so competence overrides the conservative onboarding fitness-level estimate.
 - All copy is identity-framed ("you're someone who moves"), never loss-framed.
 

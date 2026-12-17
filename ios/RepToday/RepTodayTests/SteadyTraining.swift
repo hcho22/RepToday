@@ -56,13 +56,15 @@ enum SteadyTraining {
         TrainingDayFixtures.user(level: level, asOf: start)
     }
 
-    /// Plays every session day in `days` at `minutes`. `logs` and `policy` carry an existing history; with
-    /// no policy the user is onboarded first, which seeds one.
+    /// Plays every day in `days` whose weekday (`day % 7`, 0 for Monday) is in `sessionDays`, at `minutes`.
+    /// `logs` and `policy` carry an existing history; with no policy the user is onboarded first, which
+    /// seeds one.
     @MainActor
     static func play(
         user: User,
         minutes: Int,
         days: Range<Int>,
+        sessionDays: Set<Int> = SteadyTraining.sessionDays,
         logs: [WorkoutLog] = [],
         policy: SessionPolicy? = nil
     ) async throws -> Playthrough {

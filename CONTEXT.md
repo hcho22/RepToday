@@ -191,6 +191,15 @@ Anonymous telemetry still counts a Recovery flow like any session (`session_star
 A Rest Day never lowers the Consistency Score.
 Since M4 the user can also choose to rest on a Training Day (the Coach's "rest today"): Today shows the same card (`RestReason.chosen`), and the day is simply session-free, so it skips no group; "train anyway" takes the choice back. Both choices last for the day (`TodayChoices`).
 
+## Return
+
+The first session after a break from the user's own rhythm: at least 7 days since their last session, and at least one and a half times their usual gap between session days, the median over the 70 days of logs the engine reads once they hold three session days ([ADR-0036](docs/adr/0036-a-return-is-a-break-from-the-users-own-rhythm.md)).
+Someone who trains every Monday keeps their rhythm, so their sessions are not Returns; 11 days or more since the last one is.
+A Return serves easy work (difficulty capped at 2, volume eased, no **Practice Movement**), the three sessions after it are its Re-entry Ramp, and none of the four counts toward climbing a ladder.
+The Consistency Score counts the week of a Return as a full show-up and excuses the empty weeks the Return closed.
+Cold start owns a new user's first sessions, so none of them is a Return.
+The owning code is `Services/Engine/ReturnOverride.swift`.
+
 ## Core Sprinkle
 
 The core movement added to a Training Day: one at 15-30 minutes (none at 5-10), plus one when Abs is a **Focus Area**, each from a different core ladder, rotating across core ladders from Cycle to Cycle ([ADR-0018](docs/adr/0018-session-sizing-and-day-matched-bookends.md), [ADR-0027](docs/adr/0027-thirty-minute-session-cap.md)).

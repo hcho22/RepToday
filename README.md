@@ -196,7 +196,7 @@ The premium Coach is implemented on Convex (M4, ADR-0017); its verification and 
 ## The Deterministic Engine
 
 The on-device engine builds every session as a **Training Day** (M1, ADR-0012 to ADR-0015, resized by ADR-0018); `CONTEXT.md` owns the vocabulary.
-**Step 0 overrides** run first and are no-ops in the steady state: a cold start seeds the first sessions from the reported fitness level (the Start Seed, eased by a `too_hard` rating and retired once there is enough history), and a Return after a gap serves a deliberately easy session.
+**Step 0 overrides** run first and are no-ops in the steady state: a cold start seeds the first sessions from the reported fitness level (the Start Seed, eased by a `too_hard` rating and retired once there is enough history), and a Return after a break from the user's own rhythm (at least a week, and one and a half times their usual gap between sessions, ADR-0036) serves a deliberately easy session.
 
 1. **Rotation** - Push -> Pull -> Legs, advancing only on a completed Training Day, with a Rest Day owed after each Cycle until a session-free day; "Train anyway" forfeits it, and an Outside Activity defers the group it worked (`TrainingRotation`).
 2. **Filter pool** - movement access (staples only for beginner and intermediate users until the Strength Phase, ADR-0007), injuries and recent skips; everything is bodyweight (Zero-Equipment Floor).
