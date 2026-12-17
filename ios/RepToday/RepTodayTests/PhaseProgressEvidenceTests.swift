@@ -75,7 +75,7 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         )
     }
 
-    /// The validation history: five fully on-goal weeks (weekly goal 3) plus the push and horizontal
+    /// The validation history: five weeks of three sessions each plus the push and horizontal
     /// pull entry tiers cleared and the squat side of Legs, hinge and core untouched.
     private func validationLogs() -> [WorkoutLog] {
         var logs = (0..<5).flatMap { w in (0..<3).map { showUp(weeksAgo: w, dayOffset: $0) } }
