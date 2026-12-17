@@ -11,12 +11,13 @@ import Observation
 /// `RootView` combines the resulting persisted phase with `AppState.lastCelebratedPhase` so the reveal
 /// fires once and never again.
 ///
-/// Reconciliation is an idempotent ratchet: it writes only on `.discipline -> .strength`, never
-/// downgrades, and skips both the log/evaluator work and the write once Strength is current.
+/// Reconciliation is an idempotent ratchet: it writes the phase only on `.discipline -> .strength`, never
+/// downgrades, and skips the evaluator once Strength is current.
 ///
 /// Before it, a user record saved under the earlier weekly goal of 3 is saved again under the current one
-/// (ADR-0037), with its score recounted, so the copy on the account moves too. The phase decision does not
-/// wait on that save: the record already reads the new goal when it is decoded.
+/// (ADR-0037), with its score recounted, so the copy on the account moves too; that is the one write a
+/// Strength user can still get here. The phase decision does not wait on that save: the record already
+/// reads the new goal when it is decoded.
 @Observable
 @MainActor
 final class StrengthGraduationViewModel {
@@ -48,7 +49,7 @@ final class StrengthGraduationViewModel {
         self.consistencyService = consistencyService
     }
 
-    /// Convenience initializer wiring the three services this needs straight off the container, so the
+    /// Convenience initializer wiring the services this needs straight off the container, so the
     /// one call site (`RootView`) does not have to name them individually.
     convenience init(services: ServiceContainer) {
         self.init(
@@ -65,7 +66,8 @@ final class StrengthGraduationViewModel {
     /// Best-effort throughout: a missing user or a failed read/write leaves `earnedStrength` false, so
     /// the reveal never fires before the durable transition exists. It reads the *full* history (like
     /// the Progress tab) because the earn signals span ~8 weeks. A user already persisted at Strength
-    /// returns immediately, preserving the earned milestone without a redundant evaluation or write.
+    /// skips the evaluation and the phase write, preserving the earned milestone; only a record still owed
+    /// the weekly-goal move reads the logs and saves first.
     func evaluate() async {
         guard var user = try? await userService.currentUser() else {
             earnedStrength = false
@@ -80,9 +82,15 @@ final class StrengthGraduationViewModel {
         if user.consistency.needsWeeklyGoalMove, let consistencyService,
            let history = try? await workoutLogService.workoutLogs(from: nil, to: nil) {
             logs = history
-            if let recounted = try? await consistencyService.consistency(for: history, weeklyGoal: user.consistency.weeklyGoal) {
-                user.consistency = recounted
-                try? await userService.save(user)
+            // The save lands on a fresh read and changes only `consistency`: this runs beside the launch sync,
+            // and saving the record read above would overwrite (and re-upload as newer) a profile pulled since.
+            if let recounted = try? await consistencyService.consistency(for: history, weeklyGoal: user.consistency.weeklyGoal),
+               let fresh = try? await userService.currentUser(), fresh.id == user.id {
+                var moved = fresh
+                moved.consistency = recounted
+                if (try? await userService.save(moved)) != nil {
+                    user = moved
+                }
             }
         }
 

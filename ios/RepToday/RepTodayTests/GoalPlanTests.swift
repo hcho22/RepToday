@@ -330,7 +330,6 @@ final class GoalPlanTests: XCTestCase {
     /// while under the earlier goal of 3 the same history scores 59 and waits 11 days more for the score. The
     /// plan reads the goal twice, for today's reading and for the weeks still owed, and either one moves the date.
     func testTheStrengthDateReadsTheTwoSessionWeek() async throws {
-        let library = try await GoalPlanFixtures.library()
         let twiceAWeek = (0..<9).flatMap { weeksBack in
             [1, 5].map { daysAgo in
                 TrainingDayFixtures.log(

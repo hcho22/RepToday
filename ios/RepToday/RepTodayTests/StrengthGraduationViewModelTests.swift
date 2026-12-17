@@ -468,6 +468,34 @@ final class StrengthGraduationViewModelTests: XCTestCase {
         XCTAssertEqual(saveCount, 0)
     }
 
+    /// The move saves onto a fresh read and changes only the consistency record: it runs beside the launch
+    /// sync, and a profile pulled while the history loads (here an injury flag set on another device) must
+    /// survive it rather than be overwritten and re-uploaded as newer.
+    func testTheWeeklyGoalMoveKeepsAProfilePulledWhileTheHistoryLoads() async throws {
+        var user = MockPersistence.sampleUser
+        user.consistency.weeklyGoalRevision = Consistency.legacyWeeklyGoalRevision
+        user.profile.injuries = []
+        let userService = CountingUserService(user: user)
+        let onAnotherDevice = user
+        let viewModel = StrengthGraduationViewModel(
+            userService: userService,
+            workoutLogService: PullingWorkoutLogService {
+                var pulled = onAnotherDevice
+                pulled.profile.injuries = ["knee"]
+                try await userService.save(pulled)
+            },
+            phaseService: StubPhaseService(earned: .discipline),
+            consistencyService: ConsistencyScoreService()
+        )
+
+        await viewModel.evaluate()
+
+        let stored = await userService.user
+        let saved = try XCTUnwrap(stored)
+        XCTAssertEqual(saved.profile.injuries, ["knee"])
+        XCTAssertEqual(saved.consistency.weeklyGoalRevision, Consistency.currentWeeklyGoalRevision)
+    }
+
     // MARK: - End to end over the real evaluator + real catalog (the PRD Validation setup)
 
     /// Logs that have just crossed the real earn threshold - sustained consistency over the full window
@@ -643,6 +671,19 @@ private struct FailingWorkoutLogService: WorkoutLogServiceProtocol {
     struct ReadFailed: Error {}
 
     func workoutLogs(from startDate: Date?, to endDate: Date?) async throws -> [WorkoutLog] { throw ReadFailed() }
+    func save(_ log: WorkoutLog) async throws {}
+    func deleteLog(id: UUID) async throws {}
+    func deleteAllLogs() async throws {}
+}
+
+/// Stands in for a sync pull that lands while the history is read.
+private struct PullingWorkoutLogService: WorkoutLogServiceProtocol {
+    let pull: @Sendable () async throws -> Void
+
+    func workoutLogs(from startDate: Date?, to endDate: Date?) async throws -> [WorkoutLog] {
+        try await pull()
+        return []
+    }
     func save(_ log: WorkoutLog) async throws {}
     func deleteLog(id: UUID) async throws {}
     func deleteAllLogs() async throws {}
