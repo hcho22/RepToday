@@ -115,7 +115,7 @@ final class StrengthPrimaryRegressionTests: XCTestCase {
             "the cold-start regime must engage the cold-start override"
         )
         XCTAssertTrue(
-            ReturnOverride.isReturn(recentLogs: returnHistory, asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar),
+            ReturnOverride.isReturn(recentLogs: returnHistory, history: returnHistory, asOf: TrainingDayFixtures.asOf, calendar: TrainingDayFixtures.calendar),
             "the Return regime's history must cross the Return threshold"
         )
         let returned = assemble(minutes: 20, day: .legs, user: TrainingDayFixtures.user(), logs: returnHistory)

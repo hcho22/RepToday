@@ -81,6 +81,7 @@ final class ServiceContainerTests: XCTestCase {
         let triggers = try await services.sessionPolicyService.dueTriggers(
             user: user,
             recentLogs: [],
+            history: [],
             asOf: Date()
         )
         XCTAssertTrue(triggers.isEmpty)

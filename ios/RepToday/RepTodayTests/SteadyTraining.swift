@@ -25,6 +25,8 @@ enum SteadyTraining {
     struct Session {
         let day: Int
         let workout: Workout
+        /// The re-program triggers the Programmer found due when the day opened.
+        let triggers: [ReprogramTrigger.Kind]
         /// The persisted phase once the session was recorded.
         let phase: Phase
     }
@@ -68,6 +70,24 @@ enum SteadyTraining {
         logs: [WorkoutLog] = [],
         policy: SessionPolicy? = nil
     ) async throws -> Playthrough {
+        try await play(
+            user: user,
+            minutes: minutes,
+            onDays: days.filter { sessionDays.contains($0 % 7) },
+            logs: logs,
+            policy: policy
+        )
+    }
+
+    /// Plays a session on each of `onDays`, in order, at `minutes`.
+    @MainActor
+    static func play(
+        user: User,
+        minutes: Int,
+        onDays: [Int],
+        logs: [WorkoutLog] = [],
+        policy: SessionPolicy? = nil
+    ) async throws -> Playthrough {
         let exerciseService = try MockExerciseService()
         let userService = MockUserService(user: user)
         let logService = MockWorkoutLogService(logs: logs)
@@ -80,7 +100,7 @@ enum SteadyTraining {
         } else {
             _ = try await policyService.seedInitialPolicy(for: user)
         }
-        let clock = Clock(date(day: days.lowerBound))
+        let clock = Clock(date(day: onDays.first ?? 0))
         let engine = OnDeviceWorkoutEngine(exerciseService: exerciseService, now: { clock.now })
         let defaultsSuite = "SteadyTraining.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: defaultsSuite)!
@@ -95,7 +115,7 @@ enum SteadyTraining {
         )
 
         var playthrough = Playthrough(user: user)
-        for day in days where sessionDays.contains(day % 7) {
+        for day in onDays {
             clock.now = date(day: day)
             let user = try await userService.currentUser()!
             let history = try await logService.workoutLogs(from: nil, to: nil)
@@ -116,7 +136,10 @@ enum SteadyTraining {
                 variation: .none,
                 trainingDay: plan.trainingDay
             )
-            if let trigger = try await policyService.dueTriggers(user: user, recentLogs: window, asOf: clock.now).first {
+            let triggers = try await policyService.dueTriggers(
+                user: user, recentLogs: window, history: history, asOf: clock.now
+            )
+            if let trigger = triggers.first {
                 _ = try await policyService.reprogram(user: user, recentLogs: window, trigger: trigger)
             }
 
@@ -126,7 +149,9 @@ enum SteadyTraining {
             try await completion.recordEarnedPhase()
 
             let after = try await userService.currentUser()!
-            playthrough.sessions.append(Session(day: day, workout: workout, phase: after.phase))
+            playthrough.sessions.append(
+                Session(day: day, workout: workout, triggers: triggers.map(\.kind), phase: after.phase)
+            )
             if after.phase == .strength, playthrough.strengthDay == nil { playthrough.strengthDay = day }
         }
         playthrough.logs = try await logService.workoutLogs(from: nil, to: nil)

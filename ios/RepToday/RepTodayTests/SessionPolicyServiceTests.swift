@@ -28,7 +28,7 @@ final class SessionPolicyServiceTests: XCTestCase {
 
     /// A fresh user has no due triggers.
     func testDueTriggersEmptyForFreshUser() async throws {
-        let triggers = try await service.dueTriggers(user: user, recentLogs: [], asOf: Date())
+        let triggers = try await service.dueTriggers(user: user, recentLogs: [], history: [], asOf: Date())
         XCTAssertTrue(triggers.isEmpty)
     }
 

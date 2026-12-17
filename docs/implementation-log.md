@@ -2431,3 +2431,17 @@ Before this, a gap of a week was always a Return, so someone who trained every M
   Under the old rule beginners and intermediates never moved, and an advanced user was served easier rungs on 8 ladders under the Return's difficulty cap.
 - **Evidence.** `ReturnOverrideTests` pins the rhythms (once a week: a Return from 11 days; two or three sessions a week: from 7; three session days to show a rhythm; one long break not slowing it), and `OnceAWeekTrainingTests` plays 40 weeks once and twice a week at every level through the production services: once a week never scores above twice a week and moves up rungs.
 - **Known cost.** Someone with fewer than three session days in 70 days keeps a Return after every week away, and so a full show-up in the score; twice a week still scores under the 80 the Strength Phase needs.
+  The first half is closed by the next section.
+
+## A rare trainer's rhythm is read from their history (ADR-0036 amendment, 2026-12-17)
+
+When the 70 days of logs hold fewer than three session days, `ReturnOverride.usualGapDays` reads the usual gap from the three latest session days in the whole history, the lower middle of their two gaps as before.
+Before this, someone training steadily every 24 to 56 days had no rhythm on record, so every session after cold start was a Return: eased, capped, held, and scored as a full show-up (100 on a session day, against 12 to 14 for every 23 days).
+- **Where.** `isReturn`, `returnGapDays` and `usualGapDays` take the whole history beside the 70-day window; the time since the last session is still read from the window.
+  `SessionAssembly.isReturnSession` passes the history it already holds at both call sites, and the Programmer's `dueTriggers` takes it through `SessionPolicyServiceProtocol`, `DeterministicSessionPolicyService` and `ReprogramTriggerDetection`, from the history `ReadyViewModel` already reads, so the `return` trigger agrees with the engine.
+  Anyone with three or more session days in the window is unchanged.
+- **After.** Every 24, 28, 35, 42 and 56 days at every level is never a Return in a year; every 28 days at intermediate scores 11 on a session day with a weekly goal of 3 and 17 with a goal of 2.
+  Three sessions a week, nine weeks away, then two sessions three weeks apart: both are Returns.
+  Three a week for 30 weeks, then every 28 days: two Returns, then ordinary sessions.
+- **Evidence.** `RareRhythmTrainingTests` plays each schedule through the production services (`SteadyTraining`), and `ReturnOverrideTests` pins the rule (every four weeks read from the history, a break from a faster rhythm still a Return, a window of three or more session days read whole).
+- **Known cost.** A last session older than the 70 days is still no Return, and the Programmer's `return` trigger still fires on a new user's second and third sessions a week or more apart, which only seeds a policy field the engine no longer reads.

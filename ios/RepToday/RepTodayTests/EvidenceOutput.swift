@@ -51,6 +51,7 @@ enum EvidenceOutput {
         static let myWorkouts = "my-workouts"
         static let premiumScreen = "US-PW01"
         static let onceAWeek = "once-a-week"
+        static let rareRhythm = "rare-rhythm"
     }
 
     /// The directory `story`'s evidence is written to for this run.

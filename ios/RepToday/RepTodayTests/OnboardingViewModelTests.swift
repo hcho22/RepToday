@@ -842,7 +842,7 @@ private final class RecordingSessionPolicyService: SessionPolicyServiceProtocol,
         return .default
     }
     func reprogram(user: User, recentLogs: [WorkoutLog], trigger: ReprogramTrigger) async throws -> SessionPolicy { .default }
-    func dueTriggers(user: User, recentLogs: [WorkoutLog], asOf: Date) async throws -> [ReprogramTrigger] { [] }
+    func dueTriggers(user: User, recentLogs: [WorkoutLog], history: [WorkoutLog], asOf: Date) async throws -> [ReprogramTrigger] { [] }
 }
 
 /// A minimal, empty-library exercise service so the deterministic policy service stays hermetic in

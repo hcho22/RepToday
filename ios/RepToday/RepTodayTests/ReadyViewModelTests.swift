@@ -839,6 +839,29 @@ final class ReadyViewModelTests: XCTestCase {
         XCTAssertTrue(recorded.isEmpty)
     }
 
+    /// The on-open trigger check reads the whole history beside the 70-day window, so the Programmer's
+    /// Return reads a rare trainer's rhythm the way the engine does (ADR-0036, amended).
+    func testReprogramCheckReadsTheWholeHistory() async {
+        let older = strengthLog(daysAgo: ReadyViewModel.recentLogLookbackDays + 30)
+        let recent = strengthLog(daysAgo: 10)
+        let policyService = RecordingPolicyService(policy: .seeded(forFitnessLevel: .beginner), triggers: [])
+        let vm = ReadyViewModel(
+            userService: MockUserService(user: onboardedUser()),
+            sessionPolicyService: policyService,
+            workoutEngine: CapturingWorkoutEngine(focusPillar: .mobility),
+            workoutLogService: MockWorkoutLogService(logs: [older, recent]),
+            now: { self.fixedDate }
+        )
+
+        await vm.load()
+        await vm.reprogramTask?.value
+
+        let reads = await policyService.dueTriggerReads
+        XCTAssertEqual(reads.count, 1)
+        XCTAssertEqual(reads.first?.recentLogs, [recent.id])
+        XCTAssertEqual(reads.first?.history, [older.id, recent.id])
+    }
+
     /// The on-open re-program check fires once per open, not on every tab re-appear.
     func testReprogramFiresOncePerOpen() async {
         let trigger = ReprogramTrigger(kind: .weeklyBoundary, detectedAt: fixedDate)
@@ -1080,7 +1103,7 @@ private struct StubPolicyService: SessionPolicyServiceProtocol {
     func currentPolicy(for user: User) async throws -> SessionPolicy { policy }
     func seedInitialPolicy(for user: User) async throws -> SessionPolicy { policy }
     func reprogram(user: User, recentLogs: [WorkoutLog], trigger: ReprogramTrigger) async throws -> SessionPolicy { policy }
-    func dueTriggers(user: User, recentLogs: [WorkoutLog], asOf: Date) async throws -> [ReprogramTrigger] { [] }
+    func dueTriggers(user: User, recentLogs: [WorkoutLog], history: [WorkoutLog], asOf: Date) async throws -> [ReprogramTrigger] { [] }
 }
 
 /// A policy service that reports configurable due triggers and records every re-program (US-J02).
@@ -1089,6 +1112,8 @@ private actor RecordingPolicyService: SessionPolicyServiceProtocol {
     let policy: SessionPolicy
     let triggers: [ReprogramTrigger]
     private(set) var reprogrammedWith: [ReprogramTrigger] = []
+    /// The logs each `dueTriggers` call was given, as their ids.
+    private(set) var dueTriggerReads: [(recentLogs: Set<UUID>, history: Set<UUID>)] = []
 
     init(policy: SessionPolicy, triggers: [ReprogramTrigger] = []) {
         self.policy = policy
@@ -1103,8 +1128,9 @@ private actor RecordingPolicyService: SessionPolicyServiceProtocol {
         return policy
     }
 
-    func dueTriggers(user: User, recentLogs: [WorkoutLog], asOf: Date) async throws -> [ReprogramTrigger] {
-        triggers
+    func dueTriggers(user: User, recentLogs: [WorkoutLog], history: [WorkoutLog], asOf: Date) async throws -> [ReprogramTrigger] {
+        dueTriggerReads.append((Set(recentLogs.map(\.id)), Set(history.map(\.id))))
+        return triggers
     }
 }
 

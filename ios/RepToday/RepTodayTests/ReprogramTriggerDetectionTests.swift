@@ -174,6 +174,7 @@ final class ReprogramTriggerDetectionTests: XCTestCase {
         ReprogramTriggerDetection.dueTriggers(
             user: user,
             recentLogs: recentLogs,
+            history: recentLogs,
             library: library,
             asOf: asOf,
             calendar: calendar
@@ -405,10 +406,10 @@ final class ReprogramTriggerDetectionTests: XCTestCase {
         ]
         let asOf = dayInWeek(4)
         let first = ReprogramTriggerDetection.dueTriggers(
-            user: MockPersistence.sampleUser, recentLogs: logs, library: [], asOf: asOf, calendar: calendar
+            user: MockPersistence.sampleUser, recentLogs: logs, history: logs, library: [], asOf: asOf, calendar: calendar
         )
         let second = ReprogramTriggerDetection.dueTriggers(
-            user: MockPersistence.sampleUser, recentLogs: logs, library: [], asOf: asOf, calendar: calendar
+            user: MockPersistence.sampleUser, recentLogs: logs, history: logs, library: [], asOf: asOf, calendar: calendar
         )
         XCTAssertEqual(first, second, "identical inputs yield identical triggers")
         XCTAssertTrue(first.allSatisfy { $0.detectedAt == asOf }, "detectedAt is stamped from asOf")

@@ -214,10 +214,12 @@ enum SessionAssembly {
     /// `history` is the full log history the Rotation replays (for today's group and the Cycle the Core
     /// Sprinkle rotates on): a Cycle's alignment reaches back to the first Training Day, so a bounded
     /// window would start the replay mid-Cycle. `nil` means `recentLogs` already is the full history.
-    /// Every other step reads `recentLogs`.
+    /// The Return also reads it for the rhythm of a window too sparse to show one (`ReturnOverride`);
+    /// every other step reads `recentLogs`.
     ///
     /// `sessionPolicy` carries the levers Step 6 reads (`progressionRate`) and the cold-start contract.
-    /// The Return and its Re-entry Ramp are read from `recentLogs` (`ReturnOverride`).
+    /// The Return and its Re-entry Ramp are read from `recentLogs` (`ReturnOverride`), the Return's rhythm
+    /// from `history` when `recentLogs` holds fewer than three session days.
     ///
     /// `variation` is the Ready Screen's **Different workout** request (`SessionVariation`): the moves
     /// earlier presses showed are ranked behind their alternatives wherever the plan has a choice (which
@@ -328,6 +330,7 @@ enum SessionAssembly {
             wasReturn: isReturnSession(
                 user: user,
                 recentLogs: recentLogs,
+                history: history,
                 sessionPolicy: sessionPolicy,
                 asOf: asOf,
                 calendar: calendar
@@ -447,15 +450,23 @@ enum SessionAssembly {
     /// Whether this generation is a Return (US-E06): a real gap since the last logged session, but
     /// only in the steady state - a Return is suppressed while cold-start still owns the first sessions.
     /// The single source of truth for the Return rails in `planSession` and the `Workout.wasReturn` flag.
+    /// `history` is the whole log history (nil when the caller has only `recentLogs`), which tells the
+    /// rhythm of a user whose window holds too few sessions (`ReturnOverride.usualGapDays`).
     static func isReturnSession(
         user: User,
         recentLogs: [WorkoutLog],
+        history: [WorkoutLog]?,
         sessionPolicy: SessionPolicy,
         asOf: Date,
         calendar: Calendar = .current
     ) -> Bool {
         !ColdStartOverride.isActive(user: user, sessionPolicy: sessionPolicy)
-            && ReturnOverride.isReturn(recentLogs: recentLogs, asOf: asOf, calendar: calendar)
+            && ReturnOverride.isReturn(
+                recentLogs: recentLogs,
+                history: history ?? recentLogs,
+                asOf: asOf,
+                calendar: calendar
+            )
     }
 
     /// The slot plan before the fit: the bookends, and the circuit's main, Practice and core stations at
@@ -482,6 +493,7 @@ enum SessionAssembly {
         let isReturn = isReturnSession(
             user: user,
             recentLogs: recentLogs,
+            history: history,
             sessionPolicy: sessionPolicy,
             asOf: asOf,
             calendar: calendar
