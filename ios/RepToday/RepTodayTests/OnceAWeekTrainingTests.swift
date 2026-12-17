@@ -1,9 +1,9 @@
 import XCTest
 @testable import RepToday
 
-/// Intent (REPT-15, found while planning how steady training earns the Strength Phase): someone who trains
-/// once a week does not get a higher Consistency Score than someone who trains twice a week, and climbs
-/// their ladders. Each case plays sessions through the production engine and services (`SteadyTraining`),
+/// Intent (ADR-0036, a defect in how steady training is scored): someone who trains once a week does not
+/// get a higher Consistency Score than someone who trains twice a week, and climbs their ladders. Each case
+/// plays sessions through the production engine and services (`SteadyTraining`),
 /// never a hand-written history, so the Return stamps the score reads are the ones the engine wrote. Each
 /// case also writes what it read to the `once-a-week` evidence folder (`EvidenceOutput`).
 @MainActor

@@ -115,7 +115,7 @@ final class ReturnOverrideTests: XCTestCase {
         return daysAgo
     }
 
-    /// Someone who trains every Monday is keeping their rhythm, not coming back (REPT-15): a week since the
+    /// Someone who trains every Monday is keeping their rhythm, not coming back (ADR-0036): a week since the
     /// last session is not a Return, nor is running three days late. A gap of one and a half times their
     /// usual week, 11 days, is, and so is missing a week (US-E06).
     func testAOnceAWeekRhythmIsAReturnOnlyAfterElevenDays() {

@@ -41,6 +41,8 @@ With every session a Return, the once-a-week user never moved up a rung.
 ## Consequences
 
 - Played through the engine, a once-a-week user at every level scores no higher than a Monday-and-Thursday user on any day of 40 weeks, and moves up rungs (`OnceAWeekTrainingTests`).
+  At 15 minutes the once-a-week user scores 33 after each session and 26 by the end of its week, against 59 and 52 for Mondays and Thursdays; under the old rule they passed that from week 7 and scored 100 from week 13.
+  They move up rungs on 3 to 8 ladders in 40 weeks, depending on level; under the old rule beginners and intermediates never moved and advanced users were served easier rungs, under the Return's difficulty cap.
 - Twice a week still scores under the 80 the Strength Phase needs; that bar is not changed here.
 - A user with fewer than three session days in the last 70 days, who trains less often than about every three weeks, has no rhythm on record, so each session after 7 days or more is still a Return: eased, held, and scored as a full show-up with its empty weeks excused.
   That keeps the comeback promise for someone coming back after a long time away.
