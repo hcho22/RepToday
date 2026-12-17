@@ -299,7 +299,10 @@ struct Consistency: Codable, Equatable {
     var totalMinutesExercised: Int
     /// Which weekly-goal rule wrote `weeklyGoal`: `legacyWeeklyGoalRevision` for a record saved before
     /// ADR-0037, `currentWeeklyGoalRevision` since. It separates the 3 every account was given before
-    /// ADR-0037, which reads as 2, from a 3 a later setting lets a user choose, which must stay 3.
+    /// ADR-0037, which reads as 2, from a 3 a later setting lets a user choose, which must stay 3. A decoded
+    /// record keeps the revision it was saved with; the next completed session saves a recounted record
+    /// under the current one. Nothing saves it at app open, which runs beside the launch sync and would
+    /// let a less-used device's stale profile overwrite the account's newer one.
     var weeklyGoalRevision: Int = Consistency.currentWeeklyGoalRevision
 
     /// A record saved before ADR-0037 carries no revision.
@@ -308,10 +311,6 @@ struct Consistency: Codable, Equatable {
     static let currentWeeklyGoalRevision = 1
     /// The goal every account was given before ADR-0037. No screen ever let a user pick another.
     static let legacyDefaultWeeklyGoal = 3
-
-    /// Whether this record still has to be saved under the current rule, so the copy on the account
-    /// (which the Coach reads) moves too. The app-open reconciliation saves it (`StrengthGraduationViewModel`).
-    var needsWeeklyGoalMove: Bool { weeklyGoalRevision < Self.currentWeeklyGoalRevision }
 
     init(
         weeklyGoal: Int,

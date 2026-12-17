@@ -106,6 +106,25 @@ final class SessionCompletionServiceTests: XCTestCase {
         XCTAssertGreaterThan(saved?.consistency.score ?? 0, 0, "showing up moves the score off zero")
     }
 
+    /// Intent (ADR-0037): a stored goal of 3 from before the two-session week reads as 2 when it is decoded, and
+    /// the next completed session saves the record under the current rule, so the account's copy moves too.
+    func testTheNextSessionSavesAStoredGoalOf3AsTwoUnderTheCurrentRule() async throws {
+        var user = makeUser()
+        user.consistency = try JSONDecoder().decode(
+            Consistency.self,
+            from: Data(#"{"weeklyGoal":3,"score":67,"workoutsThisWeek":0,"longestChain":0,"totalWorkoutsCompleted":0,"totalMinutesExercised":0}"#.utf8)
+        )
+        let userService = MockUserService(user: user)
+        let service = makeService(logService: MockWorkoutLogService(), userService: userService, store: InMemorySessionPolicyStore())
+
+        try await service.recordCompletedSession(makeLog(), user: user, recentLogs: [])
+
+        let saved = try await userService.currentUser()
+        let json = try XCTUnwrap(String(data: JSONEncoder().encode(try XCTUnwrap(saved).consistency), encoding: .utf8))
+        XCTAssertTrue(json.contains(#""weeklyGoal":2"#), json)
+        XCTAssertTrue(json.contains(#""weeklyGoalRevision":1"#), json)
+    }
+
     // MARK: - Earned-phase transition
 
     /// Completion evaluates the settled history *before* the session it just wrote - that session's own

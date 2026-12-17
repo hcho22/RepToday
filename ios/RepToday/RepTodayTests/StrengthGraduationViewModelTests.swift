@@ -390,10 +390,11 @@ final class StrengthGraduationViewModelTests: XCTestCase {
     // MARK: - The weekly goal moves to two (ADR-0037)
 
     /// Intent (ADR-0037): an existing user who trains twice a week and qualifies under the two-session week earns
-    /// the Strength Phase on their next open, and their stored weekly goal of 3 moves to 2. The user record is
-    /// written as a build before ADR-0037 saved it (a weekly goal of 3, no revision) into the Core Data store,
-    /// beside thirteen weeks of Monday-and-Thursday sessions the production engine played.
-    func testAnExistingTwiceAWeekUserMovesToTwoAndEarnsTheStrengthPhaseOnOpen() async throws {
+    /// the Strength Phase on their next open: their stored weekly goal of 3 reads as 2 when it is decoded, so the
+    /// existing reconciliation qualifies them. The user record is written as a build before ADR-0037 saved it (a
+    /// weekly goal of 3, no revision) into the Core Data store, beside thirteen weeks of Monday-and-Thursday
+    /// sessions the production engine played.
+    func testAnExistingTwiceAWeekUserWithAStoredGoalOf3EarnsTheStrengthPhaseOnOpen() async throws {
         let played = try await SteadyTraining.play(
             user: SteadyTraining.newUser(level: .beginner),
             minutes: 15,
@@ -431,8 +432,7 @@ final class StrengthGraduationViewModelTests: XCTestCase {
         let viewModel = StrengthGraduationViewModel(
             userService: userService,
             workoutLogService: workoutLogService,
-            phaseService: PhaseEvaluatorService(exerciseService: exerciseService, now: { asOf }, calendar: SteadyTraining.calendar),
-            consistencyService: ConsistencyScoreService(now: { asOf }, calendar: SteadyTraining.calendar)
+            phaseService: PhaseEvaluatorService(exerciseService: exerciseService, now: { asOf }, calendar: SteadyTraining.calendar)
         )
         await viewModel.evaluate()
 
@@ -441,59 +441,6 @@ final class StrengthGraduationViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.earnedStrength)
         XCTAssertEqual(reloaded.phase, .strength)
         XCTAssertEqual(reloaded.consistency.weeklyGoal, 2)
-        XCTAssertEqual(reloaded.consistency.weeklyGoalRevision, Consistency.currentWeeklyGoalRevision)
-        XCTAssertEqual(Int(reloaded.consistency.score.rounded()), 100, "the moved record's score is recounted on the two-session week")
-        let savedJSON = try await context.perform {
-            String(decoding: try XCTUnwrap(try context.fetch(CDUser.fetchRequest()).first?.consistencyData), as: UTF8.self)
-        }
-        XCTAssertTrue(savedJSON.contains(#""weeklyGoal":2"#), savedJSON)
-        XCTAssertTrue(savedJSON.contains(#""weeklyGoalRevision":1"#), savedJSON)
-    }
-
-    /// A failed history read moves nothing: a score is never recounted over a history that did not load.
-    func testAFailedHistoryReadLeavesAStoredLegacyGoalUnsaved() async throws {
-        var user = MockPersistence.sampleUser
-        user.consistency.weeklyGoalRevision = Consistency.legacyWeeklyGoalRevision
-        let userService = CountingUserService(user: user)
-        let viewModel = StrengthGraduationViewModel(
-            userService: userService,
-            workoutLogService: FailingWorkoutLogService(),
-            phaseService: StubPhaseService(earned: .discipline),
-            consistencyService: ConsistencyScoreService()
-        )
-
-        await viewModel.evaluate()
-
-        let saveCount = await userService.saveCount
-        XCTAssertEqual(saveCount, 0)
-    }
-
-    /// The move saves onto a fresh read and changes only the consistency record: it runs beside the launch
-    /// sync, and a profile pulled while the history loads (here an injury flag set on another device) must
-    /// survive it rather than be overwritten and re-uploaded as newer.
-    func testTheWeeklyGoalMoveKeepsAProfilePulledWhileTheHistoryLoads() async throws {
-        var user = MockPersistence.sampleUser
-        user.consistency.weeklyGoalRevision = Consistency.legacyWeeklyGoalRevision
-        user.profile.injuries = []
-        let userService = CountingUserService(user: user)
-        let onAnotherDevice = user
-        let viewModel = StrengthGraduationViewModel(
-            userService: userService,
-            workoutLogService: PullingWorkoutLogService {
-                var pulled = onAnotherDevice
-                pulled.profile.injuries = ["knee"]
-                try await userService.save(pulled)
-            },
-            phaseService: StubPhaseService(earned: .discipline),
-            consistencyService: ConsistencyScoreService()
-        )
-
-        await viewModel.evaluate()
-
-        let stored = await userService.user
-        let saved = try XCTUnwrap(stored)
-        XCTAssertEqual(saved.profile.injuries, ["knee"])
-        XCTAssertEqual(saved.consistency.weeklyGoalRevision, Consistency.currentWeeklyGoalRevision)
     }
 
     // MARK: - End to end over the real evaluator + real catalog (the PRD Validation setup)
@@ -665,28 +612,6 @@ private actor StubPhaseService: PhaseServiceProtocol {
             currentScore: 0, scoreThreshold: PhaseEvaluator.consistencyThreshold, foundations: []
         )
     }
-}
-
-private struct FailingWorkoutLogService: WorkoutLogServiceProtocol {
-    struct ReadFailed: Error {}
-
-    func workoutLogs(from startDate: Date?, to endDate: Date?) async throws -> [WorkoutLog] { throw ReadFailed() }
-    func save(_ log: WorkoutLog) async throws {}
-    func deleteLog(id: UUID) async throws {}
-    func deleteAllLogs() async throws {}
-}
-
-/// Stands in for a sync pull that lands while the history is read.
-private struct PullingWorkoutLogService: WorkoutLogServiceProtocol {
-    let pull: @Sendable () async throws -> Void
-
-    func workoutLogs(from startDate: Date?, to endDate: Date?) async throws -> [WorkoutLog] {
-        try await pull()
-        return []
-    }
-    func save(_ log: WorkoutLog) async throws {}
-    func deleteLog(id: UUID) async throws {}
-    func deleteAllLogs() async throws {}
 }
 
 private actor CountingUserService: UserServiceProtocol {

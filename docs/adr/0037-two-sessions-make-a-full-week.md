@@ -3,7 +3,7 @@
 - Status: Accepted (2026-12-17, with the change that implements it in `Services/Consistency/ConsistencyScore.swift`).
 - Date: 2026-12-17
 - Deciders: captain, choosing "two sessions count as a full week, everywhere" over counting two only for the Strength Phase or keeping three
-- Amends: the weekly goal of US-H01 in `.claude/agent/tasks/prd-fitsnack-mvp-v6_0702.md` (`weeklyGoal: number // default 3`), now 2 for every account.
+- Amends: the weekly goal of US-H01 in `.claude/agent/tasks/prd-fitsnack-mvp-v6_0702.md` ("`weeklyGoal` default 3", from the strategic PRD's data model), now 2 for every account.
 - Relates to: `CONTEXT.md` -> "Foundation"; [ADR-0036](0036-a-return-is-a-break-from-the-users-own-rhythm.md) (once a week stays below twice a week, and the bar it left unchanged); [ADR-0033](0033-every-finished-session-climbs-the-ladder.md) (how a rung clears); [ADR-0012](0012-push-pull-legs-rotation-with-rest-day.md) (the weekly goal stays below the sessions the rotation allows).
 
 ## Context
@@ -25,13 +25,14 @@ Adult activity guidelines ask for muscle-strengthening work on 2 or more days a 
 1. **New accounts** get a weekly goal of 2 (`ConsistencyScore.defaultWeeklyGoal`, written at onboarding).
 2. **Stored goals of 3 move to 2.**
    A record saved before this change carries no `weeklyGoalRevision`, and its goal of 3 reads as 2 the moment it is decoded (`Consistency.init(from:)`), so the score, the phase gate and the Goal Plan all read 2 at once.
-   The app-open reconciliation (`StrengthGraduationViewModel`) then saves the record again with its score recounted, so the copy on the account moves too.
+   The next completed session saves the record under the current rule with its score recounted, so the copy on the account moves then.
+   Nothing saves it at app open: that runs beside the launch sync, and a save there would let a less-used device's stale profile overwrite the account's newer one.
    The Coach reads records on the server by the same rule (`convex/coachPrompt.ts`), since an older app may still save a 3.
    A goal saved with the revision is kept as it is, so a weekly-goal setting added later can offer 3.
 3. **The bar is unchanged**: a score of 80 once 8 weeks of history exist, plus the four foundations.
    Steady twice a week now reads 78 on a Sunday, 89 after the first session and 100 after the second, so it earns the Strength Phase the day the four foundations clear.
 4. **Progress's Strength card and the Goal Plan** say "2 sessions a week holds the bar.", and the Goal Plan's Strength date assumes the user meets the new goal.
-5. **An existing user who qualifies** earns the phase on their next open, through the reconciliation that already promotes any qualifying history.
+5. **An existing user who qualifies** earns the phase on their next open, through the reconciliation that already promotes any qualifying history, because their goal reads as 2 when it is decoded.
 
 ## Considered Options
 
@@ -51,5 +52,5 @@ Adult activity guidelines ask for muscle-strengthening work on 2 or more days a 
 - Twice a week earns the Strength Phase in week 8 to 13, depending on level and length, where three a week earned it in week 8 or 9; it earns it by week 13 at every level, at 15 and 30 minutes (`TwiceAWeekStrengthTests`).
 - Once a week still stays below twice a week (ADR-0036): it peaks at 50, never reaches the bar, and never scores above twice a week on any day (`OnceAWeekTrainingTests`, `TwiceAWeekStrengthTests`).
 - The bar still asks for steady practice: weeks of two, two and one in turn read about 88, but weeks of two and one in turn read about 78, under it.
-- The stored score on an existing account rises at its next save; an earned Strength Phase is never revoked, so nothing goes down.
+- The stored score on an existing account rises at its next completed session, and the Coach reads the old score until then; an earned Strength Phase is never revoked, so nothing goes down.
 - `longestChain`, the run of on-goal weeks, counts weeks of two sessions as on goal from now on, recounted from the whole history at the next save.

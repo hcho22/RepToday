@@ -2451,9 +2451,10 @@ Before this, someone training steadily every 24 to 56 days had no rhythm on reco
 The weekly goal is 2 for every account, so steady twice-a-week training earns the Strength Phase ([ADR-0037](adr/0037-two-sessions-make-a-full-week.md)).
 Before this, every account was given a goal of 3 at onboarding, a twice-a-week user peaked at 67 against the 80 the phase needs, and never earned it.
 - **Where.** `ConsistencyScore.defaultWeeklyGoal` is 2, and onboarding writes it.
-  `Consistency` gains `weeklyGoalRevision`: a record saved without it holds the old default 3, which `Consistency.init(from:)` reads as 2, and `StrengthGraduationViewModel` saves it again on app open with its score recounted, before it reconciles the phase.
+  `Consistency` gains `weeklyGoalRevision`: a record saved without it holds the old default 3, which `Consistency.init(from:)` reads as 2; the next completed session saves it under the current rule with its score recounted.
+  Nothing saves it at app open, which runs beside the launch sync: a save there would let a less-used device's stale profile overwrite the account's newer one.
   `convex/coachPrompt.ts` reads the synced profile by the same rule (`weeklyGoal`).
   `PhaseProgress.weeklyGoal` carries the goal to Progress's Strength card and the Goal Plan, which say "2 sessions a week holds the bar."; the Goal Plan's Strength date already read the user's goal.
 - **After.** Played through the production services, Mondays and Thursdays read 78 on a Sunday, 89 after Monday and 100 after Thursday, and earn the Strength Phase by week 13 at every level at 15 and 30 minutes; once a week still peaks at 50.
-- **Evidence.** `TwiceAWeekStrengthTests` (the playthroughs, written to the `twice-a-week` evidence folder), `StrengthGraduationViewModelTests` (a stored pre-change record with a qualifying twice-a-week history moves to 2 and earns the phase on open; a failed history read moves nothing), `ModelsTests` (the decode rule), `OnboardingViewModelTests`, and `convex/coachPrompt.test.ts`.
+- **Evidence.** `TwiceAWeekStrengthTests` (the playthroughs, written to the `twice-a-week` evidence folder), `StrengthGraduationViewModelTests` (a stored pre-change record with a qualifying twice-a-week history reads 2 and earns the phase on open), `ModelsTests` (the decode rule), `OnboardingViewModelTests`, and `convex/coachPrompt.test.ts`.
 - **Known cost.** The score no longer tells two sessions a week from three.

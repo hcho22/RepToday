@@ -62,7 +62,7 @@ final class ModelsTests: XCTestCase {
         let legacy = Data(#"{"weeklyGoal":3,"score":67,"workoutsThisWeek":2,"longestChain":4,"totalWorkoutsCompleted":30,"totalMinutesExercised":450}"#.utf8)
         let decoded = try JSONDecoder().decode(Consistency.self, from: legacy)
         XCTAssertEqual(decoded.weeklyGoal, 2)
-        XCTAssertTrue(decoded.needsWeeklyGoalMove)
+        XCTAssertEqual(decoded.weeklyGoalRevision, Consistency.legacyWeeklyGoalRevision)
         XCTAssertEqual(decoded.score, 67)
         XCTAssertEqual(decoded.longestChain, 4)
     }
@@ -72,7 +72,7 @@ final class ModelsTests: XCTestCase {
         let current = Data(#"{"weeklyGoal":3,"weeklyGoalRevision":1,"score":67,"workoutsThisWeek":2,"longestChain":4,"totalWorkoutsCompleted":30,"totalMinutesExercised":450}"#.utf8)
         let decoded = try JSONDecoder().decode(Consistency.self, from: current)
         XCTAssertEqual(decoded.weeklyGoal, 3)
-        XCTAssertFalse(decoded.needsWeeklyGoalMove)
+        XCTAssertEqual(decoded.weeklyGoalRevision, Consistency.currentWeeklyGoalRevision)
     }
 
     func testAConsistencyRecordSavesItsWeeklyGoalRevision() throws {
