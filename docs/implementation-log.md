@@ -2482,3 +2482,13 @@ SwiftUI hands a `strokeBorder` capsule to Core Animation as a plain layer border
 - **After.** Against the screen's own drawing on the iOS Simulator, a 48 pt capsule outline (the height of the app's outline buttons) drawn by the stand-in differs by at most 62 of 255 levels along its anti-aliased edge, against 170 for the bars; circular corners and `UIBezierPath(roundedRect:cornerRadius:)` differ more.
 - **Evidence.** `HostedSurfaceCaptureTests` compares the two drawings of the production button; a Simulator screenshot of the running app showed the outline clean.
 - **Known cost.** Committed evidence pictures taken before this keep their bars until their suites are regenerated.
+
+## Only the Welcome Page is reachable while it covers Today (2026-12-17)
+
+While the Welcome Page was up, VoiceOver and other assistive tech could still reach Today behind it: XCUITest read Start, the five duration chips, "Different workout", "Log outside activity" and all four tabs there, the Profile tab reading as hittable.
+Today is built behind the page so it loads while the user reads (US-HO01), and nothing hid it from the accessibility tree.
+- **Where.** Each tab in `MainTabsView` carries an invisible UIKit view behind it that finds the tab bar controller it is shown in and sets `accessibilityElementsHidden` on every view directly under the controller's view while the page is up (`isRevealed` false), clearing it when the page leaves at the end of its fade, so the page and Today trade places in the tree at once; what is drawn is unchanged.
+  SwiftUI's `.accessibilityHidden` on the `TabView` hid none of those controls, since the tabs and the tab bar are UIKit views, and neither did the flag on the controller's own view; the views under it are the tabs' container and the tab bar's, the floating bar at the top on an iPad.
+  Clearing the flag posts a screen change, so VoiceOver moves to Today.
+- **Evidence.** `WelcomePageUITests.testOnlyThePageIsReachableWhileItCoversToday` reads only "Let's go" and no tab bar with the page up, again after a trip to the background, and the tabs and Today's controls after "Let's go"; it fails on the code before this change, and passes on an iPhone 17 and an iPad Pro 11-inch Simulator on iOS 27.2.
+- **Not checked.** XCUITest reads the app's accessibility tree, where the hidden views are gone, but VoiceOver does not run in the Simulator, so swiping through the page with VoiceOver on a device is still owed.
