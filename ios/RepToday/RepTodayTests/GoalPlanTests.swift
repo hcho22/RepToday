@@ -327,7 +327,8 @@ final class GoalPlanTests: XCTestCase {
     /// Intent (ADR-0037): the Strength date assumes the user meets their weekly goal, now 2. Nine weeks of
     /// Mondays and Thursdays that clear every foundation leave only the phase between the user and Single-Arm
     /// Supine Floor Row: under the goal of 2 the score already holds the bar, so the date is the ladder's own,
-    /// while under the earlier goal of 3 the same history waits weeks for the score.
+    /// while under the earlier goal of 3 the same history scores 59 and waits 11 days more for the score. The
+    /// plan reads the goal twice, for today's reading and for the weeks still owed, and either one moves the date.
     func testTheStrengthDateReadsTheTwoSessionWeek() async throws {
         let library = try await GoalPlanFixtures.library()
         let twiceAWeek = (0..<9).flatMap { weeksBack in
