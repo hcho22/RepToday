@@ -49,7 +49,8 @@ protocol WorkoutEngineProtocol {
     /// Assembles a complete session for `trainingDay` (ADR-0012); `nil` lets the Rotation decide. Today
     /// passes the Rest Day's "Train anyway" group here. `history` is the full log history the Rotation
     /// replays (a Cycle reaches back past any bounded window) together with the logged Outside
-    /// `activities` (decision 21); every other step reads `recentLogs`.
+    /// `activities` (decision 21), and the Return reads it for the rhythm of a window too sparse to show
+    /// one; every other step reads `recentLogs`.
     func generateWorkout(
         requestedMinutes: Int,
         user: User,

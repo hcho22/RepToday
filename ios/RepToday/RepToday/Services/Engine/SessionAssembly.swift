@@ -214,10 +214,12 @@ enum SessionAssembly {
     /// `history` is the full log history the Rotation replays (for today's group and the Cycle the Core
     /// Sprinkle rotates on): a Cycle's alignment reaches back to the first Training Day, so a bounded
     /// window would start the replay mid-Cycle. `nil` means `recentLogs` already is the full history.
-    /// Every other step reads `recentLogs`.
+    /// The Return also reads it for the rhythm of a window too sparse to show one (`ReturnOverride`);
+    /// every other step reads `recentLogs`.
     ///
     /// `sessionPolicy` carries the levers Step 6 reads (`progressionRate`) and the cold-start contract.
-    /// The Return and its Re-entry Ramp are read from `recentLogs` (`ReturnOverride`).
+    /// The Return and its Re-entry Ramp are read from `recentLogs` (`ReturnOverride`), the Return's rhythm
+    /// from `history` when `recentLogs` holds fewer than three session days.
     ///
     /// `variation` is the Ready Screen's **Different workout** request (`SessionVariation`): the moves
     /// earlier presses showed are ranked behind their alternatives wherever the plan has a choice (which

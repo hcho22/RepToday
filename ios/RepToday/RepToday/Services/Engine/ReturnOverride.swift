@@ -47,8 +47,9 @@ enum ReturnOverride {
     /// or less - stays on the week-long floor, while a steady once-a-week rhythm needs 11 days.
     static let rhythmGapMultiplier = 1.5
 
-    /// The fewest gaps between session days that show a rhythm: three session days. With fewer, the
-    /// week-long floor alone decides.
+    /// The fewest gaps between session days that show a rhythm: three session days. With fewer in the
+    /// window, the latest three in the whole history show it; with fewer there too, the week-long floor
+    /// alone decides.
     static let rhythmMinimumGaps = 2
 
     /// Sessions the Re-entry Ramp walks difficulty back up over after a Return (PRD provisional 3): the
