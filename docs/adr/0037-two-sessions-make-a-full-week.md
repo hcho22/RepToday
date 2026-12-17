@@ -53,4 +53,4 @@ Adult activity guidelines ask for muscle-strengthening work on 2 or more days a 
 - Once a week still stays below twice a week (ADR-0036): it peaks at 50, never reaches the bar, and never scores above twice a week on any day (`OnceAWeekTrainingTests`, `TwiceAWeekStrengthTests`).
 - The bar still asks for steady practice: weeks of two, two and one in turn read about 88, but weeks of two and one in turn read about 78, under it.
 - The stored score on an existing account rises at its next completed session, and the Coach reads the old score until then; an earned Strength Phase is never revoked, so nothing goes down.
-- `longestChain`, the run of on-goal weeks, counts weeks of two sessions as on goal from now on, recounted from the whole history at the next save.
+- `longestChain`, the run of on-goal weeks, counts weeks of two sessions as on goal from now on, recounted from the whole history at the next completed session.
