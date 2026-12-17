@@ -322,7 +322,7 @@ So every launch in that suite carries consent-off **or** the probe, and neither 
 `XCUIApplication` is a framework type any file can still construct, so the guarantee is "cannot ship a bypass" rather than "cannot type one": `UITestLaunchGuardTests` (`RepTodayTests/UITestLaunchGuardTests.swift`, in the unit bundle so it runs on the routinely-run `-scheme RepToday test` gate) scans every `RepTodayUITests` source and fails that run if `XCUIApplication(` is constructed anywhere but `TestApp.swift`.
 That build guard replaced the retired runtime detector, which only detected a bypass after the fact and had a verified blind spot - a standalone bare `app.launch()` as a test's only launch; a source scan has no launch orderings to miss.
 See `docs/test-coverage.md` for which leg carries which guard, why each of those details is there rather than obvious, and the coverage the guard honestly has.
-It needs **Node.js 20+** and npm (vitest ^4 requires Node 20+, which is what CI pins); the npm project is at the repo root rather than inside `convex/`, because Convex bundles every file under the functions directory.
+It needs **Node.js 22+** and npm (the `convex` package dropped Node 20 in 1.49; CI runs Node 24); the npm project is at the repo root rather than inside `convex/`, because Convex bundles every file under the functions directory.
 
 ```bash
 npm install
@@ -334,6 +334,7 @@ npx convex data events    # read rows back
 ```
 
 `convex/_generated/` is committed, so `npm run typecheck` and `npm test` both work in a fresh clone with no deployment configured (the two `npx convex` commands do need one).
+`convex.json` sets `aiFiles.enabled` to `false`: from `convex` 1.51.2 on, `npx convex dev` and `npx convex codegen` run by a coding agent otherwise append a Convex section to `AGENTS.md`, which keeps its own maintenance rules.
 US-T04 added the behavioural boundary suite (`convex/http.test.ts`), and the US-T13 harness now also tests its indexed internal read (`convex/reconcile.query.test.ts`) and pure tabulator (`convex/reconcile/tabulate.test.ts`). All run in process against no deployment; `.github/workflows/ci.yml` runs them (with `npm run typecheck`) on every PR into `main`. Production operators use `tools/validate-production-telemetry.sh` for the authenticated sink boundary and stable-`eventId` duplicate replay, and `tools/validate-release-telemetry-client.sh` for the real Release client. The private archive command invokes the first check as a mandatory backend-first prerequisite; deployment steps and sanitized results are in `artifacts/reports/production-telemetry/validation.md`.
 
 ### Continuous integration

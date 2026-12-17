@@ -54,8 +54,8 @@ jobs:
   # ---------------------------------------------------------------------------
   # Toolchain 1: Convex telemetry sink (repo root, TypeScript) - Linux.
   # convex-test runs in-process in edge-runtime: no network, no deployment, no
-  # secrets. Node is pinned explicitly (repo has no version pin; vitest ^4 needs
-  # Node 20+).
+  # secrets. Node is pinned explicitly (repo has no version pin; the convex
+  # package needs Node 22+ since 1.49).
   # ---------------------------------------------------------------------------
   sink:
     name: Convex sink (typecheck + vitest)
@@ -67,7 +67,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
