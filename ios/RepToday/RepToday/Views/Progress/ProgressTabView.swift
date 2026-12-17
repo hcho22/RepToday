@@ -1606,9 +1606,9 @@ private struct PhaseProgressCard: View {
         let threshold = Int(progress.scoreThreshold.rounded())
         let score = Int(progress.currentScore.rounded())
         if progress.meetsScoreThreshold {
-            return "Session consistency \(score), holding above \(threshold). Sustain it across \(progress.requiredWeeks) weeks."
+            return "Session consistency \(score), holding above \(threshold). Sustain it across \(progress.requiredWeeks) weeks. \(progress.weeklyGoalSentence)"
         }
-        return "Session consistency \(score), building toward \(threshold)+. That's the bar to sustain."
+        return "Session consistency \(score), building toward \(threshold)+. \(progress.weeklyGoalSentence)"
     }
 
     private var consistencyAccessibility: String {

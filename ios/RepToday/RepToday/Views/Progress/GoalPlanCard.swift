@@ -55,7 +55,7 @@ enum GoalPlanCopy {
             parts.append("Steady practice: \(progress.weeksSustained) of \(progress.requiredWeeks) weeks.")
         }
         if !progress.meetsScoreThreshold {
-            parts.append("Session consistency: \(Int(progress.currentScore)), building toward \(Int(progress.scoreThreshold)).")
+            parts.append("Session consistency: \(Int(progress.currentScore)), building toward \(Int(progress.scoreThreshold)). \(progress.weeklyGoalSentence)")
         }
         let foundations = progress.foundations.filter { !$0.isCleared }.map { foundation -> String in
             guard foundation.clearedLineCount > 0 else { return foundation.foundation.displayName }

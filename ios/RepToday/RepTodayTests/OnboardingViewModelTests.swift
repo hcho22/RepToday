@@ -217,6 +217,8 @@ final class OnboardingViewModelTests: XCTestCase {
         let saved = try await users.currentUser()
         XCTAssertEqual(saved?.id, "onboarding-test-user")
         XCTAssertEqual(saved?.duration.defaultMinutes, 15)
+        // ADR-0037: a new account counts two sessions as a full week.
+        XCTAssertEqual(saved?.consistency.weeklyGoal, 2)
         XCTAssertNil(vm.errorMessage)
     }
 

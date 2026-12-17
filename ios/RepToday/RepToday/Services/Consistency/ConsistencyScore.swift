@@ -36,8 +36,10 @@ enum ConsistencyScore {
 
     // MARK: - Tuning constants
 
-    /// Target sessions per week when the caller does not override it (matches `Consistency.weeklyGoal`).
-    static let defaultWeeklyGoal = 3
+    /// Sessions that make a full week, for every account (ADR-0037): two, the muscle-strengthening days a week
+    /// adult activity guidelines ask for. Onboarding writes it; a record saved under the earlier 3 reads as it
+    /// (`Consistency.init(from:)`).
+    static let defaultWeeklyGoal = 2
 
     /// The number of recent weeks the rolling average spans. Weeks older than this fall out of the
     /// window entirely, so the score reflects recent behavior; the window still starts no earlier

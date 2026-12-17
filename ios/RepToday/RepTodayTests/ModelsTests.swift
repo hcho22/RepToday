@@ -56,6 +56,30 @@ final class ModelsTests: XCTestCase {
         assertRoundTrip(makeConsistency())
     }
 
+    /// Intent (ADR-0037): two sessions make a full week, and the 3 every account was given before it moves to 2.
+    /// A record saved before ADR-0037 carries no revision.
+    func testAWeeklyGoalOf3SavedBeforeTheTwoSessionWeekReadsAs2() throws {
+        let legacy = Data(#"{"weeklyGoal":3,"score":67,"workoutsThisWeek":2,"longestChain":4,"totalWorkoutsCompleted":30,"totalMinutesExercised":450}"#.utf8)
+        let decoded = try JSONDecoder().decode(Consistency.self, from: legacy)
+        XCTAssertEqual(decoded.weeklyGoal, 2)
+        XCTAssertEqual(decoded.weeklyGoalRevision, Consistency.legacyWeeklyGoalRevision)
+        XCTAssertEqual(decoded.score, 67)
+        XCTAssertEqual(decoded.longestChain, 4)
+    }
+
+    /// A 3 saved under the current rule is a goal someone chose, and stays 3.
+    func testAWeeklyGoalSavedUnderTheCurrentRuleIsKept() throws {
+        let current = Data(#"{"weeklyGoal":3,"weeklyGoalRevision":1,"score":67,"workoutsThisWeek":2,"longestChain":4,"totalWorkoutsCompleted":30,"totalMinutesExercised":450}"#.utf8)
+        let decoded = try JSONDecoder().decode(Consistency.self, from: current)
+        XCTAssertEqual(decoded.weeklyGoal, 3)
+        XCTAssertEqual(decoded.weeklyGoalRevision, Consistency.currentWeeklyGoalRevision)
+    }
+
+    func testAConsistencyRecordSavesItsWeeklyGoalRevision() throws {
+        let json = try XCTUnwrap(String(data: JSONEncoder().encode(makeConsistency()), encoding: .utf8))
+        XCTAssertTrue(json.contains(#""weeklyGoalRevision":1"#), json)
+    }
+
     // MARK: - Why / Duration / ColdStart (v6, US-D01)
 
     func testWhyRoundTripWithBias() {

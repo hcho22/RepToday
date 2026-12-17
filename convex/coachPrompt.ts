@@ -200,7 +200,7 @@ export function contextMessage(records: ContextRecords): string {
   const consistency = asRecord(records.profile?.consistency);
   if (consistency !== undefined && typeof consistency.score === "number") {
     lines.push(
-      `- Consistency: ${Math.round(consistency.score)} out of 100; weekly goal ${number(consistency.weeklyGoal) ?? 3} sessions; ` +
+      `- Consistency: ${Math.round(consistency.score)} out of 100; weekly goal ${weeklyGoal(consistency)} sessions; ` +
         `${number(consistency.totalWorkoutsCompleted) ?? 0} sessions completed in all.`,
     );
   }
@@ -320,6 +320,22 @@ const LEVELS: FitnessLevel[] = ["beginner", "intermediate", "advanced"];
 /** The fitness level the user's synced profile records, or `undefined`. */
 export function profileFitnessLevel(profile: Record<string, unknown> | null): FitnessLevel | undefined {
   return fitnessLevel(asRecord(profile?.profile)?.fitnessLevel);
+}
+
+/** Sessions that make a full week for every account (ADR-0037), as the app's `ConsistencyScore.defaultWeeklyGoal`. */
+const WEEKLY_GOAL = 2;
+/** The goal every account was given before ADR-0037; a record saved then carries no `weeklyGoalRevision`. */
+const LEGACY_WEEKLY_GOAL = 3;
+
+/**
+ * The weekly goal a synced profile means, by the app's own rule (`Consistency.init(from:)`): a record an
+ * older app saved, with no revision, holds the old default 3, which now reads as 2.
+ */
+export function weeklyGoal(consistency: Record<string, unknown>): number {
+  const stored = number(consistency.weeklyGoal);
+  if (stored === undefined) return WEEKLY_GOAL;
+  const revision = number(consistency.weeklyGoalRevision) ?? 0;
+  return revision < 1 && stored === LEGACY_WEEKLY_GOAL ? WEEKLY_GOAL : stored;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {

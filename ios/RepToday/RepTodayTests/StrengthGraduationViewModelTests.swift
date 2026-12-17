@@ -387,6 +387,62 @@ final class StrengthGraduationViewModelTests: XCTestCase {
         )
     }
 
+    // MARK: - The weekly goal moves to two (ADR-0037)
+
+    /// Intent (ADR-0037): an existing user who trains twice a week and qualifies under the two-session week earns
+    /// the Strength Phase on their next open: their stored weekly goal of 3 reads as 2 when it is decoded, so the
+    /// existing reconciliation qualifies them. The user record is written as a build before ADR-0037 saved it (a
+    /// weekly goal of 3, no revision) into the Core Data store, beside thirteen weeks of Monday-and-Thursday
+    /// sessions the production engine played.
+    func testAnExistingTwiceAWeekUserWithAStoredGoalOf3EarnsTheStrengthPhaseOnOpen() async throws {
+        let played = try await SteadyTraining.play(
+            user: SteadyTraining.newUser(level: .beginner),
+            minutes: 15,
+            days: 0..<(13 * 7),
+            sessionDays: [0, 3]
+        )
+        let lastDay = SteadyTraining.day(of: try XCTUnwrap(played.logs.last).completedAt)
+        let asOf = SteadyTraining.date(day: lastDay)
+        let exerciseService = try MockExerciseService()
+        let library = try await exerciseService.exercises()
+        XCTAssertEqual(
+            PhaseEvaluator.evaluate(logs: played.logs, weeklyGoal: 3, library: library, level: .beginner, asOf: asOf, calendar: SteadyTraining.calendar),
+            .discipline,
+            "under a weekly goal of 3 this history never qualifies, so only the move can earn it"
+        )
+
+        let persistence = MockPersistence.controller()
+        let context = persistence.viewContext
+        let userService = CoreDataUserService(context: context)
+        let workoutLogService = CoreDataWorkoutLogService(context: context)
+        var stored = SteadyTraining.newUser(level: .beginner)
+        stored.consistency.score = 67
+        try await userService.save(stored)
+        try await context.perform {
+            let record = try XCTUnwrap(try context.fetch(CDUser.fetchRequest()).first)
+            record.consistencyData = Data(
+                #"{"weeklyGoal":3,"score":67,"workoutsThisWeek":2,"longestChain":0,"totalWorkoutsCompleted":26,"totalMinutesExercised":390}"#.utf8
+            )
+            try context.save()
+        }
+        for log in played.logs {
+            try await workoutLogService.save(log)
+        }
+
+        let viewModel = StrengthGraduationViewModel(
+            userService: userService,
+            workoutLogService: workoutLogService,
+            phaseService: PhaseEvaluatorService(exerciseService: exerciseService, now: { asOf }, calendar: SteadyTraining.calendar)
+        )
+        await viewModel.evaluate()
+
+        let loaded = try await userService.currentUser()
+        let reloaded = try XCTUnwrap(loaded)
+        XCTAssertTrue(viewModel.earnedStrength)
+        XCTAssertEqual(reloaded.phase, .strength)
+        XCTAssertEqual(reloaded.consistency.weeklyGoal, 2)
+    }
+
     // MARK: - End to end over the real evaluator + real catalog (the PRD Validation setup)
 
     /// Logs that have just crossed the real earn threshold - sustained consistency over the full window

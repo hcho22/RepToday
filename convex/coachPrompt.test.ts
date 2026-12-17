@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import internalWords from "../proxy/coach-internal-words.json";
-import { catalogMessage, COACH_INSTRUCTIONS, contextMessage, houseStyle } from "./coachPrompt";
+import { catalogMessage, COACH_INSTRUCTIONS, contextMessage, houseStyle, weeklyGoal } from "./coachPrompt";
 import { SERVED_CATALOG } from "./coachCatalog";
 
 /**
@@ -91,6 +91,7 @@ describe("contextMessage", () => {
     expect(SAMPLE_CONTEXT).toContain("- Age group: adult (18 or over).");
     expect(SAMPLE_CONTEXT).toContain("- They are working toward the Strength Phase.");
     expect(SAMPLE_CONTEXT).toContain("- Consistency: 64 out of 100");
+    expect(SAMPLE_CONTEXT).toContain("weekly goal 2 sessions");
     expect(SAMPLE_CONTEXT).toContain("- Injury areas they flagged: wrists.");
     expect(SAMPLE_CONTEXT).toContain("- Focus Areas: back, abs.");
     expect(SAMPLE_CONTEXT).toContain("Today is a Rest Day; the next Training Day is Legs");
@@ -214,5 +215,22 @@ describe("sessions top out at 30 minutes (US-SC07)", () => {
     expect(summary(60)).toContain("- Usual session length: 30 minutes.");
     expect(summary(45)).toContain("- Usual session length: 30 minutes.");
     expect(summary(15)).toContain("- Usual session length: 15 minutes.");
+  });
+});
+
+// ADR-0037: two sessions make a full week. A profile an older app saved still holds the old default 3 with
+// no revision, and the Coach must read it as the app does.
+describe("weeklyGoal", () => {
+  test("reads the old default 3 an older app saved as 2", () => {
+    expect(weeklyGoal({ weeklyGoal: 3 })).toBe(2);
+  });
+
+  test("keeps a goal saved under the current rule, 3 included", () => {
+    expect(weeklyGoal({ weeklyGoal: 2, weeklyGoalRevision: 1 })).toBe(2);
+    expect(weeklyGoal({ weeklyGoal: 3, weeklyGoalRevision: 1 })).toBe(3);
+  });
+
+  test("falls back to 2 when the profile holds no goal", () => {
+    expect(weeklyGoal({})).toBe(2);
   });
 });
