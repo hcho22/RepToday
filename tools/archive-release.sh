@@ -5,8 +5,9 @@
 # ADR-0016) sign-in is required, so the archived app must carry the production Clerk publishable key
 # (`pk_live_`) and the Convex URL it syncs to (`REPTODAY_CLERK_PUBLISHABLE_KEY` and
 # `REPTODAY_CONVEX_URL` in `ios/RepToday/project.yml`, set when the production backend is released). The token never appears in source, the generated Xcode
-# project, a committed xcconfig, or this command's arguments: xcodebuild receives only the path to
-# a mode-600 temporary xcconfig, which is removed on every exit.
+# project, a committed xcconfig, this command's arguments or its output: xcodebuild receives only the
+# path to a mode-600 temporary xcconfig, which is removed on every exit, and both of xcodebuild's
+# output streams pass through a filter that replaces the value with <redacted>.
 
 set -euo pipefail
 set +x
@@ -60,15 +61,38 @@ fi
 umask 077
 printf 'REPTODAY_ANALYTICS_SECRET = %s\n' "$secret" > "$private_xcconfig"
 
-xcodebuild \
-    -project "$repo_root/ios/RepToday/RepToday.xcodeproj" \
-    -scheme RepToday \
-    -configuration Release \
-    -destination 'generic/platform=iOS' \
-    -archivePath "$archive_path" \
-    -xcconfig "$private_xcconfig" \
-    archive \
-    "$@"
+# xcodebuild prints every setting of an -xcconfig file before it builds ("Build settings from
+# configuration file"), so without this filter the token would reach the terminal and any log the
+# output is redirected to. The filter reads the value from the private xcconfig, never from an
+# argument or the environment, and fails closed: if it cannot read the value, the archive stops.
+redact_secret() {
+    /usr/bin/perl -e '
+        open(my $xcconfig, "<", $ARGV[0]) or die "error: cannot read the private xcconfig\n";
+        my ($secret) = map { /^REPTODAY_ANALYTICS_SECRET = (\S+)$/ ? $1 : () } <$xcconfig>;
+        close($xcconfig);
+        defined $secret or die "error: the private xcconfig holds no token\n";
+        $| = 1;
+        while (my $line = <STDIN>) {
+            $line =~ s/\Q$secret\E/<redacted>/g;
+            print $line;
+        }
+    ' "$private_xcconfig"
+}
+
+# Standard output and standard error keep their own streams, each through its own filter: the
+# inner pipe carries xcodebuild's standard error, and fd 3 carries its standard output to the outer
+# pipe. pipefail and set -e still stop the script with xcodebuild's status when the archive fails.
+{
+    xcodebuild \
+        -project "$repo_root/ios/RepToday/RepToday.xcodeproj" \
+        -scheme RepToday \
+        -configuration Release \
+        -destination 'generic/platform=iOS' \
+        -archivePath "$archive_path" \
+        -xcconfig "$private_xcconfig" \
+        archive \
+        "$@" 2>&1 1>&3 3>&- | redact_secret 3>&- >&2
+} 3>&1 | redact_secret
 
 archive_plist="$archive_path/Products/Applications/RepToday.app/Info.plist"
 if [[ ! -f "$archive_plist" ]]; then
