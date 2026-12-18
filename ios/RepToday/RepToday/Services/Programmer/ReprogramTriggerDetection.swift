@@ -50,7 +50,8 @@ enum ReprogramTriggerDetection {
     /// Pure and deterministic for a given `(user, recentLogs, history, library, asOf)`. `library` is the
     /// validated catalog, needed only to resolve advancement criteria and chain position for the
     /// Physical Stall signal; the other three triggers read logs and the injected clock alone. `history` is
-    /// the whole log history, read only by the Return for the rhythm of a sparse window.
+    /// the whole log history, read only by the Return for the time since the last session and the rhythm
+    /// of a sparse window.
     ///
     /// Trigger Precedence is enforced here: if `disengagement` is due, `physicalStall` is dropped.
     static func dueTriggers(

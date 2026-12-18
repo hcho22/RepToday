@@ -87,13 +87,13 @@ final class ReturnOverrideTests: XCTestCase {
     func testNoHistoryIsNotReturn() {
         XCTAssertFalse(ReturnOverride.isReturn(recentLogs: [], history: [], asOf: asOf, calendar: calendar),
                        "a fresh user with no history is never returning")
-        XCTAssertNil(ReturnOverride.daysSinceLastSession(recentLogs: [], asOf: asOf, calendar: calendar))
+        XCTAssertNil(ReturnOverride.daysSinceLastSession(in: [], asOf: asOf, calendar: calendar))
     }
 
     func testDaysSinceLastSessionUsesMostRecent() {
         // The most recent session (2 days ago) defines the gap, not the oldest (20 days ago).
         let logs = [log(daysAgo: 20), log(daysAgo: 2), log(daysAgo: 15)]
-        XCTAssertEqual(ReturnOverride.daysSinceLastSession(recentLogs: logs, asOf: asOf, calendar: calendar), 2)
+        XCTAssertEqual(ReturnOverride.daysSinceLastSession(in: logs, asOf: asOf, calendar: calendar), 2)
         XCTAssertFalse(ReturnOverride.isReturn(recentLogs: logs, history: logs, asOf: asOf, calendar: calendar),
                        "a recent session among older ones is not a Return")
     }
@@ -209,6 +209,30 @@ final class ReturnOverrideTests: XCTestCase {
         XCTAssertTrue(isReturn(windowDaysAgo: [10, 38, 66, 68, 69], olderDaysAgo: [97, 125, 153]))
     }
 
+    // MARK: - A last session older than the window (ADR-0036, amended 2026-12-18)
+
+    /// The time since the last session is read from the whole history, so someone back after twelve weeks
+    /// away from three sessions a week - their last session 87 days ago, before the engine's 70-day window -
+    /// is coming back, exactly as they would be after three weeks. Someone with no rhythm on record (two
+    /// session days in their whole history) is coming back after 100 days too.
+    func testALastSessionOlderThanTheWindowIsStillAReturn() {
+        XCTAssertTrue(isReturn(windowDaysAgo: [], olderDaysAgo: weeklySessionsDaysAgo([87, 89, 91], weeks: 12)))
+        XCTAssertTrue(isReturn(windowDaysAgo: [], olderDaysAgo: [100, 103]))
+        XCTAssertEqual(
+            ReturnOverride.daysSinceLastSession(in: [87, 89, 91].map { log(daysAgo: $0) }, asOf: asOf, calendar: calendar),
+            87
+        )
+    }
+
+    /// A steady rhythm slower than the window is still the user's own rhythm once the gap is read from the
+    /// whole history: every 80 days is not a Return 80 or 119 days after the last session, and is one at
+    /// 120, one and a half times the usual gap.
+    func testARhythmSlowerThanTheWindowKeepsItsOwnReturnGap() {
+        XCTAssertFalse(isReturn(windowDaysAgo: [], olderDaysAgo: [80, 160, 240]), "on schedule")
+        XCTAssertFalse(isReturn(windowDaysAgo: [], olderDaysAgo: [119, 199, 279]), "39 days late")
+        XCTAssertTrue(isReturn(windowDaysAgo: [], olderDaysAgo: [120, 200, 280]), "40 days late")
+    }
+
     // MARK: - Difficulty cap
 
     func testReturnPoolCapsDifficulty() {
@@ -283,7 +307,7 @@ final class ReturnOverrideTests: XCTestCase {
     func testARecoveryFlowCountsTowardNoReturnRule() {
         let recovery = TrainingDayFixtures.recoveryLog(completedAt: date(daysAgo: 1))
         XCTAssertTrue(ReturnOverride.isReturn(recentLogs: [log(daysAgo: 10), recovery], history: [log(daysAgo: 10), recovery], asOf: asOf, calendar: calendar))
-        XCTAssertEqual(ReturnOverride.daysSinceLastSession(recentLogs: [log(daysAgo: 10), recovery], asOf: asOf, calendar: calendar), 10)
+        XCTAssertEqual(ReturnOverride.daysSinceLastSession(in: [log(daysAgo: 10), recovery], asOf: asOf, calendar: calendar), 10)
 
         let ramp = [returnLog(daysAgo: 3), log(daysAgo: 2), recovery]
         XCTAssertEqual(ReturnOverride.rampSessionsRemaining(recentLogs: ramp), ReturnOverride.rampSessions - 1)

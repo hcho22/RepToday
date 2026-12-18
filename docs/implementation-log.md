@@ -2445,6 +2445,7 @@ Before this, someone training steadily every 24 to 56 days had no rhythm on reco
   Three a week for 30 weeks, then every 28 days: two Returns, then ordinary sessions.
 - **Evidence.** `RareRhythmTrainingTests` plays each schedule through the production services (`SteadyTraining`), and `ReturnOverrideTests` pins the rule (every four weeks read from the history, a break from a faster rhythm still a Return, a window of three or more session days read whole).
 - **Known cost.** A last session older than the 70 days is still no Return, and the Programmer's `return` trigger still fires on a new user's second and third sessions a week or more apart, which only seeds a policy field the engine no longer reads.
+  The first is closed by "A break longer than 70 days is a Return" below.
 
 ## Two sessions make a full week (ADR-0037, 2026-12-17)
 
@@ -2513,3 +2514,13 @@ The score read the 8 most recent calendar weeks, so after a break it read the co
 - **After.** Played through the production services at 15 minutes, Mondays for 30 weeks, six or nine weeks away, then Mondays again scores 50 on the Return session and never earns the Strength Phase; two sessions in the week back score 61; three a week with three weeks away earns it at intermediate on day 70, against day 49 for steady three a week and day 63 before this change.
 - **Evidence.** `BreakStrengthTrainingTests` (the playthroughs, written to the `break-strength` evidence folder), `ConsistencyScoreTests` (the comeback week reads the score left with; the weeks read reach past the break) and `PhaseEvaluatorTests` (weeks away a Return closed are not weeks of practice).
 - **Known cost.** A user back from a break may see Progress's steady-practice count lower than before, and `longestChain` still counts a Return's week as on goal.
+
+## A break longer than 70 days is a Return (ADR-0036 amendment, 2026-12-18)
+
+`ReturnOverride.isReturn` reads the time since the last session from the whole history instead of the 70-day window, so the first session after more than 70 days away is a Return, as after any shorter break from the user's rhythm.
+Before this, a last session older than the window read as none: the first session back was ordinary (no difficulty cap, a Practice Movement, no Re-entry Ramp), its empty weeks were not excused (score 11 with a weekly goal of 2), and a second session a week or more later became the Return instead.
+- **Where.** `isReturn` passes `history` to `daysSinceLastSession(in:)`; `SessionAssembly` and the Programmer's `dueTriggers` already hand it the whole history, so the engine and the `return` trigger move together.
+  The rhythm is read as before (the window when it holds three session days, else the three latest in the history), so a steady rhythm slower than the window keeps its own Return gap, and anyone whose last session is inside the window is unchanged.
+- **After.** Three sessions a week for 12 weeks, 12 weeks away: the first session back is a Return at every level, served at difficulty 2 or less with no Practice Movement, scored 100, and the sessions after it are ordinary.
+  Mondays for 30 weeks, 12 weeks away: the first Monday back is a Return scored 50, as every week of that rhythm is under ADR-0038, and the user stays in the Discipline Phase.
+- **Evidence.** `LongBreakTrainingTests` plays both through the production services (`SteadyTraining`), and `ReturnOverrideTests` pins the rule (a last session 87 or 100 days ago is a Return; every 80 days is a Return only from 120).

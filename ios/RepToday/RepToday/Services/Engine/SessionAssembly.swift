@@ -214,12 +214,13 @@ enum SessionAssembly {
     /// `history` is the full log history the Rotation replays (for today's group and the Cycle the Core
     /// Sprinkle rotates on): a Cycle's alignment reaches back to the first Training Day, so a bounded
     /// window would start the replay mid-Cycle. `nil` means `recentLogs` already is the full history.
-    /// The Return also reads it for the rhythm of a window too sparse to show one (`ReturnOverride`);
-    /// every other step reads `recentLogs`.
+    /// The Return also reads it for the time since the last session and for the rhythm of a window too
+    /// sparse to show one (`ReturnOverride`); every other step reads `recentLogs`.
     ///
     /// `sessionPolicy` carries the levers Step 6 reads (`progressionRate`) and the cold-start contract.
-    /// The Return and its Re-entry Ramp are read from `recentLogs` (`ReturnOverride`), the Return's rhythm
-    /// from `history` when `recentLogs` holds fewer than three session days.
+    /// The Return's time since the last session is read from `history` (`ReturnOverride`), its rhythm from
+    /// `recentLogs` (from `history` when `recentLogs` holds fewer than three session days), and its Re-entry
+    /// Ramp from `recentLogs`.
     ///
     /// `variation` is the Ready Screen's **Different workout** request (`SessionVariation`): the moves
     /// earlier presses showed are ranked behind their alternatives wherever the plan has a choice (which
@@ -451,7 +452,8 @@ enum SessionAssembly {
     /// only in the steady state - a Return is suppressed while cold-start still owns the first sessions.
     /// The single source of truth for the Return rails in `planSession` and the `Workout.wasReturn` flag.
     /// `history` is the whole log history (nil when the caller has only `recentLogs`), which tells the
-    /// rhythm of a user whose window holds too few sessions (`ReturnOverride.usualGapDays`).
+    /// time since the last session, however long ago it was, and the rhythm of a user whose window holds
+    /// too few sessions (`ReturnOverride.isReturn`).
     static func isReturnSession(
         user: User,
         recentLogs: [WorkoutLog],
