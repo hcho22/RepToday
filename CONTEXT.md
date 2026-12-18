@@ -109,7 +109,7 @@ Each foundation's counting ladder:
   Hinge side: either hinge-family chain (bridge or hip).
 - **Core** - any core chain.
 
-The Strength Phase is earned when all four foundations are cleared and the Consistency Score has been sustained above 80 for about eight weeks, which two sessions a week holds, since two sessions make a full week for everyone ([ADR-0037](docs/adr/0037-two-sessions-make-a-full-week.md)); an earned Strength Phase is never revoked, so a change to the foundations can only change what a Discipline user still has to clear.
+The Strength Phase is earned when all four foundations are cleared and the Consistency Score has been sustained above 80 for about eight weeks of practice, which two sessions a week holds, since two sessions make a full week for everyone ([ADR-0037](docs/adr/0037-two-sessions-make-a-full-week.md)); an earned Strength Phase is never revoked, so a change to the foundations can only change what a Discipline user still has to clear.
 Pull's ladder ends at Single-Arm Supine Floor Row with no locked Strength-Phase rung, because a Pull top rung needs equipment and the zero-equipment rule stands until the planned Phase 2 equipment work.
 The bridge ladder likewise ends at Long-Lever Single-Leg Bridge, since the Nordic curls above it needed something to hold the feet down ([ADR-0020](docs/adr/0020-push-ladder-from-standard-burpee-no-nordic.md)).
 A user who was on a removed rung stands on the closest rung they still get on the same ladder (Standard Push-Up, or Long-Lever Single-Leg Bridge) and clears it on its own logs.
@@ -197,7 +197,7 @@ The first session after a break from the user's own rhythm: at least 7 days sinc
 Someone who trains every Monday keeps their rhythm, so their sessions are not Returns; 11 days or more since the last one is.
 Someone who trains every four weeks keeps theirs too; 42 days or more is a Return.
 A Return serves easy work (difficulty capped at 2, volume eased, no **Practice Movement**), the three sessions after it are its Re-entry Ramp, and none of the four counts toward climbing a ladder.
-The Consistency Score counts the week of a Return as a full show-up and excuses the empty weeks the Return closed.
+A break neither costs nor earns consistency: the empty weeks a Return closed take no place in the Consistency Score or in the Strength Phase's eight weeks, and the week of the Return counts as the score the user left with, or as what it holds when that is more ([ADR-0038](docs/adr/0038-a-break-neither-costs-nor-earns-consistency.md)).
 Cold start owns a new user's first sessions, so none of them is a Return.
 The owning code is `Services/Engine/ReturnOverride.swift`.
 

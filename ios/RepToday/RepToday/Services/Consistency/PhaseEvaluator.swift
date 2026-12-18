@@ -12,7 +12,8 @@ import Foundation
 ///   `consistencyThreshold` (80) over a rolling `sustainedWeeks` window (~8 weeks). Because the
 ///   score is itself a recency-weighted rolling average, a single strong week cannot clear the bar:
 ///   the user must also have been active across the full window (`activeWeekSpan >= sustainedWeeks`),
-///   so "sustained over ~8 weeks" is real, not a hot streak.
+///   so "sustained over ~8 weeks" is real, not a hot streak. Weeks away that a Return closed count
+///   toward neither (ADR-0038).
 /// - **Competence** - the user has cleared every **foundation** (`StrengthFoundation`: Push, Pull,
 ///   Legs, Core). A foundation clears when each of its lines does, and a line clears when **any rung** of
 ///   one of its counting chains is cleared, so a user who started above the entry rung still clears it.
@@ -118,19 +119,17 @@ enum PhaseEvaluator {
         )
     }
 
-    /// The number of whole weeks from the user's first logged activity through `asOf`, inclusive
-    /// (1 when all activity is in the current week). Future-dated logs are ignored so a clock skew
-    /// cannot inflate the span. `0` when there is no activity at all.
+    /// The weeks of practice from the user's first session through `asOf`, inclusive (1 when all
+    /// activity is in the current week): every whole week of that span except the empty weeks a Return
+    /// closed, the same weeks the score reads (`ConsistencyScore.weeksOfPractice`), so time away never
+    /// counts toward the window (ADR-0038). Future-dated logs are ignored so a clock skew cannot inflate
+    /// the span. `0` when there is no activity at all.
     private static func activeWeekSpan(
         logs: [WorkoutLog],
         asOf: Date,
         calendar: Calendar
     ) -> Int {
-        let weekOffsets = logs
-            .map { weeksAgo($0.completedAt, from: asOf, calendar) }
-            .filter { $0 >= 0 }
-        guard let oldest = weekOffsets.max() else { return 0 }
-        return oldest + 1
+        ConsistencyScore.weeksOfPractice(logs: logs, asOf: asOf, calendar: calendar)
     }
 
     // MARK: - Competence signal
@@ -144,20 +143,6 @@ enum PhaseEvaluator {
         level: FitnessLevel
     ) -> Bool {
         line.countingExercises(in: library).contains { RepGrammar.hasClearedFoundation($0, in: logs, level: level) }
-    }
-
-    // MARK: - Week math
-
-    /// Whole weeks between `date` and `asOf` (0 = same week), mirroring `ConsistencyScore` so the
-    /// span and the score agree on week boundaries. Negative for a future-dated log (callers discard).
-    private static func weeksAgo(_ date: Date, from asOf: Date, _ calendar: Calendar) -> Int {
-        let from = startOfWeek(date, calendar)
-        let to = startOfWeek(asOf, calendar)
-        return calendar.dateComponents([.weekOfYear], from: from, to: to).weekOfYear ?? 0
-    }
-
-    private static func startOfWeek(_ date: Date, _ calendar: Calendar) -> Date {
-        calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
     }
 }
 
@@ -201,8 +186,8 @@ struct PhaseProgress: Equatable {
         var lineCount: Int { lines.count }
     }
 
-    /// Whole weeks from the user's first logged activity through now (0 for a user with no history) -
-    /// the evaluator's `activeWeekSpan`.
+    /// Weeks of practice from the user's first session through now, leaving out the empty weeks a Return
+    /// closed (0 for a user with no history) - the evaluator's `activeWeekSpan`.
     let activeWeeks: Int
 
     /// The full window the consistency signal must span before it counts as sustained

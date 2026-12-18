@@ -53,6 +53,7 @@ enum EvidenceOutput {
         static let onceAWeek = "once-a-week"
         static let rareRhythm = "rare-rhythm"
         static let twiceAWeek = "twice-a-week"
+        static let breakStrength = "break-strength"
     }
 
     /// The directory `story`'s evidence is written to for this run.
