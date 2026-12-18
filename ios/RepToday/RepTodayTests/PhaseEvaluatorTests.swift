@@ -495,4 +495,20 @@ final class PhaseEvaluatorTests: XCTestCase {
         let short = progress(sustainedHistory(weeks: 1))
         XCTAssertFalse(short.hasSustainedConsistency, "a single week is not sustained over the window")
     }
+
+    // MARK: - The shown number
+
+    /// Intent (a bug fixed): the goal plan card truncated the session consistency score while the climb card
+    /// rounded it, so one Progress screen read 46 and 47. Every surface now reads it rounded, as the Consistency
+    /// Score is, and never prints the bar's own number while the gate reads the bar as unmet.
+    func testTheSessionConsistencyNumberReadsRoundedAndStaysUnderAnUnmetBar() {
+        func reading(_ score: Double) -> String {
+            PhaseProgress(activeWeeks: 3, requiredWeeks: 8, currentScore: score, scoreThreshold: 80, foundations: []).scoreReading
+        }
+        XCTAssertEqual(reading(46.6), "47, building toward 80+")
+        XCTAssertEqual(reading(46.4), "46, building toward 80+")
+        XCTAssertEqual(reading(79.6), "79, building toward 80+", "80 beside an unmet 80+ bar would contradict the gate")
+        XCTAssertEqual(reading(80), "80, holding above 80")
+        XCTAssertEqual(reading(83.7), "84, holding above 80")
+    }
 }

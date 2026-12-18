@@ -227,6 +227,24 @@ struct PhaseProgress: Equatable {
         "\(CountWording.phrase(weeklyGoal, singular: "session", plural: "sessions")) a week holds the bar."
     }
 
+    /// The session consistency number every surface shows: rounded, as the Consistency Score is wherever it
+    /// appears, so the two read alike for someone with no Outside Activities. Below the bar it is held under
+    /// the threshold, because rounding 79.6 up would print 80 beside "building toward 80+" while the gate
+    /// still reads the bar as unmet.
+    var shownScore: Int {
+        let rounded = Int(currentScore.rounded())
+        return meetsScoreThreshold ? rounded : min(rounded, Int(scoreThreshold.rounded(.up)) - 1)
+    }
+
+    /// The score against the bar, said the same way on every surface: "47, building toward 80+" or
+    /// "83, holding above 80".
+    var scoreReading: String {
+        let threshold = Int(scoreThreshold.rounded())
+        return meetsScoreThreshold
+            ? "\(shownScore), holding above \(threshold)"
+            : "\(shownScore), building toward \(threshold)+"
+    }
+
     // MARK: Derived (the gate's own combinations)
 
     /// Weeks of steady practice to surface, capped at the required window so the display never reads

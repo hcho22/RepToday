@@ -2492,3 +2492,13 @@ Today is built behind the page so it loads while the user reads (US-HO01), and n
   Clearing the flag posts a screen change, so VoiceOver moves to Today.
 - **Evidence.** `WelcomePageUITests.testOnlyThePageIsReachableWhileItCoversToday` reads only "Let's go" and no tab bar with the page up, again after a trip to the background, and the tabs and Today's controls after "Let's go"; it fails on the code before this change, and passes on an iPhone 17 and an iPad Pro 11-inch Simulator on iOS 27.2.
 - **Not checked.** XCUITest reads the app's accessibility tree, where the hidden views are gone, but VoiceOver does not run in the Simulator, so swiping through the page with VoiceOver on a device is still owed.
+
+## Both Progress cards read one session consistency number (2026-12-17)
+
+The goal plan card truncated the session consistency score while the climb card below it rounded it.
+So a Premium user with a goal read "Session consistency: 46" on the goal card, "Session consistency 47" on the climb card and 47 in the header, whenever the score's fraction was .5 or more.
+
+- **The number.** `PhaseProgress.shownScore` is the one reading: rounded, as the Consistency Score is everywhere it appears, and held under the bar while the gate reads it unmet.
+  So a score of 79.6 reads 79, never 80 beside "building toward 80+"; before this the climb card could print that, and rounding on the goal card alone would have brought it there too.
+- **The words.** `PhaseProgress.scoreReading` says the score against the bar the one way ("47, building toward 80+" or "83, holding above 80"), and both cards read it, so the goal card's bar now reads "80+" as the climb card's does.
+- **Evidence.** `GoalPlanEvidenceTests.testTheGoalCardAndTheClimbCardReadOneSessionConsistencyNumber` hosts the production Progress tab over three 10-minute sessions scoring between 46.5 and 47 and reads 47 in the header and on both cards; `PhaseEvaluatorTests.testTheSessionConsistencyNumberReadsRoundedAndStaysUnderAnUnmetBar` pins the rounding and the hold.
