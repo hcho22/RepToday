@@ -295,7 +295,7 @@ private struct MainTabsView: View {
     @Environment(\.services) private var services
     @Binding var selectedTab: AppTab
     /// False while the Welcome Page still covers the tabs, so nothing here prompts the user before
-    /// they reach Today.
+    /// they reach Today, and VoiceOver and other assistive tech reach only the page.
     let isRevealed: Bool
 
     init(selectedTab: Binding<AppTab>, isRevealed: Bool) {
@@ -310,6 +310,7 @@ private struct MainTabsView: View {
             // The Ready Screen the app opens to (US-I01), with today's session already generated.
             // Epic J layers the duration chip and personalization surfaces onto this same view.
             ReadyView(services: services)
+                .hidesTabsFromAssistiveTech(!isRevealed)
                 .tag(AppTab.home)
                 .tabItem {
                     Label { Text("Today") } icon: { AppIcon.today.fixedImage }
@@ -319,6 +320,7 @@ private struct MainTabsView: View {
             // conversation, quick actions and Custom Workout cards. Free users see a preview and the
             // paywall; the tab itself never gates the core loop.
             CoachTabView(services: services)
+                .hidesTabsFromAssistiveTech(!isRevealed)
                 .tag(AppTab.coach)
                 .tabItem {
                     Label { Text("Coach") } icon: { AppIcon.coach.fixedImage }
@@ -327,6 +329,7 @@ private struct MainTabsView: View {
             // The reflection surface (US-M01): the calendar, the Consistency Score trend, and the
             // earned longest-run pride. US-M02 layers pillar balance, chain position, and bests on top.
             ProgressTabView(services: services)
+                .hidesTabsFromAssistiveTech(!isRevealed)
                 .tag(AppTab.progress)
                 .tabItem {
                     Label { Text("Progress") } icon: { AppIcon.progress.fixedImage }
@@ -336,6 +339,7 @@ private struct MainTabsView: View {
             // it: Settings, which US-T06 needed as a reachable home for the telemetry opt-out. The
             // broader Profile story replaces the placeholder around it, not the Settings screen.
             ProfileTabView()
+                .hidesTabsFromAssistiveTech(!isRevealed)
                 .tag(AppTab.profile)
                 .tabItem {
                     Label { Text("Profile") } icon: { AppIcon.profile.fixedImage }
@@ -351,6 +355,55 @@ private struct MainTabsView: View {
         .task(id: isRevealed) {
             guard isRevealed else { return }
             _ = try? await services.healthKitService.requestAuthorization()
+        }
+    }
+}
+
+private extension View {
+    /// Applied to every tab, since the page can cover whichever one was last open.
+    func hidesTabsFromAssistiveTech(_ hidden: Bool) -> some View {
+        background(TabBarControllerAccessibility(hidesTabs: hidden))
+    }
+}
+
+/// Hides the tab bar controller a tab is shown in - every tab and the tab bar - from VoiceOver and other
+/// assistive tech while `hidesTabs` is true, without changing what is drawn. SwiftUI's
+/// `.accessibilityHidden` on the `TabView` hides none of it, since the tabs and the tab bar are UIKit
+/// views, and neither does `accessibilityElementsHidden` on the controller's own view (seen on iOS 27).
+/// So the flag goes on each view directly under that one: the tabs' container and the tab bar's, which on
+/// an iPad is the floating bar at the top.
+private struct TabBarControllerAccessibility: UIViewRepresentable {
+    let hidesTabs: Bool
+
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.isUserInteractionEnabled = false
+        return probe
+    }
+
+    func updateUIView(_ probe: Probe, context: Context) {
+        probe.hidesTabs = hidesTabs
+    }
+
+    final class Probe: UIView {
+        var hidesTabs = false {
+            didSet { apply() }
+        }
+
+        /// The tab bar controller is reachable only once this view is in its hierarchy.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            apply()
+        }
+
+        private func apply() {
+            let controller = sequence(first: self as UIResponder, next: \.next).lazy
+                .compactMap { $0 as? UITabBarController }.first
+            guard let views = controller?.view.subviews,
+                  views.contains(where: { $0.accessibilityElementsHidden != hidesTabs }) else { return }
+            for view in views { view.accessibilityElementsHidden = hidesTabs }
+            // Leaving the page is a change of screen: VoiceOver moves to Today instead of where "Let's go" was.
+            if !hidesTabs { UIAccessibility.post(notification: .screenChanged, argument: nil) }
         }
     }
 }
