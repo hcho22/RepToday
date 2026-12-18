@@ -18,10 +18,12 @@ import Foundation
 ///
 /// - **New users aren't penalized for not existing yet.** The window starts at the user's first
 ///   activity, so the empty weeks before they ever opened the app never drag the average down.
-/// - **A Return (US-E06) protects the Score - it is celebrated, never penalized.** The empty
-///   "gap weeks" that a Return closed are excused from the average (the away time the Return
-///   forgives), and the week the user came back counts as a full show-up. A comeback therefore
-///   *cannot* reduce the score; it can only preserve or rebuild it.
+/// - **A Return (US-E06) protects the Score - it neither costs nor earns (ADR-0038).** The empty
+///   "gap weeks" that a Return closed are left out of the score altogether: they take no place among
+///   the weeks it reads, which reach back past them to the weeks before the break. The week the user
+///   came back counts as the score they left with, or as what it holds when that is more, so a user
+///   whose weeks were full comes back to a full week. A comeback therefore *cannot* reduce the score,
+///   and it cannot raise it above what the same rhythm without the break would read either.
 ///
 /// `longestChain` is tracked and surfaced as an earned point of pride - the longest run of
 /// consecutive on-goal weeks the user has *ever* achieved. Because it is a historical maximum, a
@@ -81,22 +83,7 @@ enum ConsistencyScore {
             )
         }
 
-        // Bucket every log by how many whole weeks ago it landed (0 = this week). Future-dated logs
-        // (weeksAgo < 0) are ignored so a clock skew can't invent activity.
-        var workoutsByWeek: [Int: Int] = [:]
-        var returnWeeks: Set<Int> = []
-        for log in logs {
-            let weeksAgo = weeksAgo(log.completedAt, from: asOf, calendar)
-            guard weeksAgo >= 0 else { continue }
-            workoutsByWeek[weeksAgo, default: 0] += 1
-            if log.wasReturn { returnWeeks.insert(weeksAgo) }
-        }
-        for activity in activities {
-            let weeksAgo = weeksAgo(activity.date, from: asOf, calendar)
-            guard weeksAgo >= 0 else { continue }
-            workoutsByWeek[weeksAgo, default: 0] += 1
-        }
-
+        let (workoutsByWeek, returnWeeks) = buckets(logs: logs, activities: activities, asOf: asOf, calendar: calendar)
         let workoutsThisWeek = workoutsByWeek[0] ?? 0
         let longestChain = longestChain(workoutsByWeek: workoutsByWeek, returnWeeks: returnWeeks, goal: goal)
 
@@ -110,6 +97,63 @@ enum ConsistencyScore {
         )
     }
 
+    // MARK: - Weeks of practice
+
+    /// The weeks the score reads back to the user's first session, through `asOf`: every whole week of the
+    /// span except the empty weeks a Return closed. The Strength Phase counts these as its weeks of steady
+    /// practice, so a break never counts toward the eight weeks it asks for (ADR-0038). `0` with no
+    /// sessions. Reads Rep Today sessions only, as the gate does; a Recovery flow is none.
+    static func weeksOfPractice(logs: [WorkoutLog], asOf: Date, calendar: Calendar = .current) -> Int {
+        let (workoutsByWeek, returnWeeks) = buckets(
+            logs: logs.filter { !$0.isRecovery }, activities: [], asOf: asOf, calendar: calendar
+        )
+        return countedWeeks(workoutsByWeek: workoutsByWeek, returnWeeks: returnWeeks).count
+    }
+
+    /// Every log and activity bucketed by how many whole weeks ago it landed (0 = this week), and the weeks
+    /// holding a Return. Future-dated ones (weeksAgo < 0) are ignored so a clock skew can't invent activity.
+    private static func buckets(
+        logs: [WorkoutLog],
+        activities: [OutsideActivity],
+        asOf: Date,
+        calendar: Calendar
+    ) -> (workoutsByWeek: [Int: Int], returnWeeks: Set<Int>) {
+        var workoutsByWeek: [Int: Int] = [:]
+        var returnWeeks: Set<Int> = []
+        for log in logs {
+            let weeksAgo = weeksAgo(log.completedAt, from: asOf, calendar)
+            guard weeksAgo >= 0 else { continue }
+            workoutsByWeek[weeksAgo, default: 0] += 1
+            if log.wasReturn { returnWeeks.insert(weeksAgo) }
+        }
+        for activity in activities {
+            let weeksAgo = weeksAgo(activity.date, from: asOf, calendar)
+            guard weeksAgo >= 0 else { continue }
+            workoutsByWeek[weeksAgo, default: 0] += 1
+        }
+        return (workoutsByWeek, returnWeeks)
+    }
+
+    /// The weeks the score reads, newest first, as weeks ago: this week back to the oldest activity, except
+    /// an empty week whose next active week holds a Return - the away time that comeback closed. That ties
+    /// each left-out gap to exactly the comeback that ended it: an empty week before an ordinary session
+    /// stays in as a miss, and an empty week still open (no session since) stays in until a Return closes it.
+    private static func countedWeeks(workoutsByWeek: [Int: Int], returnWeeks: Set<Int>) -> [Int] {
+        guard let oldestActivity = workoutsByWeek.keys.max() else { return [] }
+        var weeks: [Int] = []
+        // Walking back from this week, whether the nearest more recent active week holds a Return.
+        var closedByReturn = false
+        for weeksAgo in 0...oldestActivity {
+            if (workoutsByWeek[weeksAgo] ?? 0) > 0 {
+                weeks.append(weeksAgo)
+                closedByReturn = returnWeeks.contains(weeksAgo)
+            } else if !closedByReturn {
+                weeks.append(weeksAgo)
+            }
+        }
+        return weeks
+    }
+
     // MARK: - Score (weighted rolling average of weekly adherence)
 
     private static func score(
@@ -117,65 +161,42 @@ enum ConsistencyScore {
         returnWeeks: Set<Int>,
         goal: Int
     ) -> Double {
-        guard let oldestActivity = workoutsByWeek.keys.max() else { return 0 }
-        // The window runs from this week (0) back to the oldest activity, capped at the rolling
-        // window - never into the emptiness before the user's first session.
-        let oldestIncluded = min(oldestActivity, recentWeeksWindow - 1)
+        let weeks = countedWeeks(workoutsByWeek: workoutsByWeek, returnWeeks: returnWeeks)
+        guard !weeks.isEmpty else { return 0 }
 
+        // What each week is credited with, filled oldest first so a comeback week can read the score the
+        // weeks before it left the user with.
+        var credits = [Double](repeating: 0, count: weeks.count)
+        for index in weeks.indices.reversed() {
+            let weeksAgo = weeks[index]
+            let held = min(1, Double(workoutsByWeek[weeksAgo] ?? 0) / Double(goal))
+            guard returnWeeks.contains(weeksAgo) else {
+                credits[index] = held
+                continue
+            }
+            // The comeback week: the score as of the last week before the break (the next one back, since
+            // the empty weeks between were left out), never less than the week holds; full when the logs
+            // hold nothing before it. Counting it full for everyone let one comeback week and the one or two
+            // weeks still in the window outscore the rhythm the user kept (ADR-0038).
+            let leftWith = index + 1 < weeks.count ? rollingAverage(of: credits, from: index + 1) : 1
+            credits[index] = max(held, leftWith)
+        }
+        return rollingAverage(of: credits, from: 0) * 100
+    }
+
+    /// The recency-weighted average of `credits` (newest first) over the `recentWeeksWindow` weeks from
+    /// `start`: the score as of that week. Linear from `recentWeeksWindow` (the newest) down to `1` (the
+    /// oldest in the window), so the score leans toward who the user is now without discarding earned
+    /// momentum.
+    private static func rollingAverage(of credits: [Double], from start: Int) -> Double {
         var weightedSum = 0.0
         var weightTotal = 0.0
-        for weeksAgo in 0...oldestIncluded {
-            let count = workoutsByWeek[weeksAgo] ?? 0
-
-            let adherence: Double
-            if count == 0 {
-                // An empty week the user was away for. Excused (dropped from the average) only when
-                // the gap it belongs to was closed by a Return - the away time a comeback forgives.
-                if isExcusedGapWeek(weeksAgo, workoutsByWeek: workoutsByWeek, returnWeeks: returnWeeks) {
-                    continue
-                }
-                adherence = 0
-            } else if returnWeeks.contains(weeksAgo) {
-                // The comeback week itself: a Return is celebrated as a full show-up, never penalized
-                // for carrying only the single (deliberately gentle) session it was served.
-                adherence = 1
-            } else {
-                adherence = min(1, Double(count) / Double(goal))
-            }
-
-            let weight = weight(forWeeksAgo: weeksAgo)
-            weightedSum += weight * adherence
+        for (position, credit) in credits[start..<min(credits.count, start + recentWeeksWindow)].enumerated() {
+            let weight = Double(recentWeeksWindow - position)
+            weightedSum += weight * credit
             weightTotal += weight
         }
-
-        guard weightTotal > 0 else { return 0 }
-        return (weightedSum / weightTotal) * 100
-    }
-
-    /// Whether an empty week is part of a gap that a Return closed, and so is excused from the
-    /// average. It is excused when the first active week *after* it (chronologically forward, i.e.
-    /// the most recent week that is still older-or-equal in time... expressed in weeks-ago terms,
-    /// the largest `weeksAgo` below this one that has activity) contains a Return. That ties each
-    /// excused gap to exactly the comeback that ended it: a later non-Return week stops the excusal,
-    /// so only the away time a Return actually forgave is dropped.
-    private static func isExcusedGapWeek(
-        _ weeksAgo: Int,
-        workoutsByWeek: [Int: Int],
-        returnWeeks: Set<Int>
-    ) -> Bool {
-        // Forward in time = fewer weeks ago. Find the nearest active week more recent than this one.
-        let nextActive = (0..<weeksAgo)
-            .reversed()
-            .first { (workoutsByWeek[$0] ?? 0) > 0 }
-        guard let nextActive else { return false }
-        return returnWeeks.contains(nextActive)
-    }
-
-    /// Recency weight for a week: more recent weeks weigh more. Linear from `recentWeeksWindow`
-    /// (this week) down to `1` (the oldest week in the window), so the score leans toward who the
-    /// user is now without discarding earned momentum.
-    private static func weight(forWeeksAgo weeksAgo: Int) -> Double {
-        Double(max(1, recentWeeksWindow - weeksAgo))
+        return weightTotal > 0 ? weightedSum / weightTotal : 0
     }
 
     // MARK: - Longest chain (earned pride, never a threat)

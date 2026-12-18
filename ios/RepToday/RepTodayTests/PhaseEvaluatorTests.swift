@@ -105,14 +105,14 @@ final class PhaseEvaluatorTests: XCTestCase {
     // MARK: - Log builders
 
     /// A plain show-up log (no exercises), used to build a sustained-consistency history.
-    private func showUp(weeksAgo: Int, dayOffset: Int) -> WorkoutLog {
+    private func showUp(weeksAgo: Int, dayOffset: Int, wasReturn: Bool = false) -> WorkoutLog {
         WorkoutLog(
             id: UUID(),
             workoutId: UUID(),
             completedAt: date(weeksAgo: weeksAgo, dayOffset: dayOffset),
             requestedMinutes: 15,
             durationMinutes: 15,
-            wasReturn: false,
+            wasReturn: wasReturn,
             shape: .singleFocus,
             focusPillar: .strength,
             perceivedDifficulty: nil,
@@ -480,6 +480,29 @@ final class PhaseEvaluatorTests: XCTestCase {
     func testWeeksSustainedCapsAtRequiredWindow() {
         let logs = sustainedHistory(weeks: 12)
         XCTAssertEqual(progress(logs).weeksSustained, 8, "twelve active weeks still displays as the eight-week window")
+    }
+
+    /// Intent (a bug fixed, ADR-0038): weeks away are not weeks of steady practice. Five full weeks, three
+    /// weeks away and two full weeks back span ten calendar weeks, but only seven of them are practice, so
+    /// even a perfect score with every foundation cleared stays in the Discipline Phase. The same empty
+    /// weeks closed by an ordinary session, not a Return, stay in the span as weeks the score reads as missed.
+    func testWeeksAwayAReturnClosedAreNotWeeksOfPractice() {
+        let before = (5...9).flatMap { w in (0..<3).map { showUp(weeksAgo: w, dayOffset: $0) } }
+        let back = [showUp(weeksAgo: 1, dayOffset: 2, wasReturn: true)]
+            + [showUp(weeksAgo: 1, dayOffset: 1), showUp(weeksAgo: 1, dayOffset: 0)]
+            + (0..<3).map { showUp(weeksAgo: 0, dayOffset: $0) }
+        let withReturn = before + back + competenceLogs()
+
+        XCTAssertEqual(progress(withReturn).activeWeeks, 7)
+        XCTAssertEqual(progress(withReturn).currentScore, 100, accuracy: 0.0001)
+        XCTAssertEqual(evaluate(withReturn), .discipline)
+
+        let closedByAnOrdinarySession = withReturn.map { log in
+            var log = log
+            log.wasReturn = false
+            return log
+        }
+        XCTAssertEqual(progress(closedByAnOrdinarySession).activeWeeks, 10)
     }
 
     /// Both halves of the consistency signal are exposed and combine exactly as the gate's does:

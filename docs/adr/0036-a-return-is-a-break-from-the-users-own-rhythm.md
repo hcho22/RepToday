@@ -28,6 +28,7 @@ With every session a Return, the once-a-week user never moved up a rung.
    Every rhythm of two or more sessions a week keeps 7 days, a steady once-a-week rhythm needs 11, and once every two weeks needs 21.
 4. **What a Return does is unchanged**: the difficulty cap, the eased volume, no Practice Movement, the three-session Re-entry Ramp, no climb on a held session, the `wasReturn` stamp, the Programmer's `return` trigger, and the score's rule that a Return week is a full show-up and excuses the empty weeks it closed.
    They now apply only to a real break.
+   ([ADR-0038](0038-a-break-neither-costs-nor-earns-consistency.md) later changed the score's rule: a Return's week counts as the score the user left with, and the weeks it closed take no place among the 8 weeks the score reads.)
 
 ## Considered Options
 
@@ -53,6 +54,7 @@ With every session a Return, the once-a-week user never moved up a rung.
   Everyone with three or more session days in the 70 days is unchanged.
   A last session older than the 70 days is still no Return; that is a separate defect.
 - A burst of sessions after a real break still scores high, because the break is a Return and its empty weeks are excused, as US-H01 intends.
+  ([ADR-0038](0038-a-break-neither-costs-nor-earns-consistency.md) later kept that burst from scoring above the weeks before the break.)
 - A once-a-week user who updates keeps the Return stamps already logged.
   Their next session is not a Return, but the latest stamp still holds up to three more sessions in its Re-entry Ramp, and their score falls from 100 to the once-a-week level over the 8 weeks it reads, as those Return weeks leave it.
 - The Programmer's `return` trigger reads the same rule, so for a once-a-week user it fires only after a real break.

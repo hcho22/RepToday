@@ -2502,3 +2502,14 @@ So a Premium user with a goal read "Session consistency: 46" on the goal card, "
   So a score of 79.6 reads 79, never 80 beside "building toward 80+"; before this the climb card could print that, and rounding on the goal card alone would have brought it there too.
 - **The words.** `PhaseProgress.scoreReading` says the score against the bar the one way ("47, building toward 80+" or "83, holding above 80"), and both cards read it, so the goal card's bar now reads "80+" as the climb card's does.
 - **Evidence.** `GoalPlanEvidenceTests.testTheGoalCardAndTheClimbCardReadOneSessionConsistencyNumber` hosts the production Progress tab over three 10-minute sessions scoring between 46.5 and 47 and reads 47 in the header and on both cards; `PhaseEvaluatorTests.testTheSessionConsistencyNumberReadsRoundedAndStaysUnderAnUnmetBar` pins the rounding and the hold.
+
+## A break neither costs nor earns consistency (ADR-0038, 2026-12-18)
+
+A once-a-week trainer back from weeks away scored 94 on the Return session and earned the Strength Phase that steady once a week never earns ([ADR-0038](adr/0038-a-break-neither-costs-nor-earns-consistency.md)).
+The score read the 8 most recent calendar weeks, so after a break it read the comeback week, counted full, beside only the one or two weeks before the break still inside them; the Strength Phase's 8 weeks counted the weeks away.
+- **Where.** `ConsistencyScore` leaves the empty weeks a Return closed out of the weeks it reads, which reach back past them to the 8 most recent weeks the user trained, and credits a Return's week with the score as of the week before the break, or what the week holds when that is more (full when nothing comes before it).
+  `PhaseEvaluator` counts its 8 weeks with `ConsistencyScore.weeksOfPractice`, the same weeks the score reads, so `PhaseProgress.activeWeeks`, Progress's steady-practice count and the Goal Plan leave the weeks away out.
+  A history with no Return reads exactly as before, and `longestChain` is unchanged.
+- **After.** Played through the production services at 15 minutes, Mondays for 30 weeks, six or nine weeks away, then Mondays again scores 50 on the Return session and never earns the Strength Phase; two sessions in the week back score 61; three a week with three weeks away earns it at intermediate on day 70, against day 49 for steady three a week and day 63 before this change.
+- **Evidence.** `BreakStrengthTrainingTests` (the playthroughs, written to the `break-strength` evidence folder), `ConsistencyScoreTests` (the comeback week reads the score left with; the weeks read reach past the break) and `PhaseEvaluatorTests` (weeks away a Return closed are not weeks of practice).
+- **Known cost.** A user back from a break may see Progress's steady-practice count lower than before, and `longestChain` still counts a Return's week as on goal.

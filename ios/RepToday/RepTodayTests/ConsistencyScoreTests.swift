@@ -7,8 +7,9 @@ import XCTest
 /// Coverage mirrors the PRD acceptance criteria at the unit level: an empty history is zero; a
 /// perfect run is 100; a single miss dents the score modestly and never zeroes it; a 5-minute
 /// session is a full show-up; recent weeks weigh more than older ones; a Return protects the score
-/// (the gap it closed is excused and the comeback week is celebrated); and `longestChain` surfaces
-/// the best run ever achieved, never lowered by a later break.
+/// without raising it (the gap it closed is left out and the comeback week reads the score the user
+/// left with, ADR-0038); and `longestChain` surfaces the best run ever achieved, never lowered by a
+/// later break.
 final class ConsistencyScoreTests: XCTestCase {
 
     // MARK: - Fixtures
@@ -126,7 +127,7 @@ final class ConsistencyScoreTests: XCTestCase {
     // MARK: - Return protection (celebrated, never penalized)
 
     /// PRD validation: a Return after a longer gap does not reduce the score. The empty gap weeks
-    /// the Return closed are excused, and the comeback week is credited as a full show-up.
+    /// the Return closed are left out, and the comeback week reads the full weeks the user left with.
     func testReturnDoesNotReduceScore() {
         // On-goal weeks 4/5/6, then a three-week gap (weeks 1/2/3 empty), then a Return this week.
         let history = (4...6).flatMap { week(weeksAgo: $0, count: 3) }
@@ -136,11 +137,34 @@ final class ConsistencyScoreTests: XCTestCase {
         let protected = evaluate(withReturn).score
         let unprotected = evaluate(withoutReturn).score
 
-        // With the gap weeks excused and the comeback week celebrated as a full show-up, the score
-        // reflects only the on-goal weeks - exactly as if the user had never left.
+        // With the gap weeks left out and the comeback week reading the full weeks before the break,
+        // the score reflects only the on-goal weeks - exactly as if the user had never left.
         XCTAssertEqual(protected, 100, accuracy: 0.0001, "a Return does not reduce the score")
         XCTAssertGreaterThan(protected, unprotected, "the same comeback without a Return flag is penalized")
         XCTAssertLessThan(unprotected, 50, "an un-protected multi-week gap drags the score down")
+    }
+
+    /// Intent (a bug fixed, ADR-0038): a break never raises the score above the rhythm the user kept.
+    /// Someone training once a week (half of the two-session goal) for eight weeks who comes back from
+    /// two weeks away with one session reads 50, as every week of that rhythm does. Counting the comeback
+    /// week as a full show-up read 67 here, and over a longer break enough to clear the Strength bar.
+    func testAComebackWeekReadsTheScoreTheUserLeftWith() {
+        let onceAWeek = (3...10).flatMap { week(weeksAgo: $0, count: 1) }
+        let comeback = onceAWeek + week(weeksAgo: 0, count: 1, wasReturn: true)
+
+        XCTAssertEqual(evaluate(comeback, weeklyGoal: 2).score, 50, accuracy: 0.0001)
+    }
+
+    /// Intent (a bug fixed, ADR-0038): the weeks a Return closed take no place among the eight weeks the
+    /// score reads, so it reads back past them to the weeks before the break. A once-a-week trainer back
+    /// from three weeks away with a full two-session week reads that week (weight 8) beside the seven
+    /// once-a-week weeks before the break (weights 7 to 1): (8 + 0.5 x 28) / 36 = 61.1. Reading only the
+    /// eight calendar weeks left four of them in the window and read 72.2.
+    func testTheWeeksReadReachPastTheBreak() {
+        let onceAWeek = (4...11).flatMap { week(weeksAgo: $0, count: 1) }
+        let comeback = onceAWeek + week(weeksAgo: 0, count: 2, wasReturn: true)
+
+        XCTAssertEqual(evaluate(comeback, weeklyGoal: 2).score, 2200.0 / 36, accuracy: 0.0001)
     }
 
     /// An interior empty week that no Return closed still counts as a miss - only a Return excuses
