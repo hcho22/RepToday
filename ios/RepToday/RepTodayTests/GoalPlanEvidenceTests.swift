@@ -135,16 +135,18 @@ final class GoalPlanEvidenceTests: XCTestCase {
 
     /// ADR-0033 and the captain's answer: Core comes only in sessions of 15 minutes or longer, and Progress
     /// says so - on the Core row and, for someone on shorter sessions lately, in place of the goal's date.
+    /// A beginner's three 10-minute Push Days, the last three days ago.
+    private static let tenMinuteSessions = [9, 6, 3].map { daysAgo in
+        TrainingDayFixtures.log(
+            [TrainingDayFixtures.station("push_standard", pattern: .push, value: 15, earned: 15)],
+            completedAt: TrainingDayFixtures.date(daysAgo: daysAgo),
+            requestedMinutes: 10
+        )
+    }
+
     func testSomeoneOnShortSessionsIsToldCoreNeedsALongerOne() async throws {
-        let tenMinuteSessions = [9, 6, 3].map { daysAgo in
-            TrainingDayFixtures.log(
-                [TrainingDayFixtures.station("push_standard", pattern: .push, value: 15, earned: 15)],
-                completedAt: TrainingDayFixtures.date(daysAgo: daysAgo),
-                requestedMinutes: 10
-            )
-        }
         let model = try await model(
-            premium: true, goal: "push_one_arm", logs: tenMinuteSessions, user: GoalPlanFixtures.user(level: .beginner)
+            premium: true, goal: "push_one_arm", logs: Self.tenMinuteSessions, user: GoalPlanFixtures.user(level: .beginner)
         )
         let labels = try await show(model)
         XCTAssertTrue(labels.contains { $0.contains("This goal needs core work, which comes in sessions of 15 minutes or longer") }, "\(labels)")
@@ -152,6 +154,24 @@ final class GoalPlanEvidenceTests: XCTestCase {
         let coreRow = try XCTUnwrap(labels.first { $0.hasPrefix("Core, ") }, "\(labels)")
         XCTAssertTrue(coreRow.hasSuffix("Core needs a session of 15 minutes or longer."), coreRow)
         try capture(through: coreRow, named: "core-needs-fifteen-minutes.png")
+    }
+
+    /// Intent (a bug fixed): with a goal set, the goal plan card and the climb card below it read one session
+    /// consistency number, the one the header reads when no Outside Activity is logged. These three sessions
+    /// score between 46.5 and 47, where the goal card used to truncate to 46 beside the climb card's 47.
+    func testTheGoalCardAndTheClimbCardReadOneSessionConsistencyNumber() async throws {
+        let model = try await model(
+            premium: true, goal: "push_one_arm", logs: Self.tenMinuteSessions, user: GoalPlanFixtures.user(level: .beginner)
+        )
+        let score = try XCTUnwrap(model.phaseProgress).currentScore
+        XCTAssertTrue((46.5..<47).contains(score), "the fixture must score where truncating and rounding disagree, not \(score)")
+
+        let labels = try await show(model)
+        XCTAssertTrue(labels.contains { $0.contains("Consistency 47.") }, "the header reads 47: \(labels)")
+        let goalStep = try XCTUnwrap(labels.first { $0.hasPrefix("Earn the Strength Phase") }, "\(labels)")
+        XCTAssertTrue(goalStep.contains("Session consistency: 47, building toward 80+."), goalStep)
+        let climb = try XCTUnwrap(labels.first { $0.hasPrefix("Steady practice, ") }, "\(labels)")
+        XCTAssertTrue(climb.contains("Session consistency 47, building toward 80+."), climb)
     }
 
     func testAGoalAnInjuryLeavesOutIsShownPausedWithTheReason() async throws {

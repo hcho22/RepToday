@@ -1603,12 +1603,10 @@ private struct PhaseProgressCard: View {
     /// sessions alone, so this number counts sessions only and is named apart from the Consistency
     /// Score, which also counts Outside Activities.
     private var consistencyNote: String {
-        let threshold = Int(progress.scoreThreshold.rounded())
-        let score = Int(progress.currentScore.rounded())
         if progress.meetsScoreThreshold {
-            return "Session consistency \(score), holding above \(threshold). Sustain it across \(progress.requiredWeeks) weeks. \(progress.weeklyGoalSentence)"
+            return "Session consistency \(progress.scoreReading). Sustain it across \(progress.requiredWeeks) weeks. \(progress.weeklyGoalSentence)"
         }
-        return "Session consistency \(score), building toward \(threshold)+. \(progress.weeklyGoalSentence)"
+        return "Session consistency \(progress.scoreReading). \(progress.weeklyGoalSentence)"
     }
 
     private var consistencyAccessibility: String {
