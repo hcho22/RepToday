@@ -163,6 +163,7 @@ enum HostedSurface {
     /// content simply drops the empty tail below it, because nothing above the crop moves.
     /// For an on-screen surface with a recent SwiftUI transition, `afterScreenUpdates` asks UIKit
     /// to commit that transition before drawing. Keep the default layer path for offscreen content.
+    /// The layer path draws outlined capsules through `standingInForCrowdedBorders`, which says why.
     static func capture(_ view: UIView, size: CGSize, afterScreenUpdates: Bool = false) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = captureScale
@@ -171,9 +172,67 @@ enum HostedSurface {
             if afterScreenUpdates {
                 view.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
             } else {
-                view.layer.render(in: ctx.cgContext)
+                standingInForCrowdedBorders(under: view.layer) {
+                    view.layer.render(in: ctx.cgContext)
+                }
             }
         }
+    }
+
+    /// How far a continuous corner's curve runs along each edge, as a multiple of its radius. Core
+    /// Animation does not publish it. `UIBezierPath(roundedRect:cornerRadius:)` changes shape once two
+    /// corners of this reach overlap along an edge, and `render(in:)` draws its stray bars only past
+    /// that point too (both measured on the iOS Simulator).
+    private static let continuousCornerReach: CGFloat = 1.528665
+
+    /// Runs `render` with each layer border `render(in:)` misdraws replaced by a stroke of the same shape,
+    /// then puts the borders back.
+    ///
+    /// SwiftUI hands an outlined capsule or rounded rectangle (`strokeBorder`) to Core Animation as a
+    /// plain layer border with continuous corners. When two of those corners cannot fit along an edge -
+    /// every capsule, whose radius is half its height - the screen draws them meeting smoothly, but
+    /// `render(in:)` adds a stray bar on each crowded side, just outside the outline (the Today screen's
+    /// Different workout button showed one past each end). A stroke of SwiftUI's own continuous rounded
+    /// rectangle, inset by half the border, matches the screen to within anti-aliasing; circular
+    /// corners and corners that fit already render as the screen does, so those borders are left alone.
+    private static func standingInForCrowdedBorders(under root: CALayer, while render: () -> Void) {
+        let allCorners: CACornerMask = [
+            .layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner,
+        ]
+        var replaced: [(layer: CALayer, borderWidth: CGFloat, stroke: CAShapeLayer)] = []
+
+        func visit(_ layer: CALayer) {
+            for sublayer in layer.sublayers ?? [] { visit(sublayer) }
+            let size = layer.bounds.size
+            guard layer.borderWidth > 0, layer.borderColor != nil,
+                  layer.cornerCurve == .continuous, layer.maskedCorners == allCorners,
+                  2 * continuousCornerReach * layer.cornerRadius > min(size.width, size.height)
+            else { return }
+            let inset = layer.borderWidth / 2
+            let stroke = CAShapeLayer()
+            stroke.frame = layer.bounds
+            stroke.path = RoundedRectangle(cornerRadius: max(layer.cornerRadius - inset, 0), style: .continuous)
+                .path(in: CGRect(origin: .zero, size: size).insetBy(dx: inset, dy: inset))
+                .cgPath
+            stroke.fillColor = nil
+            stroke.strokeColor = layer.borderColor
+            stroke.lineWidth = layer.borderWidth
+            replaced.append((layer, layer.borderWidth, stroke))
+            layer.borderWidth = 0
+            // A border draws over the layer's sublayers, so its stand-in goes on top of them.
+            layer.addSublayer(stroke)
+        }
+
+        // One transaction with actions off: the swap and its undo never animate and never reach the screen.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        visit(root)
+        render()
+        for entry in replaced {
+            entry.stroke.removeFromSuperlayer()
+            entry.layer.borderWidth = entry.borderWidth
+        }
+        CATransaction.commit()
     }
 
     /// Spins the main run loop for `interval`.

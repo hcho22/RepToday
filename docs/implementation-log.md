@@ -2472,3 +2472,13 @@ So the tab read as reachable while its press landed on the fading page.
   XCTest looks for the button's absence about once a second, longer than the fade, so on its own that wait would also pass the test on the old page, by delay rather than by signal.
   With the fade lengthened to 2 seconds, the old page fails the test at the Settings tap and the new page passes it.
 - **Evidence.** The test passed 10 runs in a row with both changes, and failed with the new page and the old helper, which pressed the tab while the page still took touches.
+
+## Hosted captures draw outlined capsules as the screen does (2026-12-17)
+
+Evidence pictures of Today showed a short bar past each end of the Different workout button's outline, which the running app never drew.
+SwiftUI hands a `strokeBorder` capsule to Core Animation as a plain layer border with continuous corners, and `layer.render(in:)`, the path `HostedSurface.capture` composites with, draws such a border with a stray bar on each side where its two corners cannot both fit.
+- **Where.** `HostedSurface.capture` stands in for each such border with a stroke of SwiftUI's own continuous rounded rectangle while it renders, then puts the border back, all in one transaction with actions off.
+  Borders with circular corners, or with corners that fit along every edge, already render as the screen does and are left alone.
+- **After.** Against the screen's own drawing on the iOS Simulator, a 48 pt capsule outline (the height of the app's outline buttons) drawn by the stand-in differs by at most 62 of 255 levels along its anti-aliased edge, against 170 for the bars; circular corners and `UIBezierPath(roundedRect:cornerRadius:)` differ more.
+- **Evidence.** `HostedSurfaceCaptureTests` compares the two drawings of the production button; a Simulator screenshot of the running app showed the outline clean.
+- **Known cost.** Committed evidence pictures taken before this keep their bars until their suites are regenerated.
