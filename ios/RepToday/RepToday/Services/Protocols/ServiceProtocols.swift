@@ -49,8 +49,8 @@ protocol WorkoutEngineProtocol {
     /// Assembles a complete session for `trainingDay` (ADR-0012); `nil` lets the Rotation decide. Today
     /// passes the Rest Day's "Train anyway" group here. `history` is the full log history the Rotation
     /// replays (a Cycle reaches back past any bounded window) together with the logged Outside
-    /// `activities` (decision 21), and the Return reads it for the rhythm of a window too sparse to show
-    /// one; every other step reads `recentLogs`.
+    /// `activities` (decision 21), and the Return reads it for the time since the last session and for the
+    /// rhythm of a window too sparse to show one; every other step reads `recentLogs`.
     func generateWorkout(
         requestedMinutes: Int,
         user: User,
@@ -186,8 +186,9 @@ protocol SessionPolicyServiceProtocol {
 
     /// The re-program triggers due as of `asOf`, in precedence order (US-F01). Pure and
     /// deterministic for a given `(user, recentLogs, history, asOf)` - the clock is passed in, never
-    /// read inside the logic. `history` is the whole log history, which the Return reads a sparse
-    /// window's rhythm from, exactly as the engine does (`ReturnOverride.isReturn`).
+    /// read inside the logic. `history` is the whole log history, which the Return reads the time since
+    /// the last session and a sparse window's rhythm from, exactly as the engine does
+    /// (`ReturnOverride.isReturn`).
     func dueTriggers(
         user: User,
         recentLogs: [WorkoutLog],

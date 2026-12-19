@@ -23,7 +23,7 @@ With every session a Return, the once-a-week user never moved up a rung.
    With an even number of gaps it is the lower of the two middle ones.
 2. **A rhythm takes three session days** (`rhythmMinimumGaps`, two gaps).
    Amended 2026-12-17: when the 70 days hold fewer, the usual gap is read the same way from the three latest session days in the whole history, and only with fewer than three in the whole history does the 7-day floor alone decide.
-   The time since the last session is still measured inside the 70 days.
+   Amended 2026-12-18: the time since the last session is measured over the whole history, so a last session older than the 70 days still makes a Return.
 3. **The gap that makes a Return** (`ReturnOverride.returnGapDays`) is the larger of 7 days and 1.5 times the usual gap.
    Every rhythm of two or more sessions a week keeps 7 days, a steady once-a-week rhythm needs 11, and once every two weeks needs 21.
 4. **What a Return does is unchanged**: the difficulty cap, the eased volume, no Practice Movement, the three-session Re-entry Ramp, no climb on a held session, the `wasReturn` stamp, the Programmer's `return` trigger, and the score's rule that a Return week is a full show-up and excuses the empty weeks it closed.
@@ -52,7 +52,11 @@ With every session a Return, the once-a-week user never moved up a rung.
   Now a steady rhythm of 24 to 56 days is never a Return after cold start and scores as it is: 11 on a session day every 28 days with a goal of 3, 17 with a goal of 2 (`RareRhythmTrainingTests`).
   A break from a faster rhythm is still a Return, because the lower middle of the two gaps is the faster one: three sessions a week, nine weeks away, then a session back and another three weeks later are both Returns, and someone who slows from three a week to every 28 days has two Returns and then ordinary sessions.
   Everyone with three or more session days in the 70 days is unchanged.
-  A last session older than the 70 days is still no Return; that is a separate defect.
+- The first session after more than 70 days away is a Return (amended 2026-12-18).
+  As first decided, the time since the last session was measured inside the 70 days, so a last session older than them read as none: the first session back was served as an ordinary one, with a Practice Movement, and scored as one session after empty weeks (11 with a weekly goal of 2), and a second session a week or more after it became the Return instead.
+  Now three sessions a week for 12 weeks, then 12 weeks away, makes the first session back a Return for the engine and the Programmer, and the sessions after it ordinary (`LongBreakTrainingTests`).
+  Its score follows [ADR-0038](0038-a-break-neither-costs-nor-earns-consistency.md): full weeks before the break come back to 100, and Mondays for 30 weeks, 12 weeks away, then Mondays again come back to 50 and earn no Strength Phase.
+  A steady rhythm slower than the 70 days keeps its own Return gap: every 80 days is a Return only from 120 days.
 - A burst of sessions after a real break still scores high, because the break is a Return and its empty weeks are excused, as US-H01 intends.
   ([ADR-0038](0038-a-break-neither-costs-nor-earns-consistency.md) later kept that burst from scoring above the weeks before the break.)
 - A once-a-week user who updates keeps the Return stamps already logged.

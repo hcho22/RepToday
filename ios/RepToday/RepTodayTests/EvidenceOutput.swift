@@ -52,6 +52,7 @@ enum EvidenceOutput {
         static let premiumScreen = "US-PW01"
         static let onceAWeek = "once-a-week"
         static let rareRhythm = "rare-rhythm"
+        static let longBreak = "long-break"
         static let twiceAWeek = "twice-a-week"
         static let breakStrength = "break-strength"
     }

@@ -193,7 +193,7 @@ Since M4 the user can also choose to rest on a Training Day (the Coach's "rest t
 
 ## Return
 
-The first session after a break from the user's own rhythm: at least 7 days since their last session, and at least one and a half times their usual gap between session days, the median over the 70 days of logs the engine reads once they hold three session days, else read from the three latest session days in the whole history ([ADR-0036](docs/adr/0036-a-return-is-a-break-from-the-users-own-rhythm.md)).
+The first session after a break from the user's own rhythm: at least 7 days since their last session, however long ago it was, and at least one and a half times their usual gap between session days, the median over the 70 days of logs the engine reads once they hold three session days, else read from the three latest session days in the whole history ([ADR-0036](docs/adr/0036-a-return-is-a-break-from-the-users-own-rhythm.md)).
 Someone who trains every Monday keeps their rhythm, so their sessions are not Returns; 11 days or more since the last one is.
 Someone who trains every four weeks keeps theirs too; 42 days or more is a Return.
 A Return serves easy work (difficulty capped at 2, volume eased, no **Practice Movement**), the three sessions after it are its Re-entry Ramp, and none of the four counts toward climbing a ladder.

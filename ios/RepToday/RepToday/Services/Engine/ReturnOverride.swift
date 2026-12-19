@@ -69,13 +69,14 @@ enum ReturnOverride {
     // MARK: - Return detection
 
     /// Whether the next session is a Return: the gap since the most recent completed session in
-    /// `recentLogs` reaches `returnGapDays` - a week, or longer for a user whose own rhythm is slower
+    /// `history` reaches `returnGapDays` - a week, or longer for a user whose own rhythm is slower
     /// (ADR-0036). Someone who trains every Monday, or every four weeks, is keeping their rhythm, not coming
     /// back, so their sessions are neither eased nor held and their weeks are scored as they are. Pure over
     /// `(recentLogs, history, asOf)` - the gap is a calendar-day difference, no wall clock. A fresh user
     /// with no history is never "returning" (cold start owns their first sessions), so an empty log set
-    /// returns `false`. The gap is read from `recentLogs` alone, so a last session older than that window
-    /// is no Return; `history` only tells the rhythm (`usualGapDays`).
+    /// returns `false`. The gap is read from the whole `history`, never the bounded `recentLogs` window, so a
+    /// last session older than the window still makes a Return; the rhythm is read from the window when it
+    /// holds one (`usualGapDays`).
     ///
     /// This detection is the one seam US-F01's `return` trigger detection also reads, so it lives here
     /// as a pure, reusable function rather than buried inside assembly.
@@ -85,7 +86,7 @@ enum ReturnOverride {
         asOf: Date,
         calendar: Calendar = .current
     ) -> Bool {
-        guard let gap = daysSinceLastSession(recentLogs: recentLogs, asOf: asOf, calendar: calendar) else {
+        guard let gap = daysSinceLastSession(in: history, asOf: asOf, calendar: calendar) else {
             return false
         }
         return Double(gap) >= returnGapDays(recentLogs: recentLogs, history: history, calendar: calendar)
@@ -135,16 +136,16 @@ enum ReturnOverride {
         Set(logs.filter { !$0.isRecovery }.map { calendar.startOfDay(for: $0.completedAt) }).sorted()
     }
 
-    /// Calendar days since the most recent logged session, or `nil` when there is no history. A log is
+    /// Calendar days since the most recent session in `logs`, or `nil` when they hold none. A log is
     /// a show-up (it is only written on completion), so any log - even a fully-skipped one - counts as
     /// the last time the user was here. A Recovery flow is not a session (`WorkoutLog.isRecovery`), so
     /// it counts toward none of the Return rules here.
     static func daysSinceLastSession(
-        recentLogs: [WorkoutLog],
+        in logs: [WorkoutLog],
         asOf: Date,
         calendar: Calendar = .current
     ) -> Int? {
-        guard let last = recentLogs.filter({ !$0.isRecovery }).map(\.completedAt).max() else { return nil }
+        guard let last = logs.filter({ !$0.isRecovery }).map(\.completedAt).max() else { return nil }
         let days = calendar.dateComponents(
             [.day],
             from: calendar.startOfDay(for: last),
