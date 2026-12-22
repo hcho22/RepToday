@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { builtinModules } from 'node:module';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { build } from 'esbuild';
-import { Miniflare, Response as MiniflareResponse } from 'miniflare';
+import { Miniflare, Response as MiniflareResponse, convertV4MiniflareOptions } from 'miniflare';
 import {appleApiFixture} from './apple-api-probe.js';
 import {pathToFileURL} from 'node:url';
 import { fixtureKey, signedAssertion, deviceAssertionFixture, APP_PREFIX, TEST_GATE, TEST_BODY_HASH, TEST_TRANSACTION_HASH } from './auth-fixtures.js';
@@ -81,28 +81,19 @@ const localAppleFixture = request => {
   }
 };
 const diagnosticRows = [];
-function collectRuntimeOutput(stream) {
-  let pending = '';
-  stream.on('data', chunk => {
-    pending += chunk.toString(); assert.ok(pending.length <= 262144);
-    let boundary;
-    while ((boundary = pending.indexOf('\n')) !== -1) {
-      const line = pending.slice(0, boundary); pending = pending.slice(boundary + 1);
-      try { const row = JSON.parse(line);
-        if (row.event === 'coach_final_auth_guard') diagnosticRows.push(row);
-      } catch {}
-    }
-  });
+// Miniflare 5 parses the runtime's output itself and hands each console line over as a log record.
+function collectRuntimeLog(log) {
+  try { const row = JSON.parse(log.message);
+    if (row.event === 'coach_final_auth_guard') diagnosticRows.push(row);
+  } catch {}
 }
-const m = new Miniflare({handleRuntimeStdio: (stdout, stderr) => {
-  collectRuntimeOutput(stdout); collectRuntimeOutput(stderr);
-}, modulesRoot: root, scriptPath: runtimeTests, modules: true,
+const m = new Miniflare(convertV4MiniflareOptions({handleStructuredLogs: collectRuntimeLog, modulesRoot: root, scriptPath: runtimeTests, modules: true,
   compatibilityDate: shipped.compatibility_date, compatibilityFlags: shipped.compatibility_flags,
   durableObjects: {COACH_AUTH_STATE: {className: 'FixtureAuthenticationState', useSQLite: true}},
   bindings: {COACH_FINAL_AUTH_DIAGNOSTICS: '1', COACH_AUTH_MODE: 'app-attest-storekit-v1', CLIENT_SHARED_SECRET: TEST_GATE, APP_ATTEST_APP_PREFIX: APP_PREFIX,
     APP_STORE_APP_ID: '1', APP_STORE_KEY_ID: APP_PREFIX, APP_STORE_ISSUER_ID: '00000000-0000-4000-8000-000000000000',
     APP_STORE_PRIVATE_KEY: 'TEST-ONLY-INVALID-KEY-NO-APPLE-AUTHORITY'},
-  outboundService: localAppleFixture});
+  outboundService: localAppleFixture}));
 const call = (url, input, headers = {}) => m.dispatchFetch(url, {method: 'POST', headers, body: JSON.stringify(input)});
 try {
   if (process.argv.includes('--diagnose-apple-api')) {

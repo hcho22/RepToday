@@ -1,8 +1,8 @@
-// Reviewed Wrangler 4.154.0 adapter. Transform in memory; never edit the package.
+// Reviewed Wrangler 4.176.2 adapter. Transform in memory; never edit the package.
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module');
 const crypto = require('node:crypto'), vm = require('node:vm');
 const file = path.resolve(__dirname, '../proxy/node_modules/wrangler/wrangler-dist/cli.js');
-const digest = '8dab269b2b490df04d1aeac0858a8d56af494b4144bcb4b66171b41d114cf88b';
+const digest = '5e9f482cf0f86ac8ae94ca9a7bf0eab8b6d94ee95307cedbd016610d9924cf31';
 const marker = '__COACH_TAIL_ATTACHED__';
 function replaceOnce(source, needle, replacement) {
   if (source.split(needle).length !== 2) throw Error();
@@ -11,12 +11,12 @@ function replaceOnce(source, needle, replacement) {
 function transform(source) {
   if (crypto.createHash('sha256').update(source).digest('hex') !== digest) throw Error();
   // Attached: the tail WebSocket has opened, just before its keep-alive ping starts.
-  const attach = '          cancelPing = startWebSocketPing(tail, scheduleReconnect);';
+  const attach = '\t\t\t\tcancelPing = startWebSocketPing(tail, scheduleReconnect);';
   // One subscription: Wrangler 4 replaces a lost tail with new ones. With no attempts, a lost
   // connection deletes the tail and exits with an error, as Wrangler 3 did.
-  const reconnect = '    MAX_RECONNECT_ATTEMPTS = RECONNECT_BACKOFF_MS.length;';
-  const changed = replaceOnce(replaceOnce(source, attach, `          process.stdout.write("${marker}\\n");\n${attach}`),
-    reconnect, '    MAX_RECONNECT_ATTEMPTS = 0;')
+  const reconnect = '\tMAX_RECONNECT_ATTEMPTS = RECONNECT_BACKOFF_MS.length;';
+  const changed = replaceOnce(replaceOnce(source, attach, `\t\t\t\tprocess.stdout.write("${marker}\\n");\n${attach}`),
+    reconnect, '\tMAX_RECONNECT_ATTEMPTS = 0;')
     // Exported for the adapter; the bundle's own export list omits main.
     + '\nmodule.exports.coachTailMain = main;';
   new vm.Script(changed, { filename: file });
