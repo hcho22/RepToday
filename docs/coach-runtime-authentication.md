@@ -308,10 +308,10 @@ XCTest connects; an archived unchanged-source comparison reproduced that failure
 the CI flags. A minimal host without those entitlements passed unsigned. No app startup behavior
 was changed to resolve this harness configuration issue.
 
-Runtime tests run Wrangler-built bundles in installed Miniflare 4.20260730.0 (workerd 1.20260730.1) with actual SQLite atomic storage, at the compatibility date and flags production deploys with (2026-01-01, `nodejs_compat`).
-`proxy/package.json` pins that Miniflare because Wrangler 4.154.0 itself ships a Miniflare 5 beta with a different options API; Wrangler still builds every bundle the tests run.
+Runtime tests run Wrangler-built bundles in installed Miniflare 5.20261217.1 (workerd 1.20261217.1) with actual SQLite atomic storage, at the compatibility date and flags production deploys with (2026-01-01, `nodejs_compat`).
+`proxy/package.json` pins the same Miniflare release Wrangler 4.176.2 ships; the harness passes its Miniflare 4 style options through Miniflare's own `convertV4MiniflareOptions` and reads runtime console lines through `handleStructuredLogs`. A worker that hosts a Durable Object class declares it itself (`workerd-clock-skew.mjs`).
 `proxy/test/workerd-auth.mjs` bundles its workerd scripts with the installed Wrangler (`deploy --dry-run`) and the same `coachWorkerBuild` settings (`tools/coach-runtime-migrate.mjs`) that production and staging deploy with, so the tests run the module graph that ships, `nodejs_compat` polyfills included.
-The dry-run build uses a private Wrangler config home, so the operator login is never read, and points npm's registry at a closed local port; Wrangler 4.154.0's dry-run also completes with all outbound network denied.
+The dry-run build uses a private Wrangler config home, so the operator login is never read, and points npm's registry at a closed local port; Wrangler 4.176.2's dry-run also completes with all outbound network denied.
 Every outbound request from the runtime is intercepted by a local service; no external requests are allowed.
 Apple's verifier dependency initializes randomness, so it imports inside a handler, never module scope.
 
@@ -322,7 +322,7 @@ node-app-attest verifies every assertion with `createVerify`, so every deployed 
 The App Store Server API client signs its ES256 JWT through jwa's `createSign`, so the Premium check, which runs after the assertion, would have failed next.
 The earlier esbuild test bundle resolved `node:crypto` natively, so the suite could not see either failure.
 The first fix aliased `crypto` and `node:crypto` to a shim re-exporting workerd's native module.
-The proxy now builds with Wrangler 4.154.0, whose preset (`@cloudflare/unenv-preset` 2.16.2) leaves `node:crypto` to workerd, so the alias and the shim are gone.
+The proxy now builds with Wrangler 4.176.2, whose preset (`@cloudflare/unenv-preset` 2.16.2) leaves `node:crypto` to workerd, so the alias and the shim are gone.
 [`proxy/test/wrangler-bundles.mjs`](../proxy/test/wrangler-bundles.mjs) holds that line: `workerd-auth.mjs` first dry-runs every deployable configuration (`wrangler.toml`, `wrangler.runtime-auth.toml`, and the production, staging, staging-teardown and legacy configurations the operator tools generate).
 It fails on any unenv `crypto.*` stub or bundled unenv crypto polyfill, and on a Coach bundle that does not import `createVerify` and the CommonJS module from the runtime's own `crypto`.
 A negative control in the same run routes `node:crypto` back to unenv's polyfill through the real bundler and must be refused for `createVerify`, `createSign`, `sign` and `verify`.

@@ -93,7 +93,7 @@ Cloudflare documents that [Wrangler tail includes Worker and DO requests](https:
 [Real-time logs contain request metadata and may drop samples](https://developers.cloudflare.com/workers/observability/logs/real-time-logs/).
 The private investigation filter has therefore been ported as
 [`coach-capture-guard-tail.py`](../tools/coach-capture-guard-tail.py), with a source-pinned,
-in-memory adapter for installed Wrangler **4.154.0**. It changes no installed package.
+in-memory adapter for installed Wrangler **4.176.2**. It changes no installed package.
 Dependency drift makes the adapter refuse; review it again instead of bypassing the hash.
 Wrangler 4's tail replaces a lost connection with up to five new subscriptions; the adapter
 sets those attempts to zero, so a lost connection deletes the tail and exits, as Wrangler 3 did,

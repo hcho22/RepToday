@@ -4,7 +4,7 @@
 // P-256 assertions; Premium is the same trusted local double as workerd-auth.mjs. Zero external requests.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { Miniflare } from 'miniflare';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { fixtureKey, signedAssertion, APP_PREFIX, TEST_GATE, TEST_BODY_HASH, TEST_TRANSACTION_HASH } from './auth-fixtures.js';
 import { VERSION, ORIGIN, CHALLENGE_CLOCK_SKEW_MS, hash, assertionPayload, challengeToken } from '../src/coach-auth-crypto.js';
 import { coachWorkerBuild } from '../../tools/coach-runtime-migrate.mjs';
@@ -14,31 +14,26 @@ export async function validateClockSkew({ root, gatewayScript, stateScript }) {
   const shipped = coachWorkerBuild(root);
   const rows = [];
   let externalCalls = 0;
-  const collect = stream => {
-    let pending = '';
-    stream.on('data', chunk => {
-      pending += chunk.toString(); assert.ok(pending.length <= 262144);
-      let boundary;
-      while ((boundary = pending.indexOf('\n')) !== -1) {
-        const line = pending.slice(0, boundary); pending = pending.slice(boundary + 1);
-        try { const row = JSON.parse(line); if (row.event === 'coach_auth_guard') rows.push(row); } catch {}
-      }
-    });
+  // Miniflare 5 parses the runtime's output itself and hands each console line over as a log record.
+  const collect = log => {
+    try { const row = JSON.parse(log.message); if (row.event === 'coach_auth_guard') rows.push(row); } catch {}
   };
   const bindings = { COACH_AUTH_GUARD_DIAGNOSTICS: '1', COACH_AUTH_MODE: 'app-attest-storekit-v1',
     CLIENT_SHARED_SECRET: TEST_GATE, APP_ATTEST_APP_PREFIX: APP_PREFIX, APP_STORE_APP_ID: '1', APP_STORE_KEY_ID: APP_PREFIX,
     APP_STORE_ISSUER_ID: '00000000-0000-4000-8000-000000000000', APP_STORE_PRIVATE_KEY: 'TEST-ONLY-INVALID-KEY-NO-APPLE-AUTHORITY' };
-  const m = new Miniflare({
-    handleRuntimeStdio: (stdout, stderr) => { collect(stdout); collect(stderr); },
+  const m = new Miniflare(convertV4MiniflareOptions({
+    handleStructuredLogs: collect,
     outboundService: () => { externalCalls++; return new Response('local-fixture-rejected', { status: 500 }); },
     workers: [
       { name: 'gateway', modulesRoot: root, scriptPath: gatewayScript, modules: true,
         compatibilityDate: shipped.compatibility_date, compatibilityFlags: shipped.compatibility_flags, bindings,
         durableObjects: { COACH_AUTH_STATE: { className: 'SkewedAuthenticationState', scriptName: 'skewed-state', useSQLite: true } } },
       { name: 'skewed-state', modulesRoot: root, scriptPath: stateScript, modules: true,
-        compatibilityDate: shipped.compatibility_date, compatibilityFlags: shipped.compatibility_flags, bindings },
+        compatibilityDate: shipped.compatibility_date, compatibilityFlags: shipped.compatibility_flags, bindings,
+        // Miniflare 5 requires the service that hosts a Durable Object to declare its class itself.
+        durableObjects: { SKEWED_STATE: { className: 'SkewedAuthenticationState', useSQLite: true } } },
     ],
-  });
+  }));
   const settle = async (predicate, ms = 3000) => {
     for (const end = Date.now() + ms; !predicate() && Date.now() < end;) await new Promise(r => setTimeout(r, 20));
   };

@@ -12,7 +12,7 @@ const counts = { network: 0, child: 0, file: 0, write: 0, output: 0 };
 const deny = kind => () => { counts[kind]++; throw Error('offline capability denied'); };
 
 // No inherited credential environment; no real home directory is consulted.
-// Wrangler 4.154.0 reads no credential at import (Wrangler 3 did). The synthetic
+// Wrangler 4.176.2 reads no credential at import (Wrangler 3 did). The synthetic
 // env token keeps any eager lookup on its no-file branch, so a denied
 // config/default.toml read can never be caught and look like a clean start.
 process.env = { WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_API_TOKEN: 'offline-synthetic-token' };
