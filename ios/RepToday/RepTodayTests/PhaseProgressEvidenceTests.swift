@@ -247,7 +247,7 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
         window = hostedWindow
         XCTAssertTrue(
-            labelsContain("Session consistency 78, building toward 80+. 2 sessions a week holds the bar."),
+            labelsContain("Session consistency 78, building toward 80+. 2\u{00A0}sessions a week holds the bar."),
             "tree reads \(labels())"
         )
 

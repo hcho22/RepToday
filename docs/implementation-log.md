@@ -2524,3 +2524,12 @@ Before this, a last session older than the window read as none: the first sessio
 - **After.** Three sessions a week for 12 weeks, 12 weeks away: the first session back is a Return at every level, served at difficulty 2 or less with no Practice Movement, scored 100, and the sessions after it are ordinary.
   Mondays for 30 weeks, 12 weeks away: the first Monday back is a Return scored 50, as every week of that rhythm is under ADR-0038, and the user stays in the Discipline Phase.
 - **Evidence.** `LongBreakTrainingTests` plays both through the production services (`SteadyTraining`), and `ReturnOverrideTests` pins the rule (a last session 87 or 100 days ago is a Return; every 80 days is a Return only from 120).
+
+## A count stays on the line with its noun in "2 sessions a week holds the bar." (2026-12-22)
+
+On a 393-point iPhone at the default text size, Progress's climb card read "Session consistency 47, building toward 80+. 2" over "sessions a week holds the bar.", leaving the count alone at the end of the line.
+The Goal Plan's Strength step reads the same sentence and could break there at other widths and text sizes.
+- **Where.** `PhaseProgress.weeklyGoalSentence` joins the count and its noun with a no-break space through `CountWording.unbreakablePhrase`, so the line breaks before the count instead.
+  VoiceOver reads the sentence as before, since it reads a no-break space as an ordinary one.
+- **Evidence.** `CountWordingTests.testTheWeeklyGoalCountNeverEndsALine` lays the Goal Plan's line out in its own type at every width from 150 to 440 points and fails on the ordinary space; a hosted capture of the production Progress tab at 393 points shows "2 sessions a week holds the bar." whole on the climb card's second line.
+- **Not changed.** Other `CountWording.phrase` callers in wrapping text, such as "From 47 to 78 over 8 weeks." on the consistency trend, still join with an ordinary space.

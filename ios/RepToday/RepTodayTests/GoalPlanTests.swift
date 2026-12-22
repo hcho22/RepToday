@@ -320,7 +320,7 @@ final class GoalPlanTests: XCTestCase {
         let progress = PhaseProgress(activeWeeks: 10, requiredWeeks: 8, currentScore: 78, scoreThreshold: 80, foundations: [])
         XCTAssertEqual(
             GoalPlanCopy.missing(progress),
-            ["Session consistency: 78, building toward 80+. 2 sessions a week holds the bar."]
+            ["Session consistency: 78, building toward 80+. 2\u{00A0}sessions a week holds the bar."]
         )
     }
 
