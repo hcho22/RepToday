@@ -209,7 +209,7 @@ struct PhaseProgress: Equatable {
 
     /// What holds the bar, said the same way on every surface: "2 sessions a week holds the bar." (ADR-0037)
     var weeklyGoalSentence: String {
-        "\(CountWording.phrase(weeklyGoal, singular: "session", plural: "sessions")) a week holds the bar."
+        "\(CountWording.unbreakablePhrase(weeklyGoal, singular: "session", plural: "sessions")) a week holds the bar."
     }
 
     /// The session consistency number every surface shows: rounded, as the Consistency Score is wherever it

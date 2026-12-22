@@ -135,4 +135,38 @@ final class CountWordingTests: XCTestCase {
         XCTAssertTrue(labels.contains("Hold, 0 seconds remaining"), "tree reads \(labels)")
         XCTAssertFalse(labels.contains { $0.contains("1 seconds") }, "'1 seconds' should not appear; tree reads \(labels)")
     }
+
+    // MARK: - Line breaks
+
+    /// The lines `text` wraps into at `width` in `font`, broken where the system's typesetter breaks them.
+    private func wrappedLines(_ text: String, font: UIFont, width: CGFloat) -> [String] {
+        let storage = NSTextStorage(string: text, attributes: [.font: font])
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        layout.addTextContainer(container)
+        storage.addLayoutManager(layout)
+        var lines: [String] = []
+        layout.enumerateLineFragments(forGlyphRange: layout.glyphRange(for: container)) { _, _, _, glyphs, _ in
+            lines.append((text as NSString).substring(with: layout.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)))
+        }
+        return lines
+    }
+
+    /// Intent (a wrap fixed): "2 sessions a week holds the bar." never leaves its count alone at the end of a
+    /// line on Progress's climb card or the Goal Plan's Strength step; on a 393-point phone the climb card read
+    /// "... toward 80+. 2" over "sessions a week holds the bar.". Lays the Goal Plan's own line out in its own
+    /// type at every whole-point width from 150 to 440, which walks the line end across every word of it.
+    func testTheWeeklyGoalCountNeverEndsALine() throws {
+        let progress = PhaseProgress(activeWeeks: 2, requiredWeeks: 8, currentScore: 47, scoreThreshold: 80, foundations: [])
+        let line = try XCTUnwrap(GoalPlanCopy.missing(progress).first { $0.hasSuffix(progress.weeklyGoalSentence) })
+        let type = Theme.Typography.footnote.weight(.medium)
+        let font = try XCTUnwrap(UIFont(name: type.name, size: type.size), "the app's \(type.name) is not registered")
+
+        for width in 150...440 {
+            let lines = wrappedLines(line, font: font, width: CGFloat(width))
+            XCTAssertGreaterThan(lines.count, 1, "at \(width) pt the line must wrap for the test to mean anything")
+            XCTAssertFalse(lines.dropFirst().contains { $0.hasPrefix("sessions") }, "at \(width) pt it reads \(lines)")
+        }
+    }
 }

@@ -17,4 +17,11 @@ enum CountWording {
     static func phrase(_ count: Int, singular: String, plural: String) -> String {
         "\(count) \(noun(for: count, singular: singular, plural: plural))"
     }
+
+    /// `phrase` joined by a no-break space, for a count inside wrapping text: an ordinary space lets a line
+    /// end on the bare number ("... toward 80+. 2" over "sessions a week holds the bar."). VoiceOver reads
+    /// the no-break space as an ordinary one.
+    static func unbreakablePhrase(_ count: Int, singular: String, plural: String) -> String {
+        "\(count)\u{00A0}\(noun(for: count, singular: singular, plural: plural))"
+    }
 }
