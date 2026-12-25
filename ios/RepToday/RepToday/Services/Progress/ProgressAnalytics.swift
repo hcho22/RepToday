@@ -377,22 +377,22 @@ struct ProgressAnalytics: Equatable {
     ) -> [WeeklyVolumePoint] {
         guard !logs.isEmpty else { return [] }
 
-        let oldestWeeksAgo = logs
-            .map { ConsistencyScore.weeksAgo($0.completedAt, from: asOf, calendar) }
-            .filter { $0 >= 0 }
-            .max() ?? 0
+        // Once per session: every exercise of a session shares its week.
+        var weeksAgoByDate: [Date: Int] = [:]
+        for log in logs where weeksAgoByDate[log.completedAt] == nil {
+            weeksAgoByDate[log.completedAt] = ConsistencyScore.weeksAgo(log.completedAt, from: asOf, calendar)
+        }
+        let oldestWeeksAgo = max(0, weeksAgoByDate.values.max() ?? 0)
         let span = min(oldestWeeksAgo, ConsistencyScore.recentWeeksWindow - 1)
 
         var setsByWeek: [Int: Int] = [:]
         for instance in worked {
-            let weeksAgo = ConsistencyScore.weeksAgo(instance.completedAt, from: asOf, calendar)
-            guard weeksAgo >= 0 else { continue }
+            guard let weeksAgo = weeksAgoByDate[instance.completedAt], weeksAgo >= 0 else { continue }
             setsByWeek[weeksAgo, default: 0] += instance.logged.completedSets.filter { ($0.reps ?? 0) > 0 || ($0.durationSeconds ?? 0) > 0 }.count
         }
         var sessionsByWeek: [Int: Int] = [:]
         for log in logs where !log.isRecovery {
-            let weeksAgo = ConsistencyScore.weeksAgo(log.completedAt, from: asOf, calendar)
-            guard weeksAgo >= 0 else { continue }
+            guard let weeksAgo = weeksAgoByDate[log.completedAt], weeksAgo >= 0 else { continue }
             sessionsByWeek[weeksAgo, default: 0] += 1
         }
 

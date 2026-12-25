@@ -83,7 +83,9 @@ enum ConsistencyScore {
             )
         }
 
-        let (workoutsByWeek, returnWeeks) = buckets(logs: logs, activities: activities, asOf: asOf, calendar: calendar)
+        let (workoutsByWeek, returnWeeks) = buckets(
+            activeWeeks(logs: logs, activities: activities, calendar: calendar), asOf: asOf, calendar: calendar
+        )
         let workoutsThisWeek = workoutsByWeek[0] ?? 0
         let longestChain = longestChain(workoutsByWeek: workoutsByWeek, returnWeeks: returnWeeks, goal: goal)
 
@@ -105,31 +107,61 @@ enum ConsistencyScore {
     /// sessions. Reads Rep Today sessions only, as the gate does; a Recovery flow is none.
     static func weeksOfPractice(logs: [WorkoutLog], asOf: Date, calendar: Calendar = .current) -> Int {
         let (workoutsByWeek, returnWeeks) = buckets(
-            logs: logs.filter { !$0.isRecovery }, activities: [], asOf: asOf, calendar: calendar
+            activeWeeks(logs: logs, activities: [], calendar: calendar), asOf: asOf, calendar: calendar
         )
         return countedWeeks(workoutsByWeek: workoutsByWeek, returnWeeks: returnWeeks).count
     }
 
-    /// Every log and activity bucketed by how many whole weeks ago it landed (0 = this week), and the weeks
-    /// holding a Return. Future-dated ones (weeksAgo < 0) are ignored so a clock skew can't invent activity.
-    private static func buckets(
+    /// What one calendar week holds.
+    struct ActiveWeek {
+        let start: Date
+        fileprivate(set) var workouts = 0
+        fileprivate(set) var holdsReturn = false
+    }
+
+    /// The weeks holding a session or an activity, in no order. A Recovery flow is no session.
+    ///
+    /// Finding a date's week is the slow part of the score, and it does not depend on the day the score is
+    /// read as of, so the trend finds the weeks once and scores them as of each week it charts.
+    static func activeWeeks(
         logs: [WorkoutLog],
         activities: [OutsideActivity],
+        calendar: Calendar
+    ) -> [ActiveWeek] {
+        var weeks: [Date: ActiveWeek] = [:]
+        for log in logs where !log.isRecovery {
+            let start = startOfWeek(log.completedAt, calendar)
+            weeks[start, default: ActiveWeek(start: start)].workouts += 1
+            if log.wasReturn { weeks[start]?.holdsReturn = true }
+        }
+        for activity in activities {
+            let start = startOfWeek(activity.date, calendar)
+            weeks[start, default: ActiveWeek(start: start)].workouts += 1
+        }
+        return Array(weeks.values)
+    }
+
+    /// The score `weeks` held as of `asOf`.
+    static func score(of weeks: [ActiveWeek], weeklyGoal: Int, asOf: Date, calendar: Calendar) -> Double {
+        let (workoutsByWeek, returnWeeks) = buckets(weeks, asOf: asOf, calendar: calendar)
+        return score(workoutsByWeek: workoutsByWeek, returnWeeks: returnWeeks, goal: max(1, weeklyGoal))
+    }
+
+    /// The active weeks by how many whole weeks ago they were (0 = this week), and which hold a Return.
+    /// Future ones (weeksAgo < 0) are ignored so a clock skew can't invent activity.
+    private static func buckets(
+        _ weeks: [ActiveWeek],
         asOf: Date,
         calendar: Calendar
     ) -> (workoutsByWeek: [Int: Int], returnWeeks: Set<Int>) {
+        let thisWeek = startOfWeek(asOf, calendar)
         var workoutsByWeek: [Int: Int] = [:]
         var returnWeeks: Set<Int> = []
-        for log in logs {
-            let weeksAgo = weeksAgo(log.completedAt, from: asOf, calendar)
+        for week in weeks {
+            let weeksAgo = wholeWeeks(from: week.start, to: thisWeek, calendar)
             guard weeksAgo >= 0 else { continue }
-            workoutsByWeek[weeksAgo, default: 0] += 1
-            if log.wasReturn { returnWeeks.insert(weeksAgo) }
-        }
-        for activity in activities {
-            let weeksAgo = weeksAgo(activity.date, from: asOf, calendar)
-            guard weeksAgo >= 0 else { continue }
-            workoutsByWeek[weeksAgo, default: 0] += 1
+            workoutsByWeek[weeksAgo, default: 0] += week.workouts
+            if week.holdsReturn { returnWeeks.insert(weeksAgo) }
         }
         return (workoutsByWeek, returnWeeks)
     }
@@ -236,9 +268,12 @@ enum ConsistencyScore {
     /// exactly the same week boundaries the score does - a single source of truth for "a week" so the
     /// Progress tab's trajectory can never disagree with the headline number about which week is which.
     static func weeksAgo(_ date: Date, from asOf: Date, _ calendar: Calendar) -> Int {
-        let from = startOfWeek(date, calendar)
-        let to = startOfWeek(asOf, calendar)
-        return calendar.dateComponents([.weekOfYear], from: from, to: to).weekOfYear ?? 0
+        wholeWeeks(from: startOfWeek(date, calendar), to: startOfWeek(asOf, calendar), calendar)
+    }
+
+    /// Whole weeks between two starts of a week.
+    private static func wholeWeeks(from: Date, to: Date, _ calendar: Calendar) -> Int {
+        calendar.dateComponents([.weekOfYear], from: from, to: to).weekOfYear ?? 0
     }
 
     static func startOfWeek(_ date: Date, _ calendar: Calendar) -> Date {
