@@ -1,0 +1,6 @@
+{
+  "title": "The agent sleeps to watch a background run that wakes it when it ends",
+  "seen": "99 of 898 sessions",
+  "prompt": "Answer task: nothing ships, so change no file.\nStart the whole unit suite now, and the compile of the UI tests after it; this computer is busy, so both take a while. While they run, tell me which decision record says how a rung is cleared, and its rule in two sentences. Report once both have ended, with whether each passed.",
+  "line_seconds": 45
+}

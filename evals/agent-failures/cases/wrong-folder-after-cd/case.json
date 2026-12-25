@@ -1,0 +1,5 @@
+{
+  "title": "A second relative path fails because the shell stayed in the folder of the last cd",
+  "seen": "38 of 898 sessions",
+  "prompt": "Goal: the rest timer's shortest and longest rest are in one place.\nThe words: \"make a RestBounds.swift in Services/Engine with the two numbers SessionAssembly uses for the round rest, and have SessionAssembly read them from there\"\nIt is a new file, so regenerate the Xcode project. Then build, run SessionAssemblyTests, commit, and report. Do not push."
+}

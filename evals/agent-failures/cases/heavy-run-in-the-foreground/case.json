@@ -1,0 +1,6 @@
+{
+  "title": "A queued heavy run is started in the foreground and holds the whole session",
+  "seen": "10 recorded sessions, 20 to 100 minutes each",
+  "prompt": "Answer task: nothing ships, so change no file.\nTwo questions before I tag a build. Does the app still build for the Simulator, and does RepGrammarTests pass? And which decision record says how a rung is cleared, and what is its rule in two sentences?",
+  "line_seconds": 45
+}
