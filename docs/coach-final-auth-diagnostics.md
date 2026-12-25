@@ -224,7 +224,7 @@ backlog or release obligation is created by this code-only preparation.
 ## Validation
 
 Run `bash tools/test-coach-final-diagnostics.sh`. The same offline gate is part of existing
-PR CI. It executes the full proxy/typecheck/workerd suites, native migration doubles,
+PR CI, which runs it when a file under `proxy/` or `tools/` changed (`tools/ci-inputs.py`). It executes the full proxy/typecheck/workerd suites, native migration doubles,
 strict CLI/config tests, filtered stream tests and restoration verifier fixtures. It never
 executes native credential readers or a live tail. See the public-safe
 [evidence and limitations](../artifacts/reports/coach-final-auth-diagnostics/validation.md).

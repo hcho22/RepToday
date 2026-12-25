@@ -2416,7 +2416,7 @@ Buying again in the same subscription group keeps the original transaction id, s
   It reads the value from the private mode-600 xcconfig, never from an argument or the environment, and stops the archive if it cannot.
   The echo still shows that the setting was applied: `REPTODAY_ANALYTICS_SECRET = <redacted>`.
   A failed archive still stops the script with `xcodebuild`'s status.
-- **The guard.** `tools/test-archive-release.sh` (CI `ios` job) runs the real script against a stand-in `xcodebuild` that echoes the private xcconfig as the real one does, and fails if the token reaches standard output or standard error.
+- **The guard.** `tools/test-archive-release.sh` (CI `coach` job) runs the real script against a stand-in `xcodebuild` that echoes the private xcconfig as the real one does, and fails if the token reaches standard output or standard error.
 - **Evidence.** The real script with the real `xcodebuild` (an unsigned Release archive, a stand-in Keychain holding a plainly fake token and a stand-in live validator) printed the token once before the change and `<redacted>` after, with the archived app still carrying the token.
   The token stays in the built app and in Xcode's build intermediates in DerivedData, as before; neither is output.
 
@@ -2533,3 +2533,15 @@ The Goal Plan's Strength step reads the same sentence and could break there at o
   VoiceOver reads the sentence as before, since it reads a no-break space as an ordinary one.
 - **Evidence.** `CountWordingTests.testTheWeeklyGoalCountNeverEndsALine` lays the Goal Plan's line out in its own type at every width from 150 to 440 points and fails on the ordinary space; a hosted capture of the production Progress tab at 393 points shows "2 sessions a week holds the bar." whole on the climb card's second line.
 - **Not changed.** Other `CountWording.phrase` callers in wrapping text, such as "From 47 to 78 over 8 weeks." on the consistency trend, still join with an ordinary space.
+
+## CI starts a Mac job only for a change it reads (2026-12-24)
+
+GitHub gives the account five Macs at a time, and every pull request held three of them for about 90 minutes whatever it changed.
+Of the 248 Mac jobs that ran from 2026-12-03 to 2026-12-23, 116 (1,087 of 6,441 Mac minutes) belonged to changes that touched no file the job reads: documents, the Convex backend, the Worker, the landing pages.
+- **Where.** `tools/ci-inputs.py` lists the files the iOS jobs and the Coach job read; `.github/workflows/ci.yml`'s `scope` job compares the change with it, and a Mac job the change does not need is skipped, which GitHub counts as passed.
+- **What keeps the list true.** Each Mac job runs `tools/ci-inputs.py keep` before its tests, which deletes every tracked file outside its list, so a test that starts reading an unlisted file fails in the pull request that adds it.
+  A change to the workflow, the list or `.gitignore` runs every job.
+- **What moved.** The committed-secret check now runs in `scope` on every pull request, since a skipped iOS job would not run it, and `ios` still checks the project it generates.
+  The telemetry-secret, archive, rotation and metadata-validator tests read only `tools/`, so they moved from `ios` to `coach`.
+- **What it gives up.** A toolchain change on GitHub's Mac images is no longer noticed by a pull request that touches only documents or the backend; the next app change meets it.
+- **Evidence.** `tools/test-ci-inputs.py`, over the file lists of merged changes.
