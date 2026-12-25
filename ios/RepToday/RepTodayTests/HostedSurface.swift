@@ -352,18 +352,24 @@ enum HostedSurface {
     /// main-actor job, so a nested run-loop turn cannot run other main-actor work - a hosted view's
     /// `.task`, a button's `Task`, the SwiftUI update that follows - and pumping would only wait out
     /// the clock. Suspending hands the main actor back so that work actually runs.
+    ///
+    /// It suspends for as long as the condition took to check. One that reads the accessibility tree of a
+    /// screen still loading holds the main actor for up to a second, and the load comes back to it many times.
     static func settle(
         until condition: () -> Bool, timeout: TimeInterval = settleInterval,
         file: StaticString = #filePath, line: UInt = #line
     ) async throws {
         let deadline = Date().addingTimeInterval(timeout)
-        while !condition(), Date() < deadline {
-            try await Task.sleep(nanoseconds: 10_000_000)
+        var asked = Date()
+        while !condition() {
+            guard Date() < deadline else {
+                return XCTFail(
+                    "Timed out after \(timeout)s waiting for the hosted surface to settle", file: file, line: line
+                )
+            }
+            try await Task.sleep(for: .seconds(max(0.01, Date().timeIntervalSince(asked))))
+            asked = Date()
         }
-        XCTAssertTrue(
-            condition(), "Timed out after \(timeout)s waiting for the hosted surface to settle",
-            file: file, line: line
-        )
     }
 }
 
@@ -374,14 +380,17 @@ enum HostedSurface {
 /// has to ask for one first; without the activation below the hierarchy comes back empty and an
 /// assertion over it silently passes on a screen that speaks nothing at all.
 ///
-/// Every read waits for the tree to read the same twice, up to `readInterval`. That is one or two short
-/// turns of the run loop for a surface at rest, so the tight polling loops that drive a live surface do not
-/// step past the state they wait for.
+/// Every read waits until the screen is still (`ScreenStillness`), up to `readInterval`. While a transition
+/// runs, an element can report where it was before or where it is going, and two elements read at different
+/// moments can appear to overlap.
 @MainActor
 enum AccessibilityTree {
 
-    /// The longest a read waits for a tree that is empty or still changing.
-    private static let readInterval: TimeInterval = 0.5
+    /// The longest a read waits for a screen that keeps changing or a tree that is still empty.
+    private static let readInterval: TimeInterval = 1
+
+    /// Whether a test in this process has asked for a tree yet. SwiftUI keeps building one from then on.
+    private(set) static var isRequested = false
 
     /// Every accessibility label in `root`, in traversal order - the strings VoiceOver reads as the
     /// user swipes down the screen.
@@ -405,14 +414,13 @@ enum AccessibilityTree {
     static func elements(in root: UIView) -> [NSObject] {
         request()
         let deadline = Date().addingTimeInterval(readInterval)
-        var last: [Reading] = []
+        var stillness = (root as? UIWindow ?? root.window).map { ScreenStillness($0, quietFor: ScreenStillness.motion) }
         while true {
             RunLoop.main.run(mode: .default, before: min(deadline, Date().addingTimeInterval(ScreenStillness.look)))
+            let isStill = stillness?.isStill() ?? true, isLate = Date() >= deadline
+            guard isStill || isLate else { continue }
             let elements = currentElements(in: root)
-            let reading = elements.map(Reading.init)
-            if !reading.isEmpty, reading == last { return elements }
-            if Date() >= deadline { return elements }
-            last = reading
+            if isLate || !elements.isEmpty { return elements }
         }
     }
 
@@ -430,30 +438,23 @@ enum AccessibilityTree {
         elements(in: root).first { $0.accessibilityLabel.map(predicate) ?? false }
     }
 
-    /// Where the elements that change all the time (a countdown) sit in `window` right now, from the tree
-    /// as it is: a surface that never rests has no second identical reading to wait for.
-    static func liveFrames(in window: UIWindow) -> [CGRect] {
+    /// Where the running countdowns sit in `window` right now, from the tree as it is: a surface that never
+    /// rests has no second identical reading to wait for.
+    ///
+    /// iOS gives a spinner the same `.updatesFrequently` trait, and a spinner means the opposite, that the
+    /// screen is not ready. A countdown is the one that says a number.
+    static func countdownFrames(in window: UIWindow) -> [CGRect] {
         request()
         return currentElements(in: window)
             .filter { $0.accessibilityTraits.contains(.updatesFrequently) }
+            .filter { $0.accessibilityLabel?.contains(where: \.isNumber) ?? false }
             .map { window.convert($0.accessibilityFrame, from: nil) }
-    }
-
-    /// What two readings of one element have to agree on. A countdown's digits are left out, or a reading
-    /// that straddles a second would wait for another.
-    private struct Reading: Equatable {
-        let label: String?
-        let frame: CGRect
-
-        @MainActor init(_ element: NSObject) {
-            label = element.accessibilityLabel?.filter { !$0.isNumber }
-            frame = element.accessibilityFrame
-        }
     }
 
     /// Attaches an assistive client, without which SwiftUI builds no tree. The tree follows on a later
     /// turn of the run loop.
     private static func request() {
+        isRequested = true
         _ = UIApplication.shared.accessibilityActivate()
         UIAccessibility.post(notification: .screenChanged, argument: nil)
     }

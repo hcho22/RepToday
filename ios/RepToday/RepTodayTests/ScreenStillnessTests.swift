@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 import SwiftUI
 import UIKit
@@ -59,6 +60,29 @@ final class ScreenStillnessTests: XCTestCase {
         XCTAssertEqual(whenStill, later, "the screen was handed back while it was still moving")
     }
 
+    /// An element read while its screen is moving is read where it comes to rest: a test that compares two
+    /// elements' places reads them one after the other.
+    func testAnElementIsReadWhereItComesToRest() throws {
+        let position = Position()
+        let (host, window) = HostedSurface.host(Moves(position: position), size: Self.size)
+        defer { withExtendedLifetime(window) {} }
+        func place() throws -> CGRect {
+            try XCTUnwrap(AccessibilityTree.element(labeled: "Push Day", in: host.view)).accessibilityFrame
+        }
+        let start = try place().minY
+
+        position.isAtEnd = true
+        XCTAssertEqual(try place().minY, start + 100, accuracy: 0.5)
+    }
+
+    /// A load that comes back to the main actor many times finishes while a test polls for what it shows.
+    /// The Progress screen once kept its spinner for all of the 10 seconds a test polled for, on a slow Mac.
+    func testALoadInManyStepsFinishesWhileATestPollsForIt() async throws {
+        let (host, window) = await HostedSurface.host(LoadsInSteps(), size: Self.size, settleFor: 0)
+        defer { withExtendedLifetime(window) {} }
+        try await HostedSurface.settle(until: { AccessibilityTree.labels(in: host.view) == ["Push Day"] }, timeout: 5)
+    }
+
     // MARK: - Screens
 
     private struct LoadsLate: View {
@@ -72,18 +96,34 @@ final class ScreenStillnessTests: XCTestCase {
         }
     }
 
+    private struct LoadsInSteps: View {
+        @State private var isLoading = true
+
+        var body: some View {
+            Group {
+                if isLoading { ProgressView() } else { Text("Push Day") }
+            }
+            .task {
+                for _ in 1...15 { try? await Task.sleep(for: .seconds(0.02)) }
+                isLoading = false
+            }
+        }
+    }
+
+    /// A work window driven the way the player drives it, a few seconds in: a full timer's bar is not drawn.
     private struct RunningTimer: View {
         let isLoading: Bool
-        private let started = Date()
+        private let started = Date().addingTimeInterval(-10)
+        private let ticker = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
+        @State private var now = Date()
 
         var body: some View {
             VStack {
-                TimelineView(.periodic(from: started, by: 0.2)) { timeline in
-                    WorkoutTimerView(
-                        kind: .work, remaining: 40 - Int(timeline.date.timeIntervalSince(started)), total: 40,
-                        label: "Time left", spokenName: "Work window", tone: Theme.Colors.accent
-                    )
-                }
+                WorkoutTimerView(
+                    kind: .work, remaining: 40 - Int(now.timeIntervalSince(started)), total: 40,
+                    label: "Time left", spokenName: "Work window", tone: Theme.Colors.accent
+                )
+                .onReceive(ticker) { now = $0 }
                 if isLoading { ProgressView() }
             }
         }
@@ -100,7 +140,7 @@ final class ScreenStillnessTests: XCTestCase {
         var body: some View {
             Text("Push Day")
                 .offset(y: position.isAtEnd ? 100 : 0)
-                .animation(.linear(duration: 0.6), value: position.isAtEnd)
+                .animation(.linear(duration: 0.3), value: position.isAtEnd)
         }
     }
 }

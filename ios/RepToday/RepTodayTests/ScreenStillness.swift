@@ -8,7 +8,7 @@ import UIKit
 /// loads, so a loading screen is never still.
 ///
 /// A countdown changes every second and its bar moves without stopping, so a player screen would never be
-/// still either. The app marks such an element `.updatesFrequently`, and the layers inside one are left out.
+/// still either. The layers inside one are left out.
 @MainActor
 struct ScreenStillness {
 
@@ -36,8 +36,8 @@ struct ScreenStillness {
     private let window: UIWindow
     private let quietTime: TimeInterval
     private var layers: [Layer]
-    private var liveFrames: [CGRect] = []
-    private var liveFramesRead: Date?
+    private var countdowns: [CGRect] = []
+    private var countdownsRead: Date?
     private var quiet: TimeInterval = 0
     private var lastLook = Date()
     private let started = Date()
@@ -62,30 +62,31 @@ struct ScreenStillness {
         return quiet >= quietTime
     }
 
-    /// Whether nothing outside a live element differs from the last look or is still animating.
+    /// Whether nothing outside a countdown differs from the last look or is still animating.
     ///
-    /// The live elements are looked up only for a screen that keeps changing, because finding them asks for
-    /// its accessibility tree.
+    /// The countdowns are looked up only for a screen that keeps changing, because finding them asks for its
+    /// accessibility tree. Once a test has asked for one, that costs nothing more, and they are looked up at
+    /// once.
     private mutating func isUnchanged(_ found: [Layer], at now: Date) -> Bool {
         if isUnchanged(found) { return true }
-        guard now.timeIntervalSince(started) > Self.arrival,
-              liveFramesRead.map({ now.timeIntervalSince($0) > Self.motion }) ?? true
+        guard AccessibilityTree.isRequested || now.timeIntervalSince(started) > Self.arrival,
+              countdownsRead.map({ now.timeIntervalSince($0) > Self.motion }) ?? true
         else { return false }
-        liveFramesRead = now
-        liveFrames = AccessibilityTree.liveFrames(in: window)
+        countdownsRead = now
+        countdowns = AccessibilityTree.countdownFrames(in: window)
         return isUnchanged(found)
     }
 
     private func isUnchanged(_ found: [Layer]) -> Bool {
-        let before = layers.filter { !isLive($0) }, after = found.filter { !isLive($0) }
+        let before = layers.filter { !isInACountdown($0) }, after = found.filter { !isInACountdown($0) }
         return before == after && !after.contains(where: \.isAnimating)
     }
 
-    /// Whether a layer belongs to a live element. Most of it inside is enough: a countdown's numerals are
-    /// drawn a little past the box their text reports.
-    private func isLive(_ layer: Layer) -> Bool {
-        liveFrames.contains { live in
-            let shared = live.intersection(layer.frame)
+    /// Most of a layer inside is enough: a countdown's numerals are drawn a little past the box their text
+    /// reports.
+    private func isInACountdown(_ layer: Layer) -> Bool {
+        countdowns.contains { countdown in
+            let shared = countdown.intersection(layer.frame)
             return !shared.isNull && shared.width * shared.height > 0.5 * layer.frame.width * layer.frame.height
         }
     }
@@ -94,15 +95,20 @@ struct ScreenStillness {
         var layers: [Layer] = []
 
         /// `origin` is where the parent's coordinate space starts, in the window's.
+        ///
+        /// Everything is read off what the layer shows, not what was set on it. From iOS 27 SwiftUI animates
+        /// only what is shown: a sliding view's layer keeps its old position until the slide is over, and has
+        /// no animation attached.
         func visit(_ layer: CALayer, origin: CGPoint) {
-            let bounds = layer.bounds, anchor = layer.anchorPoint
+            let shown = layer.presentation() ?? layer
+            let bounds = shown.bounds, anchor = shown.anchorPoint
             let frame = CGRect(
-                x: origin.x + layer.position.x - anchor.x * bounds.width,
-                y: origin.y + layer.position.y - anchor.y * bounds.height,
+                x: origin.x + shown.position.x - anchor.x * bounds.width,
+                y: origin.y + shown.position.y - anchor.y * bounds.height,
                 width: bounds.width, height: bounds.height
             )
             layers.append(Layer(
-                id: ObjectIdentifier(layer), frame: frame, drawing: drawing(of: layer),
+                id: ObjectIdentifier(layer), frame: frame, drawing: drawing(of: shown),
                 isAnimating: layer.animationKeys()?.isEmpty == false
             ))
             for sublayer in layer.sublayers ?? [] {

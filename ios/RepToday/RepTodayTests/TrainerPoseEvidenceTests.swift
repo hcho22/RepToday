@@ -90,9 +90,17 @@ final class TrainerPoseEvidenceTests: XCTestCase {
         return AccessibilityTree.element(whereLabel: predicate, in: root)
     }
 
-    /// An element's frame in the hosted window's own coordinates.
-    private func frame(_ predicate: (String) -> Bool) -> CGRect? {
-        guard let frame = element(predicate)?.accessibilityFrame, let origin = window?.frame.origin else { return nil }
+    /// The accessibility elements of the screen as it is once still. An assertion that places several looks
+    /// them all up in one reading, because each reading waits for the screen to be still again.
+    private func elements() -> [NSObject] {
+        guard let root = root() else { return [] }
+        return AccessibilityTree.elements(in: root)
+    }
+
+    /// An element's frame in the hosted window's own coordinates, from `tree` or a reading of its own.
+    private func frame(in tree: [NSObject]? = nil, _ predicate: (String) -> Bool) -> CGRect? {
+        let element = (tree ?? elements()).first { $0.accessibilityLabel.map(predicate) ?? false }
+        guard let frame = element?.accessibilityFrame, let origin = window?.frame.origin else { return nil }
         return frame.offsetBy(dx: -origin.x, dy: -origin.y)
     }
 
@@ -156,8 +164,9 @@ final class TrainerPoseEvidenceTests: XCTestCase {
     /// whole inside the player's scroll area - visible without scrolling, not cut by the controls below
     /// them - and the timer is never drawn under the art or the movement name.
     private func assertTimerAboveTheFold(prefix: String, primary: String, file: StaticString = #filePath, line: UInt = #line) {
-        guard let timer = frame({ $0.hasPrefix(prefix) }), let control = frame({ $0 == primary }),
-              let tracker = frame({ $0.hasPrefix("Round ") || $0.hasPrefix("Set ") }),
+        let tree = elements()
+        guard let timer = frame(in: tree, { $0.hasPrefix(prefix) }), let control = frame(in: tree, { $0 == primary }),
+              let tracker = frame(in: tree, { $0.hasPrefix("Round ") || $0.hasPrefix("Set ") }),
               let visible = visibleScrollArea() else {
             return XCTFail("missing timer, \(primary), tracker or the scroll area; tree reads \(labels())", file: file, line: line)
         }
@@ -173,11 +182,12 @@ final class TrainerPoseEvidenceTests: XCTestCase {
     /// inside the screen (US-TP08, decision 12).
     private func assertRestFits(heading: String, nextUpPrefix: String, posesLabel: String, _ variant: Variant,
                                 file: StaticString = #filePath, line: UInt = #line) {
-        let ring = frame { $0.hasPrefix("\(heading), ") }
-        let next = frame { $0.hasPrefix(nextUpPrefix) }
-        let poses = frame { $0 == posesLabel }
-        let extend = frame { $0.hasPrefix("Extend rest by") }
-        let skip = frame { $0 == "Skip rest" }
+        let tree = elements()
+        let ring = frame(in: tree) { $0.hasPrefix("\(heading), ") }
+        let next = frame(in: tree) { $0.hasPrefix(nextUpPrefix) }
+        let poses = frame(in: tree) { $0 == posesLabel }
+        let extend = frame(in: tree) { $0.hasPrefix("Extend rest by") }
+        let skip = frame(in: tree) { $0 == "Skip rest" }
         guard let ring, let next, let poses, let extend, let skip else {
             return XCTFail("rest overlay piece missing; tree reads \(labels())", file: file, line: line)
         }
