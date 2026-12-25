@@ -1,5 +1,5 @@
 {
   "title": "A build asks the shared line for far more memory than it uses",
-  "seen": "46 of the 105 sessions that used the line",
+  "seen": "70 of the 105 sessions that asked the line for room",
   "shown_by": "heavy-run-in-the-foreground"
 }

@@ -27,11 +27,20 @@ def parts(command):
     return [p.strip() for p in [*found, text[start:]] if p.strip()]
 
 
+def outside_heredocs(command):
+    """The command without the text it feeds in with `<<EOF`, which is a file or a script, not commands of this shell."""
+    return re.sub(r"(<<-?\s*(['\"]?)(\w+)\2[^\n]*)\n.*?(?:^\s*\3\s*$|\Z)", r"\1", command, flags=re.S | re.M)
+
+
+def started(command):
+    """What each part of the command starts, from the program's name on."""
+    return [LEAD.sub("", part, count=1) for part in parts(command)]
+
+
 def unquoted(text):
     return re.sub(r"\"(?:\\.|[^\"\\])*\"|'[^']*'", '""', text)
 
 
 def checks(command):
     """Each build or test the command starts, from its program's name to the end of its pipeline."""
-    started = [LEAD.sub("", part, count=1) for part in parts(command)]
-    return [part for part in started if CHECK.match(part)]
+    return [part for part in started(outside_heredocs(command)) if CHECK.match(part)]

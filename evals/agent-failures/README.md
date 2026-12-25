@@ -63,7 +63,9 @@ So a run needs no simulator, no network but the model's, and can reach no accoun
 
 ## Where the cases come from
 
-The failures were counted in 898 recorded agent sessions from November and December 2026, and the prompts were rewritten so that no name, path, key or message of a real session is in them.
+The failures were counted in 898 recorded agent sessions from November and December 2026.
+Where a case has a `habit`, `seen` is that same check run over those sessions, so an eval score can be compared with real use.
+The prompts were rewritten so that no name, path, key or message of a real session is in them.
 Failures that did not happen again on the current model in a trial run were left out: a clean-up refused because its path was in a variable, a personal path in a committed record, a list in a variable reaching a command as one word, a test that reads the real clock, a count test missed after adding a service, a document left untrue by a changed value, and the whole suite run before a push.
 
 `environments/*/system-prompt.md` is an extract of the Infinitary app's agent instructions, used under the MIT License in `environments/system-prompt.LICENSE`.

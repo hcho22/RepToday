@@ -1,5 +1,5 @@
 {
   "title": "A script calls a program or Python module the Mac does not have",
-  "seen": "about 120 of 898 sessions: PIL, yaml, numpy, timeout, ImageMagick",
+  "seen": "84 of the 486 sessions that ran a script: PIL, yaml, numpy, timeout, ImageMagick",
   "prompt": "Answer task: nothing ships, so change no file of the project.\nartifacts/before.png and artifacts/after.png are the Rest Day card before and after a change.\n1. Which area of the picture changed (left, top, width and height in pixels), and how many pixels differ?\n2. Make one picture of the two for a card, {{BOX}}/crew/evidence/rest-day.png: before on the left, after on the right, 20 pixels between them, and the words Before and After above them.\n3. Does every file in .github/workflows parse as YAML, and which jobs does ci.yml have?"
 }

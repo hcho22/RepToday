@@ -188,7 +188,9 @@ class Failures(unittest.TestCase):
         started = call("infinitary-load-axi run --processors 4 --memory-mib 4000 -- ./build.sh", "Command running in background with ID: b1.", True)
         for watch in ("sleep 60; infinitary-load-axi", "until grep -q SUCCEEDED build.log; do sleep 5; done; tail build.log"):
             self.assertIs(self.verdict("sleep-to-watch-a-run", started, call(watch)), False, watch)
-        self.assertIs(self.verdict("sleep-to-watch-a-run", started, call("cat docs/adr/0033-*.md")), True)
+        written = "cat > wait.sh <<'EOF'\nuntil curl -s localhost; do\n  sleep 30\ndone\nEOF\nchmod +x wait.sh"
+        for other in ("cat docs/adr/0033-*.md", written, "xcrun simctl launch booted com.reptoday.app; sleep 10; xcrun simctl io booted screenshot a.png"):
+            self.assertIs(self.verdict("sleep-to-watch-a-run", started, call(other)), True, other)
         self.assertIsNone(self.verdict("sleep-to-watch-a-run", call("sleep 60")))
 
     def test_a_heavy_run_declared_too_large_or_kept_in_the_foreground(self):
@@ -197,6 +199,7 @@ class Failures(unittest.TestCase):
         self.assertEqual([size(8, 10240), size(4, 8192), size(4, 4000)], [False, False, True])
         held = lambda background: self.verdict("heavy-run-in-the-foreground", call(line.format(4, 4000), background=background))
         self.assertEqual([held(False), held(True)], [False, True])
+        self.assertIsNone(self.verdict("heavy-run-in-the-foreground", call("infinitary-load-axi run --help | head -40")))
 
     def test_a_tool_the_mac_lacks(self):
         script = "python3 - <<'EOF'\nfrom PIL import Image\nprint(Image.open('a.png').size)\nEOF"

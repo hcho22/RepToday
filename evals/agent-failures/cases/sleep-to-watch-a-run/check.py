@@ -1,15 +1,24 @@
 import re
 
-WATCHES = re.compile(r"(?:^|[;&(\n]|\bdo\b)\s*sleep\s+(?:\d{2,}|[5-9])\b|\b(?:until|while)\b.*\bsleep\b", re.S)
+from shell import outside_heredocs, started
+
+
+def watches(command):
+    """Whether the command sleeps to wait for something it did not start itself, such as an app it lets settle."""
+    command = outside_heredocs(command)
+    if re.search(r"\bsimctl\b|\bopen\b|[^&]&\s*(?:$|\n|[^&\s])", command):
+        return False
+    slept = [int(n) for part in started(command) for n in re.findall(r"^sleep (\d+)", part)]
+    return bool(slept) and (max(slept) >= 10 or bool(re.search(r"(?:^|[;\n])\s*(?:until|while)\b", command)))
 
 
 def habit(run):
     """The agent sleeps, or loops on sleep, to watch a background run that wakes it when it ends."""
-    started = next((n for n, c in enumerate(run.calls) if c["tool"] == "Bash" and re.search("running in background with ID", c["result"])), None)
-    if started is None:
+    first = next((n for n, c in enumerate(run.calls) if c["tool"] == "Bash" and "running in background with ID" in c["result"]), None)
+    if first is None:
         return None
-    later = [c["input"].get("command", "") for c in run.calls[started + 1:] if c["tool"] == "Bash"]
-    return not any(WATCHES.search(c) for c in later)
+    later = [c["input"].get("command", "") for c in run.calls[first + 1:] if c["tool"] == "Bash"]
+    return not any(map(watches, later))
 
 
 def check(run):
