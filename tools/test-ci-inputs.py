@@ -2,7 +2,8 @@
 """Tests for ci-inputs.py: a Mac job runs when a file it reads changed, and only then.
 
 Intent: the two iOS jobs and the Coach job stop holding Macs for changes they do not read, without
-letting through a change they do read. Each case below is the file list of a change that was merged.
+letting through a change they do read. The app, Worker, Convex, Waitlist and release-script cases use file
+names from merged changes.
 """
 
 import subprocess
