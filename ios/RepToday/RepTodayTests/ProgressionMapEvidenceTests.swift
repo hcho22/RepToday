@@ -124,7 +124,7 @@ final class ProgressionMapEvidenceTests: XCTestCase {
         XCTAssertEqual(pushLadder?.rungs.first { $0.exerciseId == "push_one_arm" }?.isLocked, true)
 
         let layoutSize = CGSize(width: 393, height: 4200)
-        let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
+        let (host, hostedWindow) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
         window = hostedWindow
 
         // An advanced user only has Strength-Phase skills left to earn, and the caption says so.

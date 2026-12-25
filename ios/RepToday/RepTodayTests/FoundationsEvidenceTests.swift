@@ -153,7 +153,7 @@ final class FoundationsEvidenceTests: XCTestCase {
     /// Hosts `view` in `look`, returning the host view for reading and the cropped capture.
     ///
     /// Async on purpose: the tab's own `.task` and the climb card's note presentation run on the main
-    /// actor, which a synchronous test never yields, so the render yields between pumps.
+    /// actor, which a synchronous test never yields, so the render suspends while it waits.
     /// `ready` names the state the caller wants on screen (e.g. the one-time note having appeared);
     /// the render waits, bounded, for it before capturing.
     ///
@@ -163,19 +163,14 @@ final class FoundationsEvidenceTests: XCTestCase {
     private func render<V: View>(
         _ view: V, look: Look, width: CGFloat = 393, height: CGFloat, until ready: () -> Bool = { true }
     ) async -> (root: UIView, image: UIImage) {
-        let (host, hostedWindow) = HostedSurface.host(view.dynamicTypeSize(look.typeSize), size: CGSize(width: width, height: height), settleFor: 0.5, style: look.style)
-        var pumps = 0
-        while pumps < 15 || (!ready() && pumps < 55) {
-            await Task.yield()
-            HostedSurface.pump(for: 0.3)
-            pumps += 1
-        }
+        let (host, hostedWindow) = await HostedSurface.host(view.dynamicTypeSize(look.typeSize), size: CGSize(width: width, height: height), style: look.style)
+        try? await HostedSurface.settle(until: ready, timeout: 15)
         window?.isHidden = true
         window = hostedWindow
         let root = host.view!
         root.setNeedsLayout()
         root.layoutIfNeeded()
-        HostedSurface.pump(for: 0.5)
+        await HostedSurface.settleUntilStill(quietFor: ScreenStillness.arrival)
         var captureHeight = height
         if let scroll = firstScrollView(in: root) {
             let bottom = scroll.convert(CGPoint(x: 0, y: scroll.contentSize.height), to: root).y + scroll.adjustedContentInset.bottom

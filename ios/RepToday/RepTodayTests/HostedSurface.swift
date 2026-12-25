@@ -20,8 +20,9 @@ import XCTest
 @MainActor
 enum HostedSurface {
 
-    /// How long a freshly hosted surface is given to finish its asynchronous layout, draw and `.task`
-    /// work. Deliberately generous: it is a ceiling for a loaded machine, not a target.
+    /// The longest a freshly hosted surface is given to finish its asynchronous layout, draw and `.task`
+    /// work. Deliberately generous: it is a ceiling for a loaded machine, not a target, and a surface
+    /// that is still sooner (`ScreenStillness`) is handed back then.
     ///
     /// `nonisolated` because `host(_:size:settleFor:)` uses it as a default argument, and a default
     /// argument expression is evaluated in the caller's context rather than the callee's isolation -
@@ -77,7 +78,8 @@ enum HostedSurface {
         hostedWindows.removeAll()
     }
 
-    /// Hosts `view` at `size` in a real key window and returns it laid out, drawn and settled.
+    /// Hosts `view` at `size` in a real key window and returns it laid out, drawn and settled: as soon as
+    /// it is still, or after `settleFor` when it never is.
     ///
     /// The window is handed back rather than kept here because a released window takes the hosted view
     /// down with it: the caller has to hold it for as long as the surface is read. It is dismantled when
@@ -91,10 +93,50 @@ enum HostedSurface {
     /// `level: .elevated` renders the surface as a presented sheet does: dark appearance lifts its
     /// system backgrounds (#1C1C1E behind the content, #2C2C2E under grouped rows), which is what a
     /// sheet's contrast has to be measured against.
+    ///
+    /// An `async` test gets the overload below, which lets the surface's own `.task` run.
     static func host<V: View>(
         _ view: V, size: CGSize, settleFor interval: TimeInterval = settleInterval,
         style: UIUserInterfaceStyle = .dark, level: UIUserInterfaceLevel = .base,
-        emulatingSafeArea safeArea: UIEdgeInsets? = nil
+        emulatingSafeArea safeArea: UIEdgeInsets? = nil, file: StaticString = #fileID, line: UInt = #line
+    ) -> (host: UIHostingController<V>, window: UIWindow) {
+        let (host, window) = present(view, size: size, style: style, level: level)
+        if let safeArea {
+            let deadline = Date().addingTimeInterval(insetInterval)
+            while !insetsAreKnown(host), Date() < deadline { turn() }
+            emulate(safeArea, on: host)
+        }
+        if !pumpUntilStill(upTo: interval, quietFor: ScreenStillness.arrival, in: window) {
+            reportStillChanging(after: interval, file: file, line: line)
+        }
+        layOut(host)
+        return (host, window)
+    }
+
+    /// The same for an `async` test, whose body is itself a main-actor job: no other main-actor work runs
+    /// until it suspends, so a surface that loads in a `.task` would show its spinner for the whole wait.
+    /// This one suspends while it waits.
+    static func host<V: View>(
+        _ view: V, size: CGSize, settleFor interval: TimeInterval = settleInterval,
+        style: UIUserInterfaceStyle = .dark, level: UIUserInterfaceLevel = .base,
+        emulatingSafeArea safeArea: UIEdgeInsets? = nil, file: StaticString = #fileID, line: UInt = #line
+    ) async -> (host: UIHostingController<V>, window: UIWindow) {
+        let (host, window) = present(view, size: size, style: style, level: level)
+        if let safeArea {
+            let deadline = Date().addingTimeInterval(insetInterval)
+            while !insetsAreKnown(host), Date() < deadline { await suspend() }
+            emulate(safeArea, on: host)
+        }
+        if await !settleUntilStill(upTo: interval, quietFor: ScreenStillness.arrival, in: window) {
+            reportStillChanging(after: interval, file: file, line: line)
+        }
+        layOut(host)
+        return (host, window)
+    }
+
+    /// Puts `view` on screen in a key window of its own, laid out once.
+    private static func present<V: View>(
+        _ view: V, size: CGSize, style: UIUserInterfaceStyle, level: UIUserInterfaceLevel
     ) -> (host: UIHostingController<V>, window: UIWindow) {
         let host = UIHostingController(rootView: view)
         // Dark by default (every committed baseline is dark). A suite that needs the other appearance
@@ -127,28 +169,38 @@ enum HostedSurface {
         scene?.traitOverrides.userInterfaceStyle = style
         window.rootViewController = host
         window.makeKeyAndVisible()
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
-
-        if let safeArea {
-            // The device's insets are only known once the hosted view has laid out on screen. Adding
-            // the difference (negative where the device's inset is larger) leaves exactly the emulated
-            // insets, before the surface settles.
-            pump(for: 0.2)
-            let device = host.view.safeAreaInsets
-            host.additionalSafeAreaInsets = UIEdgeInsets(
-                top: safeArea.top - device.top, left: safeArea.left - device.left,
-                bottom: safeArea.bottom - device.bottom, right: safeArea.right - device.right
-            )
-            host.view.setNeedsLayout()
-            host.view.layoutIfNeeded()
-        }
-
-        pump(for: interval)
-
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
+        layOut(host)
         return (host, window)
+    }
+
+    private static func layOut(_ host: UIViewController) {
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+    }
+
+    /// The longest the device's own insets are waited for. A device that has none never reports any.
+    private static let insetInterval: TimeInterval = 0.2
+
+    /// The device's insets are only known once the hosted view has laid out on screen.
+    private static func insetsAreKnown(_ host: UIViewController) -> Bool {
+        host.view.safeAreaInsets != .zero && host.view.safeAreaInsets == host.view.window?.safeAreaInsets
+    }
+
+    /// Adds the difference between the emulated insets and the device's (negative where the device's is
+    /// larger), which leaves exactly the emulated ones.
+    private static func emulate(_ safeArea: UIEdgeInsets, on host: UIViewController) {
+        let device = host.view.safeAreaInsets
+        host.additionalSafeAreaInsets = UIEdgeInsets(
+            top: safeArea.top - device.top, left: safeArea.left - device.left,
+            bottom: safeArea.bottom - device.bottom, right: safeArea.right - device.right
+        )
+        layOut(host)
+    }
+
+    /// A surface that spins or loads for the whole wait is still read, as it always was; the line says
+    /// which one cost it.
+    private static func reportStillChanging(after interval: TimeInterval, file: StaticString, line: UInt) {
+        print("HostedSurface: \(file):\(line) was not still after \(interval) s")
     }
 
     /// The scale every committed evidence PNG is captured at. It lives here, in the one place that
@@ -235,6 +287,52 @@ enum HostedSurface {
         CATransaction.commit()
     }
 
+    /// Spins the main run loop until the hosted surface is still, or for `interval` if it never is, and
+    /// returns whether it is.
+    ///
+    /// For the moment after a test has seen the state it waited for, when a transition may still be
+    /// running. To show that nothing happens over a stretch of time, use `pump(for:)`.
+    @discardableResult
+    static func pumpUntilStill(
+        upTo interval: TimeInterval = settleInterval, quietFor quiet: TimeInterval = ScreenStillness.motion,
+        in window: UIWindow? = nil
+    ) -> Bool {
+        guard let window = window ?? hostedWindows.compactMap(\.window).last(where: { !$0.isHidden }) else { return true }
+        var stillness = ScreenStillness(window, quietFor: quiet)
+        let deadline = Date().addingTimeInterval(interval)
+        while Date() < deadline {
+            turn()
+            if stillness.isStill() { return true }
+        }
+        return false
+    }
+
+    /// `pumpUntilStill` for an `async` test: it suspends, so the surface's own main-actor work runs.
+    @discardableResult
+    static func settleUntilStill(
+        upTo interval: TimeInterval = settleInterval, quietFor quiet: TimeInterval = ScreenStillness.motion,
+        in window: UIWindow? = nil
+    ) async -> Bool {
+        guard let window = window ?? hostedWindows.compactMap(\.window).last(where: { !$0.isHidden }) else { return true }
+        var stillness = ScreenStillness(window, quietFor: quiet)
+        let deadline = Date().addingTimeInterval(interval)
+        while Date() < deadline {
+            await suspend()
+            if stillness.isStill() { return true }
+        }
+        return false
+    }
+
+    /// One turn of the main run loop, short enough to be a look at the surface.
+    private static func turn() {
+        RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(ScreenStillness.look))
+    }
+
+    /// `turn` for an `async` test. A cancelled test stops waiting at its next deadline.
+    private static func suspend() async {
+        try? await Task.sleep(for: .seconds(ScreenStillness.look))
+    }
+
     /// Spins the main run loop for `interval`.
     ///
     /// `RunLoop.run(mode:before:)` returns as soon as it has processed a single input source, so one
@@ -276,25 +374,19 @@ enum HostedSurface {
 /// has to ask for one first; without the activation below the hierarchy comes back empty and an
 /// assertion over it silently passes on a screen that speaks nothing at all.
 ///
-/// Reading stays cheap on purpose. Settling is `HostedSurface.host(_:size:)`'s job, and these are also
-/// called from tight polling loops driving a live surface - a fixed wait per read would step straight
-/// past the state the loop is waiting for.
+/// Every read waits for the tree to read the same twice, up to `readInterval`. That is one or two short
+/// turns of the run loop for a surface at rest, so the tight polling loops that drive a live surface do not
+/// step past the state they wait for.
 @MainActor
 enum AccessibilityTree {
+
+    /// The longest a read waits for a tree that is empty or still changing.
+    private static let readInterval: TimeInterval = 0.5
 
     /// Every accessibility label in `root`, in traversal order - the strings VoiceOver reads as the
     /// user swipes down the screen.
     static func labels(in root: UIView) -> [String] {
-        activate()
-
-        var labels: [String] = []
-        walk(root) { node in
-            if node.isAccessibilityElement, let label = node.accessibilityLabel {
-                labels.append(label)
-            }
-            return true
-        }
-        return labels
+        elements(in: root).compactMap(\.accessibilityLabel)
     }
 
     /// Every string VoiceOver would speak in `root` - each element's label *and* its hint, in
@@ -304,43 +396,30 @@ enum AccessibilityTree {
     /// to one element as a label and to another as a hint is spoken twice while appearing once in
     /// the labels. Counting over both is what makes that duplication assertable.
     static func spokenStrings(in root: UIView) -> [String] {
-        activate()
-
-        var spoken: [String] = []
-        walk(root) { node in
-            guard node.isAccessibilityElement else { return true }
-            if let label = node.accessibilityLabel { spoken.append(label) }
-            if let hint = node.accessibilityHint { spoken.append(hint) }
-            return true
-        }
-        return spoken
+        elements(in: root).flatMap { [$0.accessibilityLabel, $0.accessibilityHint].compactMap(\.self) }
     }
 
     /// Every accessibility element in `root`, in traversal order, so a test can read where each one sits
-    /// (its `accessibilityFrame`) and not only what it says.
+    /// (its `accessibilityFrame`) and not only what it says. A test that looks up several labels on a
+    /// surface it is not changing reads this once and looks them up in the result.
     static func elements(in root: UIView) -> [NSObject] {
-        activate()
-
-        var elements: [NSObject] = []
-        walk(root) { node in
-            if node.isAccessibilityElement { elements.append(node) }
-            return true
+        request()
+        let deadline = Date().addingTimeInterval(readInterval)
+        var last: [Reading] = []
+        while true {
+            RunLoop.main.run(mode: .default, before: min(deadline, Date().addingTimeInterval(ScreenStillness.look)))
+            let elements = currentElements(in: root)
+            let reading = elements.map(Reading.init)
+            if !reading.isEmpty, reading == last { return elements }
+            if Date() >= deadline { return elements }
+            last = reading
         }
-        return elements
     }
 
     /// The element carrying `label`, so a test can activate it exactly the way VoiceOver's double-tap
     /// does - driving the production control rather than reaching past it into the view model.
     static func element(labeled label: String, in root: UIView) -> NSObject? {
-        activate()
-
-        var found: NSObject?
-        walk(root) { node in
-            guard node.isAccessibilityElement, node.accessibilityLabel == label else { return true }
-            found = node
-            return false
-        }
-        return found
+        element(whereLabel: { $0 == label }, in: root)
     }
 
     /// The first accessibility element whose label satisfies `predicate`, so a test can reach an element
@@ -348,47 +427,58 @@ enum AccessibilityTree {
     /// stable prefix - and then read its traits or value. Used by US-CC14 to assert the countdown ring
     /// carries `.updatesFrequently`.
     static func element(whereLabel predicate: (String) -> Bool, in root: UIView) -> NSObject? {
-        activate()
-
-        var found: NSObject?
-        walk(root) { node in
-            guard node.isAccessibilityElement, let label = node.accessibilityLabel, predicate(label) else { return true }
-            found = node
-            return false
-        }
-        return found
+        elements(in: root).first { $0.accessibilityLabel.map(predicate) ?? false }
     }
 
-    /// Attaches an assistive client and gives the run loop a turn to build the tree behind it.
-    private static func activate() {
+    /// Where the elements that change all the time (a countdown) sit in `window` right now, from the tree
+    /// as it is: a surface that never rests has no second identical reading to wait for.
+    static func liveFrames(in window: UIWindow) -> [CGRect] {
+        request()
+        return currentElements(in: window)
+            .filter { $0.accessibilityTraits.contains(.updatesFrequently) }
+            .map { window.convert($0.accessibilityFrame, from: nil) }
+    }
+
+    /// What two readings of one element have to agree on. A countdown's digits are left out, or a reading
+    /// that straddles a second would wait for another.
+    private struct Reading: Equatable {
+        let label: String?
+        let frame: CGRect
+
+        @MainActor init(_ element: NSObject) {
+            label = element.accessibilityLabel?.filter { !$0.isNumber }
+            frame = element.accessibilityFrame
+        }
+    }
+
+    /// Attaches an assistive client, without which SwiftUI builds no tree. The tree follows on a later
+    /// turn of the run loop.
+    private static func request() {
         _ = UIApplication.shared.accessibilityActivate()
         UIAccessibility.post(notification: .screenChanged, argument: nil)
-        RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.5))
     }
 
-    /// Depth-first over both halves of the hierarchy - the accessibility children a node vends and the
-    /// UIKit subviews under it - visiting each node once. `visit` returns `false` to stop the walk.
-    private static func walk(_ root: NSObject, _ visit: (NSObject) -> Bool) {
+    /// The elements under `root` right now, depth-first over both halves of the hierarchy - the
+    /// accessibility children a node vends and the UIKit subviews under it - each once.
+    private static func currentElements(in root: UIView) -> [NSObject] {
         var visited = Set<ObjectIdentifier>()
-        var stopped = false
+        var elements: [NSObject] = []
 
         func descend(_ node: NSObject) {
-            guard !stopped, visited.insert(ObjectIdentifier(node)).inserted else { return }
-            guard visit(node) else {
-                stopped = true
-                return
-            }
+            guard visited.insert(ObjectIdentifier(node)).inserted else { return }
+            if node.isAccessibilityElement { elements.append(node) }
             let count = node.accessibilityElementCount()
             if count != NSNotFound {
-                for index in 0..<count where !stopped {
+                for index in 0..<count {
                     if let child = node.accessibilityElement(at: index) as? NSObject { descend(child) }
                 }
             }
             if let view = node as? UIView {
-                for subview in view.subviews where !stopped { descend(subview) }
+                for subview in view.subviews { descend(subview) }
             }
         }
         descend(root)
+        return elements
     }
 }
 

@@ -228,7 +228,7 @@ final class StapleMovementsEvidenceTests: XCTestCase {
                        "a beginner's squat progression is Wall Sit then Bodyweight Squat")
 
         let size = CGSize(width: 393, height: 4400)
-        let (host, hosted) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: size)
+        let (host, hosted) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: size)
         window = hosted
         XCTAssertTrue(labelsContain("Rungs beyond the classics open when you earn the Strength Phase"),
                       "a beginner is told the Strength Phase opens more than the Strength-Phase skills; tree reads \(labels())")

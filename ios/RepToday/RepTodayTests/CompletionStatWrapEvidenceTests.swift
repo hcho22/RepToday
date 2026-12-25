@@ -101,7 +101,7 @@ final class CompletionStatWrapEvidenceTests: XCTestCase {
                 let variant = "\(Int(phone.size.width))-\(textSize)"
                 let state = try await parkedOnTheLastSet(minutes: 11)
                 window = nil
-                let (_, hosted) = HostedSurface.host(
+                let (_, hosted) = await HostedSurface.host(
                     ActiveSessionView(resuming: state, user: MockPersistence.sampleUser)
                         .environment(\.dynamicTypeSize, textSize),
                     size: phone.size, settleFor: 1.0, emulatingSafeArea: phone.safeArea
@@ -113,7 +113,7 @@ final class CompletionStatWrapEvidenceTests: XCTestCase {
                 XCTAssertTrue(try XCTUnwrap(AccessibilityTree.element(labeled: "Finish session", in: root)).accessibilityActivate())
                 XCTAssertTrue(pump(until: { self.labels().contains("11 minutes") }, timeout: 10), "\(variant): \(labels())")
                 // Let the numbers finish counting up.
-                HostedSurface.pump(for: 1.0)
+                HostedSurface.pumpUntilStill(upTo: 1.0, quietFor: ScreenStillness.arrival)
 
                 let numberFont = phone.size.width < ActiveSessionView.narrowCompletionWidth
                     ? ActiveSessionView.narrowStatFont : ActiveSessionView.statFont
@@ -127,7 +127,7 @@ final class CompletionStatWrapEvidenceTests: XCTestCase {
                                       "\(variant): \"\(label)\" is \(tile.height) pt tall, more than one number line over its unit")
                 }
 
-                HostedSurface.pump(for: 0.4)
+                HostedSurface.pumpUntilStill(upTo: 0.4)
                 let image = HostedSurface.capture(root, size: phone.size, afterScreenUpdates: true)
                 let path = try EvidenceOutput.write(image, named: "completion-11-minutes-\(variant).png",
                                                     for: EvidenceOutput.Story.completionStatWrap)

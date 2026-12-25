@@ -72,7 +72,7 @@ final class CountWordingTests: XCTestCase {
             calendar: calendar
         )
         await viewModel.load()
-        let (_, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel),
+        let (_, hostedWindow) = await HostedSurface.host(ProgressTabView(viewModel: viewModel),
                                                    size: CGSize(width: 393, height: 4600))
         window = hostedWindow
         let root = try XCTUnwrap(hostedWindow.rootViewController?.view)

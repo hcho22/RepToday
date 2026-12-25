@@ -30,7 +30,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
         while AccessibilityTree.element(labeled: label, in: root) == nil, Date() < deadline {
             HostedSurface.pump(for: 0.1)
         }
-        HostedSurface.pump(for: 0.3)
+        HostedSurface.pumpUntilStill(upTo: 0.3)
     }
 
     /// Every sign-in control is a labelled button inside the screen and keeps its touch target.
@@ -110,7 +110,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
     func testTheEmailCodeStepsReadClearly() async throws {
         let auth = StubAccountAuthService(isConfigured: true)
         let viewModel = AccountSignInViewModel(auth: auth, ageGate: .adult, context: .onboarding) { _ in }
-        let (host, window) = HostedSurface.host(
+        let (host, window) = await HostedSurface.host(
             ScrollView { AccountSignInPanel(viewModel: viewModel).padding(Theme.Spacing.lg) }.background(Theme.Colors.background),
             size: phone, style: .dark
         )
@@ -191,7 +191,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
                 throw AccountLinkError.accountHasPlan
             }
             await viewModel.signInWithGoogle()
-            let (host, window) = HostedSurface.host(
+            let (host, window) = await HostedSurface.host(
                 AccountSignInSheet(reason: .save, signIn: viewModel)
                     .environment(\.services, ServiceContainer.mock())
                     .environment(\.dynamicTypeSize, type),
@@ -245,7 +245,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
         for (size, type, suffix) in [(phone, DynamicTypeSize.large, ""), (CGSize(width: 375, height: 2600), .accessibility5, "-ax5-375")] {
             // No Premium: the preview, with a way in for someone whose account already has it.
             let free = CoachFixture(premium: false, isAccountLinked: { false })
-            let (coach, coachWindow) = HostedSurface.host(
+            let (coach, coachWindow) = await HostedSurface.host(
                 CoachTabView(viewModel: free.viewModel)
                     .environment(\.services, ServiceContainer.mock()).environment(\.dynamicTypeSize, type),
                 size: size, style: .dark
@@ -256,7 +256,7 @@ final class AccountScreensEvidenceTests: XCTestCase {
 
             // Premium owned on this phone: sign in, and nothing to buy.
             let owned = CoachFixture(premium: false, subscription: premium, isAccountLinked: { false })
-            let (notice, noticeWindow) = HostedSurface.host(
+            let (notice, noticeWindow) = await HostedSurface.host(
                 CoachTabView(viewModel: owned.viewModel)
                     .environment(\.services, ServiceContainer.mock()).environment(\.dynamicTypeSize, type),
                 size: size, style: .dark
@@ -267,13 +267,13 @@ final class AccountScreensEvidenceTests: XCTestCase {
             try EvidenceOutput.write(HostedSurface.capture(notice.view, size: size), named: "coach-signed-out-owns-premium\(suffix).png", for: story)
 
             let paywall = PaywallViewModel(subscriptionService: MockSubscriptionService(), isAccountLinked: { false })
-            let (sheet, sheetWindow) = HostedSurface.host(
+            let (sheet, sheetWindow) = await HostedSurface.host(
                 PaywallView(viewModel: paywall)
                     .environment(\.services, ServiceContainer.mock()).environment(\.dynamicTypeSize, type),
                 size: size, style: .dark
             )
             try await HostedSurface.settle(until: { !paywall.plans.isEmpty })
-            HostedSurface.pump(for: 0.3)
+            await HostedSurface.settleUntilStill(upTo: 0.3)
             try assertControls(["Close", "Restore purchases"], in: sheet.view, window: sheetWindow)
             XCTAssertNotNil(AccessibilityTree.element(whereLabel: { $0.contains("You'll sign in before you buy") }, in: sheet.view),
                             "\(AccessibilityTree.labels(in: sheet.view))")

@@ -114,7 +114,7 @@ final class InjuryRoutingEvidenceTests: XCTestCase {
         await viewModel.send()
         XCTAssertEqual(viewModel.injuryRoutingOffer?.area, .knees)
 
-        let (host, hostedWindow) = HostedSurface.host(
+        let (host, hostedWindow) = await HostedSurface.host(
             CoachTabView(viewModel: viewModel)
                 .environment(\.services, ServiceContainer.mock()),
             size: surfaceSize
@@ -143,7 +143,7 @@ final class InjuryRoutingEvidenceTests: XCTestCase {
         // that changed only its text and colours from its already-drawn contents.
         await viewModel.load(preselecting: .knees)
 
-        let (host, hostedWindow) = HostedSurface.host(
+        let (host, hostedWindow) = await HostedSurface.host(
             NavigationStack {
                 InjuryFlagsView(viewModel: viewModel, preselect: .knees, dismissesOnSave: true)
             },

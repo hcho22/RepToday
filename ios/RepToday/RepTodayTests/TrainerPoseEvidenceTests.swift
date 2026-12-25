@@ -122,7 +122,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
 
     private func capture(_ name: String, _ variant: Variant) throws {
         guard let root = root() else { return XCTFail("no hosted surface") }
-        HostedSurface.pump(for: 0.6)
+        HostedSurface.pumpUntilStill(upTo: 0.6)
         let image = HostedSurface.capture(root, size: variant.size, afterScreenUpdates: true)
         let path = try EvidenceOutput.write(image, named: "\(name)-\(variant.suffix).png", for: story)
         print("US-TP13 EVIDENCE: \(path)")
@@ -134,7 +134,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
             pump(until: { self.labels().contains(expected) }, timeout: 5),
             "expected \"\(expected)\"; tree reads \(labels())", file: file, line: line
         )
-        HostedSurface.pump(for: 0.8) // let any outgoing screen finish leaving before counting stops
+        HostedSurface.pumpUntilStill(upTo: 0.8) // let any outgoing screen finish leaving before counting stops
         let all = labels()
         XCTAssertFalse(all.contains { $0.contains("Trainer/") || $0.hasSuffix("-start") || $0.hasSuffix("-end") },
                        "an individual pose image is exposed to VoiceOver: \(all)", file: file, line: line)
@@ -465,7 +465,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
                 host(ActiveSessionView(workout: state.session, user: user(sex: .female)), variant)
                 XCTAssertTrue(pump(until: { self.labels().contains(where: state.ready) }, timeout: 10),
                               "\(state.name) \(variant.suffix) never became live; tree reads \(labels())")
-                HostedSurface.pump(for: 0.5) // let the card settle on its fitted height
+                HostedSurface.pumpUntilStill(upTo: 0.5) // let the card settle on its fitted height
                 XCTAssertTrue(labels().contains(state.posesLabel), "\(state.name): no \"\(state.posesLabel)\" in \(labels())")
                 // The card sits one column gap below the block line and one above the exercise title, so
                 // its height is read off those two neighbours rather than off the poses inside it (a pose

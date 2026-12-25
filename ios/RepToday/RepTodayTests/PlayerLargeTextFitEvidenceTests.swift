@@ -77,14 +77,14 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
             let engine = OnDeviceWorkoutEngine(exerciseService: try MockExerciseService())
             host(ActiveSessionView(workout: session, workoutEngine: engine, user: user()), .light, size: size)
             XCTAssertTrue(pump(until: { self.labels().contains("Stop hold") }, timeout: 5), "\(size): no running hold; \(labels())")
-            HostedSurface.pump(for: 0.5)
+            HostedSurface.pumpUntilStill(upTo: 0.5)
             scrollPlayerToEnd()
             let running = try XCTUnwrap(frame(of: "Stop hold"))
             let inRowWhileRunning = rowMembership(below: running)
 
             activate("Stop hold")
             XCTAssertTrue(pump(until: { self.labels().contains("Start hold") }, timeout: 5), "\(size): the hold did not stop; \(labels())")
-            HostedSurface.pump(for: 0.5)
+            HostedSurface.pumpUntilStill(upTo: 0.5)
             scrollPlayerToEnd()
             let stopped = try XCTUnwrap(frame(of: "Start hold"))
             XCTAssertEqual(stopped.minY, running.minY, accuracy: 0.5, "\(size): the primary action moved when the hold stopped")
@@ -149,7 +149,7 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
                 host(ActiveSessionView(workout: session, workoutEngine: engine, user: user()), .dark, size: size)
                 XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix(ring) } }, timeout: 5),
                               "\(look): no running countdown; tree reads \(labels())", file: file, line: line)
-                HostedSurface.pump(for: 0.5)
+                HostedSurface.pumpUntilStill(upTo: 0.5)
 
                 XCTAssertEqual(scrollView()?.contentOffset.y ?? 0, 0, accuracy: 0.5, "\(look): the player opened scrolled", file: file, line: line)
                 // Found by its prefix: the label carries the remaining seconds, which change as it runs.
@@ -183,7 +183,7 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
                 host(ActiveSessionView(workout: session, workoutEngine: engine, user: user()), style, size: size, weight: weight)
                 XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix(ring) } }, timeout: 5),
                               "\(look): no running countdown; tree reads \(labels())", file: file, line: line)
-                HostedSurface.pump(for: 0.5) // let the card settle on its fitted height
+                HostedSurface.pumpUntilStill(upTo: 0.5) // let the card settle on its fitted height
 
                 let secondary = secondaryTitles.keys.filter { frame(of: $0) != nil }
                 XCTAssertTrue(secondary.contains("Swap this exercise") && secondary.count >= 3, "\(look): missing secondary controls; tree reads \(labels())", file: file, line: line)
@@ -241,7 +241,7 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
                 XCTAssertTrue(pump(until: { self.labels().contains("Done") }, timeout: 5), "\(look): \(labels())")
                 activate("Done")
                 XCTAssertTrue(pump(until: { self.labels().contains("Skip rest") }, timeout: 5), "\(look): no rest; \(labels())")
-                HostedSurface.pump(for: 0.5)
+                HostedSurface.pumpUntilStill(upTo: 0.5)
 
                 let extend = "Extend rest by \(ActiveSessionViewModel.restExtension) seconds"
                 assertOnScreenAndApart(["End session", "Pause session", extend, "Skip rest"], look)
@@ -403,12 +403,12 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
         guard let scroll = scrollView() else { return }
         let end = max(0, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
         scroll.setContentOffset(CGPoint(x: 0, y: end), animated: false)
-        HostedSurface.pump(for: 0.4)
+        HostedSurface.pumpUntilStill(upTo: 0.4)
     }
 
     private func capture(_ name: String, _ style: UIUserInterfaceStyle) throws {
         guard let root = root() else { return XCTFail("no hosted surface") }
-        HostedSurface.pump(for: 0.3)
+        HostedSurface.pumpUntilStill(upTo: 0.3)
         let image = HostedSurface.capture(root, size: screen, afterScreenUpdates: true)
         _ = try EvidenceOutput.write(image, named: "\(name).png", for: story)
     }

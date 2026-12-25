@@ -82,7 +82,7 @@ final class TodayOnboardingVisualDirectionTests: XCTestCase {
         while AccessibilityTree.element(labeled: label, in: root) == nil, Date() < deadline {
             HostedSurface.pump(for: 0.1)
         }
-        HostedSurface.pump(for: 0.3)
+        HostedSurface.pumpUntilStill(upTo: 0.3)
     }
 
     func testTodayWrapsItsDurationChipsInsideANarrowScreenAtTheLargestTextSize() throws {

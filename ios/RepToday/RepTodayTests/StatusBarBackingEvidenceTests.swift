@@ -200,7 +200,7 @@ final class StatusBarBackingEvidenceTests: XCTestCase {
         // (the session-complete screen opens on its 132 pt day mark, which VoiceOver does not read).
         let offset = min(maxOffset, 240)
         scrollView.setContentOffset(CGPoint(x: 0, y: offset - scrollView.adjustedContentInset.top), animated: false)
-        HostedSurface.pump(for: 0.4)
+        HostedSurface.pumpUntilStill(upTo: 0.4)
 
         let screenSpace = try XCTUnwrap(root.window?.screen.coordinateSpace)
         let behindStatusBar = AccessibilityTree.elements(in: root).filter { element in
@@ -228,7 +228,7 @@ final class StatusBarBackingEvidenceTests: XCTestCase {
         XCTAssertTrue(AccessibilityTree.labels(in: root).contains(label),
                       "\"\(label)\" never appeared; tree reads \(AccessibilityTree.labels(in: root)); "
                       + "\(attached) windows are attached to the scene")
-        HostedSurface.pump(for: 0.5)
+        HostedSurface.pumpUntilStill(upTo: 0.5)
     }
 
     private func catalogExercise(_ id: String) throws -> Exercise {

@@ -25,13 +25,13 @@ final class PremiumScreenClaimsTests: XCTestCase {
             (CGSize(width: 375, height: 3600), .accessibility5, "-ax5-375"),
         ] {
             let paywall = PaywallViewModel(subscriptionService: MockSubscriptionService())
-            let (sheet, _) = HostedSurface.host(
+            let (sheet, _) = await HostedSurface.host(
                 PaywallView(viewModel: paywall)
                     .environment(\.services, ServiceContainer.mock()).environment(\.dynamicTypeSize, type),
                 size: size, style: .dark
             )
             try await HostedSurface.settle(until: { !paywall.plans.isEmpty })
-            HostedSurface.pump(for: 1.0)
+            await HostedSurface.settleUntilStill(upTo: 1.0, quietFor: ScreenStillness.arrival)
             try EvidenceOutput.write(HostedSurface.capture(sheet.view, size: size), named: "premium-screen\(suffix).png", for: story)
 
             let labels = AccessibilityTree.labels(in: sheet.view)

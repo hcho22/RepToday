@@ -94,7 +94,7 @@ final class PushLegsCardEvidenceTests: XCTestCase {
 
     private func capture(_ name: String, _ variant: Variant) throws {
         guard let root = window?.rootViewController?.view else { return XCTFail("no hosted surface") }
-        HostedSurface.pump(for: 0.6)
+        HostedSurface.pumpUntilStill(upTo: 0.6)
         let image = HostedSurface.capture(root, size: variant.size, afterScreenUpdates: true)
         let path = try EvidenceOutput.write(image, named: "\(name)-\(variant.suffix).png", for: story)
         print("ADR-0020 EVIDENCE: \(path)")

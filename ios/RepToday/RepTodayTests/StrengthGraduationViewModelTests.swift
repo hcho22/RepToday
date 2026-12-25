@@ -119,7 +119,7 @@ final class StrengthGraduationViewModelTests: XCTestCase {
             accountDeletionService: base.accountDeletionService
         )
 
-        let (host, window) = HostedSurface.host(
+        let (host, window) = await HostedSurface.host(
             RootView()
                 .environment(\.services, services)
                 .environment(appState),
@@ -185,7 +185,7 @@ final class StrengthGraduationViewModelTests: XCTestCase {
             accountDeletionService: base.accountDeletionService
         )
 
-        let (host, window) = HostedSurface.host(
+        let (host, window) = await HostedSurface.host(
             RootView()
                 .environment(\.services, services)
                 .environment(appState),
@@ -308,7 +308,7 @@ final class StrengthGraduationViewModelTests: XCTestCase {
             accountDeletionService: base.accountDeletionService
         )
 
-        let (host, window) = HostedSurface.host(
+        let (host, window) = await HostedSurface.host(
             RootView()
                 .environment(\.services, services)
                 .environment(appState),

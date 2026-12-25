@@ -325,7 +325,7 @@ final class AccountDeletionViewModelTests: XCTestCase {
         window.makeKeyAndVisible()
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
-        HostedSurface.pump(for: HostedSurface.settleInterval)
+        HostedSurface.pumpUntilStill(quietFor: ScreenStillness.arrival, in: window)
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
         return (host, window)

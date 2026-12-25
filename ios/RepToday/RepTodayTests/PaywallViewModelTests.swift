@@ -85,7 +85,7 @@ final class PaywallViewModelTests: XCTestCase {
     func testHostedRetryRecoversPlansAndPreservesNoActiveRestoreResult() async throws {
         let service = StubService(plans: [])
         let vm = PaywallViewModel(subscriptionService: service)
-        let surface = HostedSurface.host(PaywallView(viewModel: vm), size: CGSize(width: 390, height: 1200))
+        let surface = await HostedSurface.host(PaywallView(viewModel: vm), size: CGSize(width: 390, height: 1200))
         defer { surface.window.isHidden = true }
         surface.window.windowScene = try XCTUnwrap(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

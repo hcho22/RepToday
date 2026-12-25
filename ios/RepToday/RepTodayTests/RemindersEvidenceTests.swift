@@ -40,7 +40,7 @@ final class RemindersEvidenceTests: XCTestCase {
     private func host(_ service: CoachReminderService, size: CGSize, style: UIUserInterfaceStyle, textSize: DynamicTypeSize) async throws -> UIView {
         let viewModel = RemindersViewModel(service: service)
         await viewModel.load()
-        let (host, window) = HostedSurface.host(
+        let (host, window) = await HostedSurface.host(
             NavigationStack { RemindersView(viewModel: viewModel) }
                 .environment(\.dynamicTypeSize, textSize),
             size: size,
