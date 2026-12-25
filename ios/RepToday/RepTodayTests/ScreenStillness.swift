@@ -109,7 +109,7 @@ struct ScreenStillness {
             )
             layers.append(Layer(
                 id: ObjectIdentifier(layer), frame: frame, drawing: drawing(of: shown),
-                isAnimating: layer.animationKeys()?.isEmpty == false
+                isAnimating: isAnimating(layer)
             ))
             for sublayer in layer.sublayers ?? [] {
                 visit(sublayer, origin: CGPoint(x: frame.minX - bounds.minX, y: frame.minY - bounds.minY))
@@ -117,6 +117,13 @@ struct ScreenStillness {
         }
         visit(window.layer, origin: .zero)
         return layers
+    }
+
+    /// Whether an animation that will end or repeat is attached. iOS 26 keeps the parts of a glass button
+    /// together with animations of endless duration, so a screen with one in its navigation bar would never
+    /// be still. Where those put a layer is compared like everything else.
+    private static func isAnimating(_ layer: CALayer) -> Bool {
+        layer.animationKeys()?.contains { layer.animation(forKey: $0)?.duration.isFinite == true } ?? false
     }
 
     private static func drawing(of layer: CALayer) -> Int {

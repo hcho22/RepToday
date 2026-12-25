@@ -438,8 +438,8 @@ enum AccessibilityTree {
         elements(in: root).first { $0.accessibilityLabel.map(predicate) ?? false }
     }
 
-    /// Where the running countdowns sit in `window` right now, from the tree as it is: a surface that never
-    /// rests has no second identical reading to wait for.
+    /// Where the running countdowns sit in `window` right now, from the tree as it is: whether the screen
+    /// is still depends on this, so it cannot wait for that.
     ///
     /// iOS gives a spinner the same `.updatesFrequently` trait, and a spinner means the opposite, that the
     /// screen is not ready. A countdown is the one that says a number.

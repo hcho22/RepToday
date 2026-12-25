@@ -7,8 +7,8 @@ import UIKit
 /// `HostedSurface` hands a screen back as soon as it is still rather than after a fixed wait, and never
 /// sooner: a test reads the same finished screen it read when every wait ran its full time.
 ///
-/// The fixed waits were 22 of the 30 minutes a whole local run took, so each case here is a way a screen
-/// can look finished before it is, or look unfinished when it is done.
+/// The fixed waits were about half of the half hour the whole suite took, so each case here is a way a
+/// screen can look finished before it is, or look unfinished when it is done.
 @MainActor
 final class ScreenStillnessTests: XCTestCase {
 
@@ -41,6 +41,14 @@ final class ScreenStillnessTests: XCTestCase {
 
         let (_, loading) = HostedSurface.host(RunningTimer(isLoading: true), size: Self.size, settleFor: 0.5)
         XCTAssertFalse(HostedSurface.pumpUntilStill(upTo: 1, in: loading))
+    }
+
+    /// On iOS 26 a button in a navigation bar is drawn as glass, whose parts are held together by animations
+    /// that never end. My workouts, the injury flags and every other screen with a Cancel button has one.
+    func testAGlassButtonDoesNotHoldItsScreenUp() {
+        let screen = NavigationStack { Text("Push Day").toolbar { Button("Cancel") {} } }
+        let (_, window) = HostedSurface.host(screen, size: Self.size)
+        XCTAssertTrue(HostedSurface.pumpUntilStill(upTo: 2, in: window))
     }
 
     /// A screen caught in a transition is captured once it has arrived: the picture taken then is the one
