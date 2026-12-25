@@ -2416,7 +2416,7 @@ Buying again in the same subscription group keeps the original transaction id, s
   It reads the value from the private mode-600 xcconfig, never from an argument or the environment, and stops the archive if it cannot.
   The echo still shows that the setting was applied: `REPTODAY_ANALYTICS_SECRET = <redacted>`.
   A failed archive still stops the script with `xcodebuild`'s status.
-- **The guard.** `tools/test-archive-release.sh` (CI `ios` job) runs the real script against a stand-in `xcodebuild` that echoes the private xcconfig as the real one does, and fails if the token reaches standard output or standard error.
+- **The guard.** `tools/test-archive-release.sh` (CI `coach` job) runs the real script against a stand-in `xcodebuild` that echoes the private xcconfig as the real one does, and fails if the token reaches standard output or standard error.
 - **Evidence.** The real script with the real `xcodebuild` (an unsigned Release archive, a stand-in Keychain holding a plainly fake token and a stand-in live validator) printed the token once before the change and `<redacted>` after, with the archived app still carrying the token.
   The token stays in the built app and in Xcode's build intermediates in DerivedData, as before; neither is output.
 
