@@ -27,17 +27,18 @@ final class ScreenStillnessTests: XCTestCase {
         XCTAssertEqual(AccessibilityTree.labels(in: host.view), ["Push Day"])
     }
 
-    /// A spinner turns without its screen changing at all, and means the screen is not ready.
+    /// A spinner means the screen is not ready. It shows a new picture only ten times a second, so two looks
+    /// in a row can find the same one, and it is still not at rest.
     func testASpinnerIsNeverStill() {
         let (_, window) = HostedSurface.host(ProgressView(), size: Self.size, settleFor: 0.5)
-        XCTAssertFalse(HostedSurface.pumpUntilStill(upTo: 1, in: window))
+        XCTAssertFalse(HostedSurface.pumpUntilStill(upTo: 1, quietFor: ScreenStillness.look, in: window))
     }
 
-    /// The workout timer changes every second and its bar never stops, on every player screen. It does not
-    /// hold the screen up, but something else still moving beside it does.
+    /// The workout timer changes every second and its bar moves in between, on every player screen. It does
+    /// not hold the screen up, even for longer than a second, but something else still moving beside it does.
     func testARunningWorkoutTimerDoesNotHoldItsScreenUp() {
         let (_, still) = HostedSurface.host(RunningTimer(isLoading: false), size: Self.size)
-        XCTAssertTrue(HostedSurface.pumpUntilStill(upTo: 5, in: still))
+        XCTAssertTrue(HostedSurface.pumpUntilStill(upTo: 10, quietFor: 1.2, in: still))
 
         let (_, loading) = HostedSurface.host(RunningTimer(isLoading: true), size: Self.size, settleFor: 0.5)
         XCTAssertFalse(HostedSurface.pumpUntilStill(upTo: 1, in: loading))
@@ -68,19 +69,22 @@ final class ScreenStillnessTests: XCTestCase {
         XCTAssertEqual(whenStill, later, "the screen was handed back while it was still moving")
     }
 
-    /// An element read while its screen is moving is read where it comes to rest: a test that compares two
-    /// elements' places reads them one after the other.
-    func testAnElementIsReadWhereItComesToRest() throws {
+    /// An element read while its screen is changing is read once it has its final size and place. The numbers
+    /// on the completion screen count up, and each pushes the next along as it grows.
+    func testAnElementIsReadOnceItHasItsFinalSize() throws {
         let position = Position()
-        let (host, window) = HostedSurface.host(Moves(position: position), size: Self.size)
+        let (host, window) = HostedSurface.host(CountsUp(position: position), size: Self.size)
         defer { withExtendedLifetime(window) {} }
-        func place() throws -> CGRect {
-            try XCTUnwrap(AccessibilityTree.element(labeled: "Push Day", in: host.view)).accessibilityFrame
+        func width() throws -> CGFloat {
+            try XCTUnwrap(AccessibilityTree.element(labeled: "100 sets", in: host.view)).accessibilityFrame.width
         }
-        let start = try place().minY
+        let before = try width()
 
         position.isAtEnd = true
-        XCTAssertEqual(try place().minY, start + 100, accuracy: 0.5)
+        let read = try width()
+        HostedSurface.pump(for: 1)
+        XCTAssertEqual(read, try width(), accuracy: 0.5, "it was read while the number was still counting")
+        XCTAssertGreaterThan(read, before, "the number never counted up")
     }
 
     /// A load that comes back to the main actor many times finishes while a test polls for what it shows.
@@ -149,6 +153,28 @@ final class ScreenStillnessTests: XCTestCase {
             Text("Push Day")
                 .offset(y: position.isAtEnd ? 100 : 0)
                 .animation(.linear(duration: 0.3), value: position.isAtEnd)
+        }
+    }
+
+    /// Counts up the way the completion screen's numbers do, reaching its third digit only at the end.
+    private struct CountsUp: View {
+        let position: Position
+
+        var body: some View {
+            Color.clear
+                .frame(width: 0, height: 0)
+                .modifier(CountingNumber(animatableData: position.isAtEnd ? 100 : 0))
+                .animation(.linear(duration: 0.5), value: position.isAtEnd)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("100 sets")
+        }
+    }
+
+    private struct CountingNumber: ViewModifier, Animatable {
+        nonisolated var animatableData: Double
+
+        func body(content: Content) -> some View {
+            Text("\(Int(animatableData.rounded()))")
         }
     }
 }
