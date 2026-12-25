@@ -295,22 +295,25 @@ open ios/RepToday/RepToday.xcodeproj
 
 ### Run Tests
 
-The `RepToday` scheme builds the app and runs the `RepTodayTests` target - that is the default run, and everything except the XCUITests lives in it.
-
 ```bash
-xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test
+tools/ios-test.sh quick                 # every unit suite that shows no screen
+tools/ios-test.sh quick <suite> ...     # the same, plus the named screen suites
+tools/ios-test.sh only <suite>[/<test>] # only these, unit or UI
+tools/ios-test.sh full                  # the whole unit suite, as GitHub runs it
 ```
+
+The script makes a simulator for the run and deletes it afterwards, so none is left booted and holding memory.
+`AGENTS.md` ("Build & Run") says which of these a change needs; GitHub runs the whole unit suite on iOS 18 and iOS 26 for every pull request that changes the app.
+The `RepToday` scheme builds the app and runs the `RepTodayTests` target; everything except the XCUITests lives in it.
 
 `RepTodayUITests` is a second scheme on purpose: it installs and launches the app in a booted Simulator and drives it out of process, so folding it into `RepToday` would make every unit run wait on an app launch and inherit its failure modes.
 Run it when the touch path is what is in question - it is the only place a production control is actually pressed rather than hosted.
 
 ```bash
-xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepTodayUITests \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test
+tools/ios-test.sh only WelcomePageUITests
 ```
 
-If xcodebuild cannot resolve the destination, list installed simulators with `xcrun simctl list devices available` and pass `-destination 'id=<UDID>'`.
+If the Mac has no iPhone 16 simulator type, name another with `IOS_TEST_DEVICE`; `xcrun simctl list devicetypes` lists them.
 
 ### The telemetry sink (`convex/`)
 

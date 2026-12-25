@@ -55,14 +55,31 @@ cd ios/RepToday && xcodegen generate    # regenerate the project from project.ym
 xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
   -sdk iphonesimulator -configuration Debug \
   -destination 'generic/platform=iOS Simulator' build
-xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test
-xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepTodayUITests \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test    # XCUITest suite, run on demand
+tools/ios-test.sh quick                 # every unit suite that shows no screen
+tools/ios-test.sh quick <suite> ...     # the same, plus the named screen suites
+tools/ios-test.sh only <suite>[/<test>] # only these, unit or UI
+tools/ios-test.sh full                  # the whole unit suite, as GitHub runs it
 ```
 
-The `RepToday` scheme builds the app and runs `RepTodayTests` - that is the default run, and everything except the XCUITests lives in it; if the destination will not resolve, use `xcrun simctl list devices available` and pass `-destination 'id=<UDID>'`.
-One suite in `RepTodayTests` is deliberately held out of that default run: `SessionGenerationBenchmarkTests`, the re-runnable session-generation latency harness behind the `<100ms` claim (the session-generation benchmark record, 2026-08-10), is **opt-in and skipped** (so the gate and CI never pay its ~17.5k-generation cost) unless you pass `RUN_SESSION_BENCHMARK=1` to xcodebuild - a build setting the `RepToday` scheme forwards into the Simulator process exactly like `REPTODAY_WRITE_EVIDENCE` below; it is re-targetable to a real device unchanged via `-destination`, and the Simulator run is an optimistic proxy, not the authoritative iPhone XS / iOS 17 number.
+Run iOS tests on a Mac through `tools/ios-test.sh`: it makes a simulator for the run and deletes it however the run ends, because one left booted keeps several gigabytes of memory; it refuses a suite name that does not exist, which `xcodebuild` passes with no test run; and it stops a test that hangs.
+Run the cheapest check that covers the change, once, before the push:
+
+| Change | Check |
+|--------|-------|
+| Documents only | `git diff --check` |
+| `gtm/03-site/`, `tools/waitlist/` | the `waitlist` job's steps in `ci.yml` |
+| `convex/` | `npm run typecheck` and `npm test` |
+| `proxy/` | the same two in `proxy/` |
+| A script in `tools/` | its own `tools/test-*` |
+| App code | `only` with its suites while working, then `quick` once |
+| A screen | `quick` with the suites that show it |
+| What a touch does | `only` with the `RepTodayUITests` class that walks it |
+| A release | `full`, then the whole `RepTodayUITests` scheme |
+
+Do not run `full` for a commit GitHub is about to test: it runs the whole unit suite on iOS 18 and iOS 26 for every pull request that changes the app, and the suites that show a screen, which `quick` leaves to it, take most of that time.
+
+The `RepToday` scheme builds the app and runs `RepTodayTests`; everything except the XCUITests lives in it.
+One suite in `RepTodayTests` is deliberately held out of every ordinary run: `SessionGenerationBenchmarkTests`, the re-runnable session-generation latency harness behind the `<100ms` claim (the session-generation benchmark record, 2026-08-10), is **opt-in and skipped** (so the gate and CI never pay its ~17.5k-generation cost) unless you pass `RUN_SESSION_BENCHMARK=1` to xcodebuild - a build setting the `RepToday` scheme forwards into the Simulator process exactly like `REPTODAY_WRITE_EVIDENCE` below; it is re-targetable to a real device unchanged via `-destination`, and the Simulator run is an optimistic proxy, not the authoritative iPhone XS / iOS 17 number.
 Target iOS 17.0+, Swift 5.9 language mode, Xcode 26 or later (the ClerkKit package needs Swift tools 6.2), bundle id `com.reptoday.app`.
 `RepTodayUITests` is a second scheme on purpose: it installs and launches the app in a booted Simulator and drives it out of process, so folding it into `RepToday` would make every unit run wait on an app launch and inherit its failure modes.
 Run it when the touch path is what is in question - it is the only place a production control is actually pressed rather than hosted.
