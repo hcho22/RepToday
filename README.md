@@ -258,8 +258,8 @@ RepToday/
 | `CLAUDE.md` | Repo conventions and architecture for contributors and AI assistants - an `@AGENTS.md` pointer; edit `AGENTS.md`, which links detailed reference docs. |
 | `convex/README.md` | The account data's reference since M3 ("Account data": Clerk auth, the owned tables, `sync:push`/`sync:pull`, account deletion) and the telemetry sink's own reference: the `events` table, the `logEvent` contract, `POST /logEvent`, the US-T14 abuse guard (shared secret + rate limiting), its boundary suite, the deliberate non-goals, the residual it still carries, and the Waitlist pages' separate `POST /webEvent` route. |
 | `gtm/03-site/DEPLOY.md` | The canonical Cloudflare Pages workflow for the public static site, including the source inventory and the production publication/credential gate. |
-| `docs/implementation-log.md` | What has actually been built, story by story - the narrative behind each landed story. |
-| `docs/test-coverage.md` | The test-coverage map: one row per suite, added as the owning story lands. |
+| `docs/implementation-log.md` and `docs/implementation-log/` | What has actually been built, story by story - the narrative behind each landed story; since 2026-12-24 one file per story in the folder. |
+| `docs/test-coverage.md` and `docs/test-coverage/` | The test-coverage map; since 2026-12-24 each new area has its own file in the folder. |
 | `docs/asset-attribution.md` | The source/license ledger every third-party asset must have a cleared row in before it ships. |
 
 Always check the PRD for the relevant story before building a feature.

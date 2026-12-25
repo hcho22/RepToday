@@ -2,6 +2,7 @@
 
 Story-by-story record of what has been built, extracted from `CLAUDE.md` to keep that file lean.
 The authoritative progress tracker is the PRD in `.claude/agent/tasks/`; this is the narrative of what each landed story added and why.
+It holds the stories up to 2026-12-22; later ones each have a file in [`docs/implementation-log/`](implementation-log/README.md).
 
 ## Built modules (story-by-story)
 
@@ -2533,3 +2534,7 @@ The Goal Plan's Strength step reads the same sentence and could break there at o
   VoiceOver reads the sentence as before, since it reads a no-break space as an ordinary one.
 - **Evidence.** `CountWordingTests.testTheWeeklyGoalCountNeverEndsALine` lays the Goal Plan's line out in its own type at every width from 150 to 440 points and fails on the ordinary space; a hosted capture of the production Progress tab at 393 points shows "2 sessions a week holds the bar." whole on the climb card's second line.
 - **Not changed.** Other `CountWording.phrase` callers in wrapping text, such as "From 47 to 78 over 8 weeks." on the consistency trend, still join with an ordinary space.
+
+---
+
+This file takes no new sections: add a file to [`docs/implementation-log/`](implementation-log/README.md) instead.

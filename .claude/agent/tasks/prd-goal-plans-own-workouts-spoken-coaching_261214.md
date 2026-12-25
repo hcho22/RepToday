@@ -335,7 +335,7 @@ The Coach, the injury and age rules.
 - Speech goes behind a protocol like `SessionCuePlayer`, so tests use a recording stand-in.
 - A user-built workout must be accepted on save (`CustomWorkoutService.save` refuses one that is not) and carries no Coach message.
 - A new stored field or record needs a default that older builds and older data decode.
-- New tests follow the project's test rules, and each story adds a row to `docs/test-coverage.md`.
+- New tests follow the project's test rules, and each story records its coverage in a file of its own in `docs/test-coverage/`.
 
 ## Risks
 
