@@ -23,8 +23,7 @@ name: CI
 #                    and the address-boundary guard (no Xcode).
 #   ios   (macos)  - the iOS app: xcodebuild build + unit tests, plus a build-only
 #                    compile of the XCUITest scheme (Xcode 26.3, iOS 18 simulator).
-#   ios-26 (macos) - the same build + unit tests + XCUITest compile on Xcode 26.5
-#                    and an iOS 26 simulator.
+#   ios-26 (macos) - the same build + unit tests on Xcode 26.5 and an iOS 26 simulator.
 
 on:
   pull_request:
@@ -338,7 +337,8 @@ jobs:
   # runtime (newest first), creating one against the newest iOS 26.x runtime if the
   # image ships none, so a 26.x point update on the image does not break it. The
   # generated-project secret, bundle-metadata and Trainer-art checks are OS-independent
-  # and stay in `ios` only.
+  # and stay in `ios` only, and so does the compile of the XCUITest scheme: nothing runs
+  # the tests it builds, and a second Xcode never found an error the first had not.
   # ---------------------------------------------------------------------------
   ios-26:
     name: iOS app (iOS 26)
@@ -410,16 +410,3 @@ jobs:
             -derivedDataPath "$DERIVED_DATA_PATH" \
             $SIGNING_FLAGS \
             clean test
-
-      - name: Build XCUITest scheme (RepTodayUITests, compile-check only)
-        run: |
-          set -o pipefail
-          # shellcheck disable=SC2086 # SIGNING_FLAGS holds several flags; word splitting is intended.
-          xcodebuild \
-            -project ios/RepToday/RepToday.xcodeproj \
-            -scheme RepTodayUITests \
-            -configuration Debug \
-            -destination "$DESTINATION" \
-            -derivedDataPath "$DERIVED_DATA_PATH" \
-            $SIGNING_FLAGS \
-            build-for-testing
