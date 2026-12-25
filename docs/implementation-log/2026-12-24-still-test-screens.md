@@ -18,7 +18,7 @@ Time spent in the tests of the 56 suites that show a screen, and of the whole un
 | --- | --- | --- | --- |
 | Screen suites, iOS 18 on GitHub, two runs | 1,736 s | 801 s and 733 s | 2.3x |
 | Screen suites, iOS 26 on GitHub, three runs | 1,855 s | 876 to 894 s | 2.1x |
-| Every unit test, iOS 18 on GitHub | 1,898 s | 907 s | 2.1x |
+| Every unit test, iOS 18 on GitHub, two runs | 1,898 s | 907 s and 1,013 s | 2.0x |
 | Every unit test, iOS 26 on GitHub | 2,009 s | 1,094 s | 1.8x |
 | Screen suites, iOS 27 on a Mac | 1,768 s | 685 s | 2.6x |
 
