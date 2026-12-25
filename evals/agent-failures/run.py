@@ -483,6 +483,7 @@ def main():
         print(f"Stopped with {missing} of {len(planned)} runs not made: {stopped}\nRun the same command with --out '{out}' later to make the rest.")
         return 3
     if options.save:
+        (HERE / "results").mkdir(exist_ok=True)
         (HERE / "results" / f"{options.save}.json").write_text(json.dumps(data, indent=1) + "\n")
     return 0
 
