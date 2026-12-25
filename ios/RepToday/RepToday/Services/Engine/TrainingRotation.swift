@@ -98,7 +98,7 @@ enum TrainingRotation {
         return plan(
             for: state,
             on: calendar.startOfDay(for: asOf),
-            activities: activities,
+            activitiesByDay: groupedByDay(activities, calendar),
             trainable: trainable,
             includingSameDay: true,
             calendar: calendar
@@ -120,7 +120,7 @@ enum TrainingRotation {
             .sorted { $0.completedAt < $1.completedAt }
         var state = State()
         let byDay = Dictionary(grouping: trainingLogs) { calendar.startOfDay(for: $0.completedAt) }
-        let activityDays = Set(activities.map { calendar.startOfDay(for: $0.date) })
+        let activitiesByDay = groupedByDay(activities, calendar)
 
         var day = trainingLogs.first.map { calendar.startOfDay(for: $0.completedAt) } ?? today
         while day < today {
@@ -128,14 +128,14 @@ enum TrainingRotation {
                 for log in sessions {
                     record(log, into: &state, trainable: trainable)
                 }
-            } else if activityDays.contains(day) {
+            } else if activitiesByDay[day] != nil {
                 // An Outside Activity counts as showing up, so its day is not a rest.
             } else if state.restOwed {
                 state = State()
             } else if case .rest(_, reason: .early) = plan(
                 for: state,
                 on: day,
-                activities: activities,
+                activitiesByDay: activitiesByDay,
                 trainable: trainable,
                 includingSameDay: false,
                 calendar: calendar
@@ -219,7 +219,14 @@ enum TrainingRotation {
         calendar: Calendar = .current
     ) -> [CycleStep] {
         let state = state(logs: logs, activities: activities, trainable: trainable, asOf: asOf, calendar: calendar)
-        let today = plan(logs: logs, activities: activities, trainable: trainable, asOf: asOf, calendar: calendar)
+        let today = plan(
+            for: state,
+            on: calendar.startOfDay(for: asOf),
+            activitiesByDay: groupedByDay(activities, calendar),
+            trainable: trainable,
+            includingSameDay: true,
+            calendar: calendar
+        )
         let groups = TrainingDay.rotation.filter { trainable.contains($0) }
         let shown = groups.isEmpty ? TrainingDay.rotation : groups
         let done = shown.filter { state.completed.contains($0) }.map { CycleStep(.day($0), .done) }
@@ -269,12 +276,18 @@ enum TrainingRotation {
         }
     }
 
+    /// The activities by the start of their day. The replay asks about every quiet day since the first
+    /// session, so it looks a day up here instead of reading every activity's date again.
+    private static func groupedByDay(_ activities: [OutsideActivity], _ calendar: Calendar) -> [Date: [OutsideActivity]] {
+        Dictionary(grouping: activities) { calendar.startOfDay(for: $0.date) }
+    }
+
     /// The plan for a day that starts in `state`: rest when owed, else the first group not yet done this
     /// Cycle - unless an Outside Activity the day before (or, planning today, earlier today) worked it.
     private static func plan(
         for state: State,
         on day: Date,
-        activities: [OutsideActivity],
+        activitiesByDay: [Date: [OutsideActivity]],
         trainable: Set<TrainingDay>,
         includingSameDay: Bool,
         calendar: Calendar
@@ -284,23 +297,14 @@ enum TrainingRotation {
         let remaining = TrainingDay.rotation.filter { !state.completed.contains($0) && trainable.contains($0) }
         guard let next = remaining.first else { return .train(first) }
         let yesterday = calendar.date(byAdding: .day, value: -1, to: day) ?? day
-        var activeToday = false
-        var workedToday = Set<TrainingDay>()
-        var rested = Set<TrainingDay>()
-        for activity in activities {
-            let activityDay = calendar.startOfDay(for: activity.date)
-            let isToday = includingSameDay && activityDay == day
-            guard isToday || activityDay == yesterday else { continue }
-            if isToday { activeToday = true }
-            guard let group = activity.group else { continue }
-            rested.insert(group)
-            if isToday { workedToday.insert(group) }
-        }
+        let today = includingSameDay ? activitiesByDay[day] ?? [] : []
+        let workedToday = Set(today.compactMap(\.group))
+        let rested = workedToday.union((activitiesByDay[yesterday] ?? []).compactMap(\.group))
         guard rested.contains(next) else { return .train(next) }
         if let swapped = remaining.dropFirst().first(where: { !rested.contains($0) }) {
             return .train(swapped)
         }
-        if !state.restTakenEarly && remaining.count == 1 && !activeToday {
+        if !state.restTakenEarly && remaining.count == 1 && today.isEmpty {
             return .rest(next: next, reason: .early)
         }
         return .rest(next: next, reason: .workedOutside(groups: remaining, today: workedToday.isSuperset(of: remaining)))
