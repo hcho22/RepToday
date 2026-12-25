@@ -144,9 +144,12 @@ def close_child(proc):
             return
         try:
             os.killpg(proc.pid, sig)
-            proc.wait(timeout=2)
         except ProcessLookupError:
             return
+        except PermissionError:
+            pass  # macOS's answer for a group that has exited and is not collected yet, which the wait does
+        try:
+            proc.wait(timeout=2)
         except subprocess.TimeoutExpired:
             pass
 

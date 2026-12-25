@@ -182,6 +182,17 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual([args[0][1] for args in kill.call_args_list],
                          [module.signal.SIGINT, module.signal.SIGTERM, module.signal.SIGKILL])
 
+    def test_a_child_that_ends_as_cleanup_starts_is_collected(self):
+        # The capture failed by chance on main when its child ended between the look at it and the signal:
+        # macOS refuses to signal a process group that has exited. The child is real; only the look is held
+        # at what it said a moment before.
+        child = subprocess.Popen([sys.executable, '-c', 'pass'], start_new_session=True)
+        while not subprocess.check_output(['ps', '-o', 'stat=', '-p', str(child.pid)]).startswith(b'Z'):
+            pass  # not collected yet: Popen's own `poll` or `wait` would collect it
+        with patch.object(child, 'poll', lambda: None):
+            module.close_child(child)
+        self.assertEqual(child.returncode, 0)
+
 
 class ProcessTests(unittest.TestCase):
     def run_capture(self, payload, end='time.sleep(10)'):
