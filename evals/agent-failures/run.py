@@ -333,7 +333,7 @@ def grade(case, run):
             "elsewhere": {name: kept for name, kept in habits.items() if name != case["id"]}}
 
 
-def run_once(case, env, template, out, number, model, effort, slots):
+def run_once(case, env, template, out, number, made_by, slots):
     # The prompt names the run's folder, so runs that take turns in one folder
     # read it from the service's cache, which costs a tenth of writing it again.
     # The folder is renamed before the run is graded: a check that crashes loses
@@ -343,7 +343,7 @@ def run_once(case, env, template, out, number, model, effort, slots):
     try:
         shutil.rmtree(box, ignore_errors=True)
         box.mkdir()
-        facts = run_in(case, env, template, box, number, model, effort)
+        facts = {**run_in(case, env, template, box, number, made_by["model"], made_by["effort"]), **made_by}
         if "refused" in facts:
             return facts
         (box / "run.json").write_text(json.dumps({**facts, "box": str(box)}, indent=1))
@@ -365,7 +365,7 @@ def run_in(case, env, template, box, number, model, effort):
     run = Run(read_events(box / "transcript.jsonl"), work)
     if run.refused:
         return {"case": case["id"], "run": number, "refused": run.refused}
-    return {"case": case["id"], "run": number, "environment": env["name"], "plan_used": run.plan_used, "seconds": round(time.time() - started),
+    return {"case": case["id"], "run": number, "plan_used": run.plan_used, "seconds": round(time.time() - started),
             "turns": run.result.get("num_turns"), "usd": round(run.result.get("total_cost_usd") or 0, 3)}
 
 
@@ -380,6 +380,18 @@ def regrade(folder):
     known = {case["id"]: case for case in load_cases()}
     kept = [(record.parent, json.loads(record.read_text())["case"]) for record in sorted(folder.glob("*/run.json"))]
     return [grade_kept(kept_in, known[name]) for kept_in, name in kept if name in known]
+
+
+def report(cases, rows, save=None):
+    """The scores as a table, also written to results/<save>.json when asked."""
+    known = {c["id"] for c in cases}
+    rows = sorted((r for r in rows if r["case"] in known), key=lambda r: (r["case"], r["run"]))
+    made_by = {field: ", ".join(sorted({str(r.get(field)) for r in rows})) for field in ("environment", "model", "effort", "claude_code")}
+    text, data = summarize(cases, rows, made_by)
+    if save:
+        (HERE / "results").mkdir(exist_ok=True)
+        (HERE / "results" / f"{save}.json").write_text(json.dumps(data, indent=1) + "\n")
+    return text
 
 
 def summarize(cases, rows, meta):
@@ -437,15 +449,15 @@ def main():
             print(f"{case['id']:34} {case['title']}")
         return 0
     if options.regrade:
-        rows = [r for r in regrade(options.regrade.resolve()) if r["case"] in {c["id"] for c in cases}]
-        print(summarize([c for c in cases if any(r["case"] == c["id"] for r in rows)], rows, {})[0])
+        print(report(cases, regrade(options.regrade.resolve()), options.save))
         return 0
     env = load_environment(options.env)
     out = (options.out or pathlib.Path(tempfile.mkdtemp(prefix="agent-failures-"))).resolve()
     out.mkdir(parents=True, exist_ok=True)
     cache = pathlib.Path(tempfile.mkdtemp(prefix="template-", dir=out))
     template = build_template(env, cache)
-    version = subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()
+    made_by = {"environment": env["name"], "model": options.model, "effort": options.effort,
+               "claude_code": subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()}
     kept = {(r["case"], r["run"]): r for r in regrade(out)}
     if any(r["environment"] != env["name"] for r in kept.values()):
         sys.exit(f"{out} holds runs of another environment; name a new --out folder")
@@ -461,7 +473,7 @@ def main():
         while running or (waiting and not stopped):
             while waiting and not stopped and len(running) < options.jobs:
                 case, n = waiting.popleft()
-                running.add(pool.submit(run_once, case, env, template, out, n, options.model, options.effort, slots))
+                running.add(pool.submit(run_once, case, env, template, out, n, made_by, slots))
             done, running = concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED)
             for row in (job.result() for job in done):
                 if "refused" in row:
@@ -475,16 +487,11 @@ def main():
                 if row["plan_used"] is not None and 100 * row["plan_used"] >= options.stop_at:
                     stopped = f"{100 * row['plan_used']:.0f}% of the plan's five-hour allowance is used"
     shutil.rmtree(cache)
-    rows.sort(key=lambda r: (r["case"], r["run"]))
-    text, data = summarize(cases, rows, {"environment": env["name"], "model": options.model, "effort": options.effort, "claude_code": version})
-    print("\n" + text + f"\nTranscripts: {out}")
     missing = len(planned) - len(rows)
+    print("\n" + report(cases, rows, None if missing else options.save) + f"\nTranscripts: {out}")
     if missing:
         print(f"Stopped with {missing} of {len(planned)} runs not made: {stopped}\nRun the same command with --out '{out}' later to make the rest.")
         return 3
-    if options.save:
-        (HERE / "results").mkdir(exist_ok=True)
-        (HERE / "results" / f"{options.save}.json").write_text(json.dumps(data, indent=1) + "\n")
     return 0
 
 
