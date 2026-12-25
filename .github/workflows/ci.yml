@@ -25,9 +25,6 @@ name: CI
 #                    compile of the XCUITest scheme (Xcode 26.3, iOS 18 simulator).
 #   ios-26 (macos) - the same build + unit tests + XCUITest compile on Xcode 26.5
 #                    and an iOS 26 simulator.
-#
-# The exact npm and xcodebuild commands below were run locally in the worktree and
-# confirmed green before being encoded here (sink: 88 tests; iOS unit: 932 tests).
 
 on:
   pull_request:
