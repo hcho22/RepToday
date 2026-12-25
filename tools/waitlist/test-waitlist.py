@@ -2,7 +2,8 @@
 """Tests for the Waitlist's Mac-side tooling (US-WL06 storage and identifiers, US-WL07 view producer, US-WL09
 send-time lookup, US-WL10 removal and retention).
 
-    python3 tools/waitlist/test-waitlist.py
+    python3 tools/waitlist/test-waitlist.py                  every test, in parts that run at the same time
+    python3 tools/waitlist/test-waitlist.py Removal          one class, or Removal.test_name for one test
 
 Python 3 standard library only, no network beyond loopback, no Keychain, no credential and no real address:
 
@@ -19,6 +20,7 @@ import json
 import os
 import plistlib
 import pty
+import re
 import select
 import shutil
 import signal
@@ -45,6 +47,7 @@ WAITLIST = HERE / 'waitlist.py'
 CHECK_VIEW = HERE / 'check-view.py'
 AT = chr(64)  # addresses are assembled from parts, so none is ever written in this file
 KEY = 'test-' + 'key-' + 'value'  # the fake's key, never a real one
+PARTS = 8  # processes the whole suite runs in; most of its time is spent waiting, so more than the processors is fine
 
 
 def address(label):
@@ -270,11 +273,15 @@ class SevenSignups(Case):
         """US-WL07 step 8 / US-WL10 step 5: a hung run ends within its bound without writing, the removal it was
         holding up then runs, and the first view generated after the removal omits the removed sign-up."""
         self.cli('produce', expect=0)
-        bytes_before = (self.state / wl_common.VIEW_NAME).read_bytes()
+        # The hung run's own output, so that the removal, which starts the moment the hung run ends, cannot
+        # change the file before it is compared.
+        hung_view = self.tmp / 'hung-view.json'
+        shutil.copyfile(str(self.state / wl_common.VIEW_NAME), str(hung_view))
+        bytes_before = hung_view.read_bytes()
         removed_entry = 'NullFitEntry00001'
         environment = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', **{wl_common.RUN_LIMIT_ENV: '3', wl_common.FAULT_ENV: 'after-read:hang'})
         base = ['--state-dir', str(self.state), '--synthetic', str(self.store_path)]
-        hung = subprocess.Popen([sys.executable, str(WAITLIST), 'produce'] + base, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=environment)
+        hung = subprocess.Popen([sys.executable, str(WAITLIST), 'produce', '--output', str(hung_view)] + base, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=environment)
         deadline = time.monotonic() + 20
         while not self.lock_is_held() and time.monotonic() < deadline:
             time.sleep(0.05)
@@ -286,7 +293,7 @@ class SevenSignups(Case):
         hung_output = hung.communicate(timeout=30)[0].decode()
         self.assertEqual(hung.returncode, 3, hung_output)
         self.assertLess(time.monotonic() - started, 15)  # bounded by the limit, not by the hang
-        self.assertEqual((self.state / wl_common.VIEW_NAME).read_bytes(), bytes_before)  # the hung run wrote nothing
+        self.assertEqual(hung_view.read_bytes(), bytes_before)  # the hung run wrote nothing
         removal_output = removal.communicate(timeout=60)[0].decode()
         self.assertEqual(removal.returncode, 0, removal_output)
         self.assertNotIn(removed_entry, [item['entry'] for item in self.view()['entries']])
@@ -1588,5 +1595,34 @@ class DateLogic(unittest.TestCase):
                 wl_common.validate_launch_date(refused, today)
 
 
+def test_names(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from test_names(test)
+        else:
+            yield test.id().split('.', 1)[1]  # without this module's own name, as the command line takes it
+
+
+def run_in_parts():
+    """Run every test, each part in a process of its own, all at once. Returns whether every test ran and passed."""
+    names = list(test_names(unittest.defaultTestLoader.loadTestsFromModule(sys.modules['__main__'])))
+    started = time.monotonic()
+    parts = [subprocess.Popen([sys.executable, str(Path(__file__).resolve())] + names[part::PARTS],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for part in range(PARTS)]
+    ran = 0
+    for part in parts:
+        output = part.communicate()[0].decode('utf-8', 'replace')
+        print(output, end='', flush=True)
+        counted = re.search(r'^Ran (\d+) tests? in ', output, re.MULTILINE)
+        ran += int(counted.group(1)) if counted else 0
+    passed = all(part.returncode == 0 for part in parts) and ran == len(names)
+    print('\n{}: ran {} of {} tests in {} parts in {:.1f}s'.format(
+        'OK' if passed else 'FAILED', ran, len(names), PARTS, time.monotonic() - started))
+    return passed
+
+
 if __name__ == '__main__':
-    unittest.main(verbosity=2)
+    if len(sys.argv) > 1:
+        unittest.main(verbosity=2)
+    else:
+        sys.exit(0 if run_in_parts() else 1)
