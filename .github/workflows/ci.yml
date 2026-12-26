@@ -22,7 +22,7 @@ name: CI
 #   waitlist (ubuntu) - the Waitlist contract file, anonymous-view checker, landing-page checks, Mac-side tooling
 #                    and the address-boundary guard (no Xcode).
 #   ios   (macos)  - the iOS app: xcodebuild build + unit tests, plus a build-only
-#                    compile of the XCUITest scheme (Xcode 26.3, iOS 18 simulator).
+#                    compile of the XCUITest scheme (Xcode 26.3, iOS 18 simulators).
 #   ios-26 (macos) - the same build + unit tests on Xcode 26.5 and an iOS 26 simulator.
 
 on:
@@ -294,26 +294,11 @@ jobs:
             $SIGNING_FLAGS \
             build-for-testing
 
-      - name: Start the simulator
-        run: tools/ci-simulator.sh start
+      - name: Start the two simulators that share the tests
+        run: tools/ci-simulator.sh start pair
 
-      # A test still running after five minutes is stopped, named as failed, and the rest go on. Without a
-      # limit one hung test holds the Mac until the job is stopped. The slowest test took 88 seconds when this was set.
       - name: Run unit tests (RepToday scheme)
-        run: |
-          set -o pipefail
-          # shellcheck disable=SC2086 # SIGNING_FLAGS holds several flags; word splitting is intended.
-          xcodebuild \
-            -project ios/RepToday/RepToday.xcodeproj \
-            -scheme RepToday \
-            -configuration Debug \
-            -destination "$DESTINATION" \
-            -derivedDataPath "$DERIVED_DATA_PATH" \
-            $SIGNING_FLAGS \
-            -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 300 \
-            -maximum-test-execution-time-allowance 600 \
-            test-without-building
+        run: tools/ci-unit-tests.sh
 
       - name: Validate processed app bundle metadata
         run: >-
@@ -343,10 +328,8 @@ jobs:
   # native workflow uses on the same image). It runs in parallel with `ios`.
   #
   # It follows the `ios` job's patterns: xcodegen generation, the same cert-less
-  # ad-hoc SIGNING_FLAGS, and a concrete simulator UDID instead of a name match. The
-  # OS pin is the major version only: it picks an available iPhone on any iOS 26.x
-  # runtime (newest first), creating one against the newest iOS 26.x runtime if the
-  # image ships none, so a 26.x point update on the image does not break it. The
+  # ad-hoc SIGNING_FLAGS, and a simulator of its own from tools/ci-simulator.sh. The OS pin
+  # is the major version only, so a 26.x point update on the image does not break it. The
   # generated-project secret, bundle-metadata and Trainer-art checks are OS-independent
   # and stay in `ios` only, and so does the compile of the XCUITest scheme: nothing runs
   # the tests it builds, and a second Xcode never found an error the first had not.
@@ -411,21 +394,9 @@ jobs:
             $SIGNING_FLAGS \
             build-for-testing
 
+      # One, where iOS 18 has two: a second iOS 26 simulator fills this Mac's memory and slows both.
       - name: Start the simulator
         run: tools/ci-simulator.sh start
 
       - name: Run unit tests (RepToday scheme)
-        run: |
-          set -o pipefail
-          # shellcheck disable=SC2086 # SIGNING_FLAGS holds several flags; word splitting is intended.
-          xcodebuild \
-            -project ios/RepToday/RepToday.xcodeproj \
-            -scheme RepToday \
-            -configuration Debug \
-            -destination "$DESTINATION" \
-            -derivedDataPath "$DERIVED_DATA_PATH" \
-            $SIGNING_FLAGS \
-            -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 300 \
-            -maximum-test-execution-time-allowance 600 \
-            test-without-building
+        run: tools/ci-unit-tests.sh

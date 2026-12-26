@@ -1,15 +1,17 @@
 #!/bin/bash
 
-# Starts the simulator a GitHub Mac runs the app's tests on from the files another one kept, which takes
-# about 15 seconds. A new simulator's first start keeps all three of the Mac's cores busy for minutes: it
-# moves its data into place and indexes it, and goes on doing so while the first tests run.
+# Starts the simulators a GitHub Mac runs the app's tests on from the files another one kept, which takes
+# about 15 seconds each. A new simulator's first start keeps all three of the Mac's cores busy for minutes:
+# it moves its data into place and indexes it, and goes on doing so while the first tests run.
 #
 #   tools/ci-simulator.sh choose <iOS major> <device>   makes the simulator and names the files to fetch for it
-#   tools/ci-simulator.sh start                         starts it from those files, or as new when there are none
+#   tools/ci-simulator.sh start [pair]                  starts it from those files, or as new when there are none
 #   tools/ci-simulator.sh keep                          starts it as new and packs the files it leaves
 #
 # .github/workflows/kept-simulators.yml keeps the files in GitHub's cache; the iOS jobs in ci.yml use them.
-# `choose` hands the rest of the job SIMULATOR, DESTINATION and SIMULATOR_FILES, the name in the cache.
+# `choose` hands the rest of the job SIMULATOR, DESTINATION and SIMULATOR_FILES, the name in the cache, and
+# `start pair` also starts a copy, SECOND_SIMULATOR. There is no copy without the files: two first starts at
+# once are slower than one simulator running every test.
 
 set -euo pipefail
 
@@ -47,7 +49,20 @@ case "${1:-}" in
     start)
         if [[ -f $files ]]; then
             rm -rf "${devices:?}/$SIMULATOR/data"
-            if tar -C "$devices/$SIMULATOR" -xf "$files" && within 180 xcrun simctl bootstatus "$SIMULATOR" -b; then exit 0; fi
+            if tar -C "$devices/$SIMULATOR" -xf "$files"; then
+                # Copied before the first one starts: only a simulator that is shut down can be.
+                if [[ ${2:-} == pair ]]; then second=$(xcrun simctl clone "$SIMULATOR" "$SIMULATOR copy") || true; fi
+                if within 180 xcrun simctl bootstatus "$SIMULATOR" -b; then
+                    [[ ${2:-} == pair ]] || exit 0
+                    if within 180 xcrun simctl bootstatus "$second" -b; then
+                        tell_job "SECOND_SIMULATOR=$second"
+                    else
+                        echo '::warning::The second simulator did not start, so one runs every test.'
+                        xcrun simctl shutdown "$second" || true
+                    fi
+                    exit 0
+                fi
+            fi
             echo '::warning::The kept simulator did not start, so a new one starts instead.'
             xcrun simctl shutdown "$SIMULATOR" || true
             xcrun simctl erase "$SIMULATOR"
@@ -58,7 +73,7 @@ case "${1:-}" in
         xcrun simctl bootstatus "$SIMULATOR" -b
         # `bootstatus` returns long before the simulator is done with its first start. Nothing tells when it
         # is, and this runs only when GitHub's image brings a new runtime, so it gets plenty of time.
-        sleep 900
+        sleep 600
         xcrun simctl shutdown "$SIMULATOR"
         # Not left to the cache action, whose GNU tar drops the extended attributes the simulator reads.
         tar -C "$devices/$SIMULATOR" --zstd -cf "$files" data

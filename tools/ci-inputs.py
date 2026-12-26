@@ -28,6 +28,7 @@ INPUTS = {
         'tools/check-no-committed-telemetry-secret.py',
         'tools/check-trainer-art.py',
         'tools/ci-simulator.sh',
+        'tools/ci-unit-tests.sh',
         'tools/test-check-trainer-art.py',
         'tools/validate-app-bundle-metadata.py',
     ),
