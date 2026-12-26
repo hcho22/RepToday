@@ -336,4 +336,4 @@ It answers general health and fitness questions - sleep, stress and recovery, hy
 Diet guidance is for users the server knows are 18 or over: general published ranges, sample meals, weight-management principles and the evidence on common supplements, never a personal calorie or macro number and never diet for pregnancy or a medical condition; the server's diet rail for anyone else stays as a second line behind the 18 and over rule.
 At every age it redirects diagnosis, treatment, medication and rehab questions to a professional, meets a crisis or disordered eating with a short, caring pointer to professional help, and declines topics unrelated to health.
 Reminders are notifications on the phone, listed and editable in Settings.
-The owning code is `convex/coach.ts`, `convex/coachTools.ts`, `convex/coachSafety.ts`, `convex/entitlements.ts`, `ViewModels/CoachViewModel.swift` and `Services/Coach/`.
+The owning code is `convex/coach.ts`, `convex/coachTools.ts`, `convex/coachSafety.ts`, `convex/entitlements.ts`, `convex/premiumState.ts`, `ViewModels/CoachViewModel.swift` and `Services/Coach/`.

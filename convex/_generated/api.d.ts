@@ -27,6 +27,7 @@ import type * as entitlements from "../entitlements.js";
 import type * as events from "../events.js";
 import type * as http from "../http.js";
 import type * as ownership from "../ownership.js";
+import type * as premiumState from "../premiumState.js";
 import type * as rateLimit from "../rateLimit.js";
 import type * as reconcile from "../reconcile.js";
 import type * as sync from "../sync.js";
@@ -58,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   events: typeof events;
   http: typeof http;
   ownership: typeof ownership;
+  premiumState: typeof premiumState;
   rateLimit: typeof rateLimit;
   reconcile: typeof reconcile;
   sync: typeof sync;

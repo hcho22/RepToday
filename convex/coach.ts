@@ -3,7 +3,7 @@ import { action, internalMutation, internalQuery, mutation, query, type QueryCtx
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { accountError, findAccount, requireOwner, writableAccount } from "./ownership";
-import { premiumState } from "./entitlements";
+import { premiumState } from "./premiumState";
 import { catalogMessage, COACH_INSTRUCTIONS, contextMessage, houseStyle, profileFitnessLevel, type TodaySnapshot } from "./coachPrompt";
 import { coachModelConfigured, runCoachModel, type ModelInputMessage } from "./coachModel";
 import { parseToolCalls, proposalReply, type CoachProposal, type ProposalStatus } from "./coachTools";
@@ -17,7 +17,7 @@ import { profileAge } from "./agePolicy";
  * function (`requireOwner`). On the server it reads the user's own records - profile and injury
  * areas, sessions, Outside Activities, Custom Workouts, Focus Areas and the conversation so far -
  * refuses anyone not known to be 18 or over (`convex/agePolicy.ts`, ADR-0026),
- * checks the Premium entitlement Apple's signed data keeps (`convex/entitlements.ts`), applies the
+ * checks the Premium entitlement Apple's signed data keeps (`convex/premiumState.ts`), applies the
  * crisis rail and the diet age rail (`convex/coachSafety.ts`), asks the model once
  * (`convex/coachModel.ts`), turns its tool calls into proposals (`convex/coachTools.ts`), and stores
  * both messages as the conversation memory.
