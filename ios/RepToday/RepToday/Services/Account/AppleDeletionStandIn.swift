@@ -36,7 +36,7 @@ enum AppleDeletionStandIn: String {
 
     private struct Remote: SyncRemote {
         let standIn: AppleDeletionStandIn
-        func push(_ changes: [PendingSyncChange]) async throws { throw SyncRemoteError.unreachable }
+        func push(_ changes: [PendingSyncChange]) async throws -> SyncPushResult? { throw SyncRemoteError.unreachable }
         func pull(since: Int, limit: Int) async throws -> SyncPullPage { throw SyncRemoteError.unreachable }
         func deleteAccount(appleAuthorizationCode: String?) async throws -> RemoteAccountDeletion {
             if standIn == .offline { throw SyncRemoteError.unreachable }

@@ -209,18 +209,141 @@ final class LocalFirstSyncTests: XCTestCase {
         XCTAssertEqual(pushed, 0)
     }
 
-    /// The pull after an upload returns the device's own records; they change nothing, so they write
-    /// nothing and do not make Today reload.
-    func testThisDevicesOwnUploadsComingBackChangeNothing() async throws {
+    // MARK: - The download after an upload
+
+    // Intent: every upload was followed by a download of exactly what had just been sent. Times on the wire
+    // come back a fraction of a microsecond off, so about half of those records also counted as another
+    // device's change and rebuilt Today. The download is skipped only when the account's counter shows that
+    // nobody else wrote; in every other case it must still happen, or a device would miss a record for good.
+
+    /// Clock times, not whole-second fixtures: only those come back different.
+    func testThisDevicesOwnUploadsAreNotDownloadedAgain() async throws {
         let stack = SyncTestStack()
         try await stack.users.save(SyncFixtures.user())
         try await stack.policies.save(.default, for: SyncFixtures.user().id)
-        try await stack.logs.save(SyncFixtures.log(daysAgo: 1))
-        try await stack.activities.save(SyncFixtures.activity(daysAgo: 1))
-        let report = try await stack.engine(FakeAccountServer()).sync()
+        var log = SyncFixtures.log(daysAgo: 1)
+        log.completedAt = Date()
+        try await stack.logs.save(log)
+        try await stack.activities.save(OutsideActivity(type: .run, date: Date(), durationMinutes: 30))
+        let server = FakeAccountServer()
+        let cursor = InMemorySyncCursorStore()
+
+        let report = try await stack.engine(server, cursor: cursor, pushBatchSize: 3).sync()
+
         XCTAssertEqual(report.uploaded, 4)
-        XCTAssertEqual(report.applied, 0, "the echo of this device's own uploads is not a change")
+        XCTAssertEqual(report.applied, 0, "this device's own uploads are not a change")
+        XCTAssertEqual(report.pending, 0)
+        let pulls = await server.pullCalls
+        XCTAssertEqual(pulls, 0, "nobody else wrote, so there is nothing to download")
+        XCTAssertEqual(cursor.cursor(), 4, "the next download starts after what was just sent")
     }
+
+    func testASyncWithNothingToUploadStillPulls() async throws {
+        let stack = SyncTestStack()
+        try await stack.logs.save(SyncFixtures.log(daysAgo: 1))
+        let server = FakeAccountServer()
+        let engine = stack.engine(server)
+        try await engine.sync()
+        let remoteLog = SyncFixtures.log(daysAgo: 2)
+        let remoteContent = try content(of: remoteLog)
+        await server.seed(.workoutLog, recordId: remoteLog.id.uuidString, clientUpdatedAt: SyncFixtures.base, content: remoteContent)
+
+        let report = try await engine.sync()
+
+        XCTAssertEqual(report.uploaded, 0)
+        XCTAssertEqual(report.applied, 1)
+        let logs = try await stack.logs.workoutLogs(from: nil, to: nil)
+        XCTAssertTrue(logs.contains(remoteLog))
+    }
+
+    func testAnotherDevicesRecordWrittenBeforeAnUploadStillArrives() async throws {
+        let stack = SyncTestStack()
+        try await stack.logs.save(SyncFixtures.log(daysAgo: 1))
+        let server = FakeAccountServer()
+        let cursor = InMemorySyncCursorStore()
+        let engine = stack.engine(server, cursor: cursor)
+        try await engine.sync()
+        let remoteLog = SyncFixtures.log(daysAgo: 2)
+        let remoteContent = try content(of: remoteLog)
+        await server.seed(.workoutLog, recordId: remoteLog.id.uuidString, clientUpdatedAt: SyncFixtures.base, content: remoteContent)
+        try await stack.logs.save(SyncFixtures.log(daysAgo: 0))
+
+        let report = try await engine.sync()
+
+        XCTAssertEqual(report.uploaded, 1)
+        XCTAssertEqual(report.applied, 1)
+        let logs = try await stack.logs.workoutLogs(from: nil, to: nil)
+        XCTAssertTrue(logs.contains(remoteLog))
+        XCTAssertEqual(cursor.cursor(), 3)
+    }
+
+    func testAnotherDeviceWritingBetweenTwoBatchesIsPulled() async throws {
+        let stack = SyncTestStack()
+        for daysAgo in 1...4 { try await stack.logs.save(SyncFixtures.log(daysAgo: daysAgo)) }
+        let server = FakeAccountServer()
+        let remoteLog = SyncFixtures.log(daysAgo: 9)
+        let remoteContent = try content(of: remoteLog)
+        let remoteId = remoteLog.id.uuidString
+        await server.beforePush(call: 2) {
+            $0.seed(.workoutLog, recordId: remoteId, clientUpdatedAt: SyncFixtures.base, content: remoteContent)
+        }
+
+        let report = try await stack.engine(server, pushBatchSize: 2).sync()
+
+        XCTAssertEqual(report.uploaded, 4)
+        XCTAssertEqual(report.applied, 1)
+        let logs = try await stack.logs.workoutLogs(from: nil, to: nil)
+        XCTAssertEqual(logs.count, 5)
+        XCTAssertTrue(logs.contains(remoteLog))
+    }
+
+    /// A lost answer leaves the counter ahead of the cursor, and the replay cannot tell its own first
+    /// attempt from another device's write.
+    func testAReplayAfterALostAnswerPulls() async throws {
+        let stack = SyncTestStack()
+        try await stack.logs.save(SyncFixtures.log(daysAgo: 1))
+        let server = FakeAccountServer()
+        await server.losePushAnswer()
+        let cursor = InMemorySyncCursorStore()
+        let engine = stack.engine(server, cursor: cursor)
+        do {
+            try await engine.sync()
+            XCTFail("the answer was meant to be lost")
+        } catch {
+            XCTAssertEqual(error as? SyncRemoteError, .noResponse)
+        }
+        XCTAssertEqual(cursor.cursor(), 0)
+
+        let report = try await engine.sync()
+
+        let pulls = await server.pullCalls
+        XCTAssertEqual(pulls, 1)
+        XCTAssertEqual(report.applied, 0, "a record that comes back equal is not a change")
+        XCTAssertEqual(cursor.cursor(), 1)
+        let outbox = try await stack.outbox()
+        XCTAssertEqual(outbox, [])
+    }
+
+    func testAnUploadAnsweredWithoutResultsIsSettledAndPulls() async throws {
+        let stack = SyncTestStack()
+        try await stack.logs.save(SyncFixtures.log(daysAgo: 1))
+        let server = FakeAccountServer()
+        await server.omitPushResults()
+
+        let report = try await stack.engine(server).sync()
+
+        XCTAssertEqual(report.uploaded, 1)
+        let outbox = try await stack.outbox()
+        XCTAssertEqual(outbox, [], "the upload was stored, so it is not sent again")
+        let pulls = await server.pullCalls
+        XCTAssertEqual(pulls, 1)
+    }
+
+    private func content(of log: WorkoutLog) throws -> SyncRecordContent {
+        .workoutLog(payload: try SyncFixtures.payload(log), completedAt: log.completedAt)
+    }
+
+    // MARK: - Applying what a pull brings
 
     func testAPulledDeletionRemovesTheRecord() async throws {
         let stack = SyncTestStack()

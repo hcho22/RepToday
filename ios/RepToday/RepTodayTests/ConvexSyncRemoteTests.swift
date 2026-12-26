@@ -99,7 +99,7 @@ final class ConvexSyncRemoteTests: XCTestCase {
             PendingSyncChange(type: .sessionPolicy, recordId: "U1", revision: UUID(), changedAt: SyncFixtures.base, content: nil),
         ]
 
-        try await remote().push(changes)
+        _ = try await remote().push(changes)
 
         let request = try XCTUnwrap(StubConvexProtocol.requests.first)
         XCTAssertEqual(request.url?.absoluteString, "https://example-dev-123.convex.cloud/api/mutation")
@@ -119,8 +119,40 @@ final class ConvexSyncRemoteTests: XCTestCase {
         XCTAssertNil(wire[2]["deleted"], "a profile is never a tombstone")
     }
 
+    /// The engine skips the download after an upload on the strength of these two numbers (the download
+    /// used to bring back what had just been sent), so only `applied` changes may count.
+    func testPushReadsHowManyChangesTheAccountStored() async throws {
+        StubConvexProtocol.respond(json: """
+        {"status":"success","value":{"serverSeq":12,"results":[
+          {"table":"workoutLog","recordId":"L1","outcome":"applied"},
+          {"table":"workoutLog","recordId":"L2","outcome":"unchanged"},
+          {"table":"workoutLog","recordId":"L3","outcome":"stale"},
+          {"table":"workoutLog","recordId":"L4","outcome":"applied"}
+        ]}}
+        """)
+        let result = try await remote().push(Self.deletions("L1", "L2", "L3", "L4"))
+        XCTAssertEqual(result, SyncPushResult(serverSeq: 12, applied: 2))
+    }
+
+    /// The upload is stored by the time it answers. An answer that does not account for every change
+    /// must not fail it, or the same changes would be sent forever; it only means the engine downloads.
+    func testAnUploadWhoseResultsAreMissingOrShortIsStillStored() async throws {
+        for results in ["", #","results":[{"outcome":"applied"}]"#] {
+            StubConvexProtocol.reset()
+            StubConvexProtocol.respond(json: #"{"status":"success","value":{"serverSeq":12\#(results)}}"#)
+            let result = try await remote().push(Self.deletions("L1", "L2"))
+            XCTAssertNil(result, "answered with \(results.isEmpty ? "no results" : results)")
+        }
+    }
+
+    private static func deletions(_ recordIds: String...) -> [PendingSyncChange] {
+        recordIds.map {
+            PendingSyncChange(type: .workoutLog, recordId: $0, revision: UUID(), changedAt: SyncFixtures.base, content: .deleted)
+        }
+    }
+
     func testPushOfNothingSendsNoRequest() async throws {
-        try await remote().push([
+        _ = try await remote().push([
             PendingSyncChange(type: .profile, recordId: "U1", revision: UUID(), changedAt: SyncFixtures.base, content: nil),
         ])
         XCTAssertTrue(StubConvexProtocol.requests.isEmpty)
@@ -128,7 +160,7 @@ final class ConvexSyncRemoteTests: XCTestCase {
 
     func testNoSessionMeansNoRequest() async throws {
         do {
-            try await remote(token: nil).push([
+            _ = try await remote(token: nil).push([
                 PendingSyncChange(type: .workoutLog, recordId: "L1", revision: UUID(), changedAt: SyncFixtures.base, content: .deleted),
             ])
             XCTFail("no session, no upload")

@@ -53,12 +53,14 @@ struct SyncReport: Equatable, Sendable {
 }
 
 /// One sync cycle over the outbox and the account (M3, US-AU03): upload everything waiting, then pull
-/// whatever changed on the account since the cursor.
+/// whatever changed on the account since the cursor. When the upload's answer shows that nothing else
+/// had changed since the cursor, the pull could only return what was just sent, so the cursor moves
+/// past it instead.
 ///
 /// Uploading first means a pulled record can only replace a local one that is not waiting (or is
 /// older), the same newest-wins rule the account applies. Every step is safe to interrupt: an outbox
 /// entry is removed only after the account confirmed it (and only if it did not change meanwhile),
-/// and the cursor moves only after a pulled page was saved - so a cycle killed at any point resumes
+/// and the cursor moves only past records this device has saved - so a cycle killed at any point resumes
 /// with nothing lost and nothing duplicated (the account's upsert is keyed by record id).
 ///
 /// Cycles never overlap: a request while one runs joins it.
@@ -172,24 +174,35 @@ actor SyncEngine: AccountRestoring, AccountPlanChecking {
 
     private func runCycle() async throws -> SyncReport {
         var report = SyncReport()
-        report.uploaded = try await pushAll()
-        let pulled = try await pullAll(from: remote)
-        report.applied = pulled.applied
-        report.pulledTypes = pulled.types
+        let pushed = try await pushAll()
+        report.uploaded = pushed.settled
+        if !pushed.leftNothingToPull {
+            let pulled = try await pullAll(from: remote)
+            report.applied = pulled.applied
+            report.pulledTypes = pulled.types
+        }
         report.pending = try await store.pendingCount()
         return report
     }
 
-    /// Uploads the outbox in batches until it is empty or the round budget is spent.
-    private func pushAll() async throws -> Int {
+    /// Uploads the outbox in batches until it is empty or the round budget is spent. `leftNothingToPull`
+    /// is whether the last upload's answer showed that the account holds nothing this device has not seen.
+    private func pushAll() async throws -> (settled: Int, leftNothingToPull: Bool) {
         var settled = 0
+        var leftNothingToPull = false
         for _ in 0..<maxRoundsPerCycle {
             try Task.checkCancellation()
             let batch = try await store.pendingChanges(limit: pushBatchSize)
             guard !batch.isEmpty else { break }
             let uploadable = batch.filter { $0.content != nil }
             if !uploadable.isEmpty {
-                try await remote.push(uploadable)
+                if let result = try await remote.push(uploadable),
+                   result.serverSeq - result.applied == cursorStore.cursor() {
+                    cursorStore.setCursor(result.serverSeq)
+                    leftNothingToPull = true
+                } else {
+                    leftNothingToPull = false
+                }
             }
             try await store.acknowledge(batch.map {
                 SyncAcknowledgement(type: $0.type, recordId: $0.recordId, revision: $0.revision)
@@ -199,7 +212,7 @@ actor SyncEngine: AccountRestoring, AccountPlanChecking {
                 break
             }
         }
-        return settled
+        return (settled, leftNothingToPull)
     }
 
     /// Pulls every page after the cursor, saving each page before moving the cursor past it.
