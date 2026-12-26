@@ -282,7 +282,7 @@ brew install xcodegen
 
 ```bash
 # Generate the Xcode project
-cd ios/RepToday && xcodegen generate
+xcodegen generate --spec ios/RepToday/project.yml
 
 # Build for the simulator
 xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \

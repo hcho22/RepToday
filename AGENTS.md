@@ -48,10 +48,30 @@ US-T13's re-runnable **harness** is pre-built (`tools/reconcile/` + the internal
 - **Coach consent lifecycle:** the OpenAI data-sharing acknowledgement is account-scoped and contract-versioned in `AppState`; unchanged versions survive relaunch, changed versions require acknowledgement again, and successful account deletion clears it; since M4 the provider's abuse-monitoring id is a one-way hash of the account made on the server, so nothing on the device rotates.
 - **Domain glossary:** `CONTEXT.md` (root) - the resolved vocabulary of load-bearing terms (Pillar, Movement Practice, discipline-first), each pointing to the authoritative code or doc. **Architecture decision records:** `docs/adr/` - decisions that changed a term's meaning or the engine's behavior (ADR-0001 records the co-primary -> strength-primary shift). The dated task files above remain the strategic source of truth; `CONTEXT.md`/`docs/adr/` capture settled vocabulary and decisions rather than superseding the PRDs.
 
+## Commands on a Mac
+
+Agents keep losing time to these; `evals/agent-failures/` measures how often.
+
+- **Quote every pattern that holds `*`, `?` or `[`**, option values too: `grep -rn --include='*.swift' varietyWindow ios`.
+  The shell is zsh: when an unquoted pattern matches no file name it prints `no matches found` and runs nothing, so an empty answer is not a finding.
+- **Stay in the repository root.**
+  A `cd` lasts for every later command, and the next root-relative path then fails.
+  Give the tool its folder (`xcodegen generate --spec ios/RepToday/project.yml`, `npm --prefix proxy test`, `git -C`), or enter it for one command in parentheses: `(cd proxy && npm test)`.
+- **Keep the exit status of every build and test.**
+  Behind `| tail` or `| grep` you get the filter's status, and a failure reads as success.
+  Write to a file instead: `npm test > "$TMPDIR/test.log" 2>&1; echo "exit $?"; tail -40 "$TMPDIR/test.log"`.
+- **Not on this Mac:** `timeout`, ImageMagick (`magick`, `convert`) and the Python modules PIL, numpy and yaml.
+  `perl -e 'alarm shift; exec @ARGV' 60 npm test` stops a command after 60 seconds.
+  Use `sips` and `ffmpeg` for pictures, a short AppKit script run with `swift` to draw text or read pixels, and `ruby -ryaml` for YAML.
+- **Start builds and test runs as background commands**, and do the rest of the work while they run.
+  Where a queue hands out the computer, ask it for 4 processors and 6,000 MiB: that covers one build, or one test run with its simulator, and a larger request only waits longer.
+  The command wakes you when it ends, so when nothing else is left, end the turn; never wait for it with `sleep` or a loop.
+- **Tell a person where a file is by its full path from `/`**, never a path from the repository root.
+
 ## Build & Run
 
 ```bash
-cd ios/RepToday && xcodegen generate    # regenerate the project from project.yml
+xcodegen generate --spec ios/RepToday/project.yml    # regenerate the project from project.yml
 xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
   -sdk iphonesimulator -configuration Debug \
   -destination 'generic/platform=iOS Simulator' build
@@ -72,10 +92,8 @@ The evidence suites (`PerSideSwapEvidenceTests`, `OnboardingBasicsEvidenceTests`
 A suite never rolls its own path: `EvidenceOutput.directory(for:)` is the one resolver, and `REPTODAY_EVIDENCE_DIR` names a **root** with the story folder appended - never the final directory - so one redirected run keeps the same `<root>/<story>/<file>` shape as the committed baselines instead of scattering suites' renders into different layouts.
 The XCUITest screenshots are produced on demand rather than committed: the suite always files them with its `.xcresult` too, so the two variables only decide where a second, browsable copy lands.
 `TelemetryOptOutUITests` also renders the screens US-T06 added, but files them **only** as `.xcresult` attachments and reads neither variable - it wants a picture a reviewer opens on a green run, not a baseline to diff. So the PNGs committed under `artifacts/reports/US-T06/` are **not** written by any run: no suite resolves that directory, their names and count do not match the suite's attachment names, and `artifacts/reports/US-T06/validation.md` cites them as evidence - so refresh them deliberately and keep the existing filenames rather than expecting `REPTODAY_WRITE_EVIDENCE=1` to regenerate them.
-Hosting a production surface to capture or read it likewise goes through `HostedSurface.host(_:size:)` and `AccessibilityTree`, so every suite gets the same settling rather than an ad-hoc copy that reads a half-drawn screen.
-`host` hands the surface back as soon as it is still (`ScreenStillness`: nothing redrawn, moving or spinning for 0.3 s, a running countdown aside) and waits its full 2.5 s only for one that never is, which the log then names; a test whose screen shows a spinner to the end pays that every time.
-After a step a test makes itself, call `pumpUntilStill`, or `await settleUntilStill` in an `async` test, never a fixed `pump(for:)`: fixed waits were about half of the suite's half hour. `pump(for:)` is for showing that nothing happens over a stretch of time.
-An `async` `@MainActor` test body is itself a main-actor job, so pumping the run loop inside it runs no other main-actor work and a hosted view's `.task` cannot finish: there, `await HostedSurface.host(...)` suspends instead, and before driving view-model state that races such work, suspend with `HostedSurface.settle(until:timeout:)` rather than pumping or rolling another `Task.sleep` loop.
+Hosting a production surface to capture or read it likewise goes through `HostedSurface.host(_:size:)` and `AccessibilityTree`, so every suite gets the same run-loop settling rather than an ad-hoc copy that reads a half-drawn screen.
+That settling is a synchronous run-loop pump, which inside an `async` `@MainActor` test (whose body is itself a main-actor job) cannot run other main-actor work, so a hosted view's `.task` (started eagerly on iOS 26, not yet on iOS 18) cannot finish inside it: before driving view-model state that races such work there, suspend with `HostedSurface.settle(until:timeout:)` rather than pumping or rolling another `Task.sleep` loop.
 A synchronous `@MainActor` test does drain that work during the pump.
 Both of those rules have exactly one known exception, and it predates them: `OnboardingBasicsEvidenceTests` still carries its own hosting controller, window, run-loop pump and accessibility lookup, captures at `format.scale = 2` against `HostedSurface.captureScale`'s 3, and resolves `REPTODAY_EVIDENCE_DIR` verbatim with no story folder appended - the one layout divergence the resolver rule exists to prevent. Adopting the shared seams there is owed work, recorded with its full scope under "Owed work" in `docs/implementation-log.md`; write new suites against the rules, not against the exception.
 `HostedSurface` also takes every window it hosted off the app scene when the test ends (`dismantle`), and a suite that builds its own scene window dismantles it in `tearDown` rather than only hiding it: windows left attached pile up there (25 by the Today status-bar test), each a live hosting view adding main-thread work to every later look.
