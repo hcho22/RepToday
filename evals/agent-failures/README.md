@@ -29,13 +29,14 @@ A stopped eval says how to carry on from the runs it has, and a run the service 
 
 - `current` is the one to edit. It uses the files on disk now, so an unsaved edit to `AGENTS.md`, `CLAUDE.md`, a folder in `.claude/skills/` or a script in `tools/` counts on the next run, with no commit. Its `system-prompt.md` and `personal.md` are the app's system prompt and the person's own instructions; edit them there too.
 - `baseline` is the project and prompts as they were when the failures were collected. Leave it alone and compare against it with `--env baseline`.
-- To compare two ideas, copy `current` to a new folder and name it with `--env`. A commit id in `environment.json` as `repo_ref` takes the project at that commit.
+- `app` is `baseline` with what only the app that runs the agents can change: its system prompt and `shell.sh`, which Claude Code reads before each command. It shows what those give in a project whose own files say nothing of these failures.
+- To compare two ideas, copy `current` to a new folder, change it and name it with `--env`; a `shell.sh` in it sets up the agent's shell. A commit id in `environment.json` as `repo_ref` takes the project at that commit.
 
 Give a rule an example that no case uses.
 An `AGENTS.md` that names the very search or script a case asks for teaches the case, not the habit.
 
 An edit to `AGENTS.md`, a skill or `tools/` ships with this repository.
-An edit to `system-prompt.md` does not: that text belongs to the app that runs the agents, so carry a winning change over to that app.
+An edit to `system-prompt.md` or `shell.sh` does not: those belong to the app that runs the agents, so carry a winning change over to that app.
 
 ## How a case works
 

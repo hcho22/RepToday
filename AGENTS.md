@@ -62,7 +62,8 @@ Agents keep losing time to these; `evals/agent-failures/` measures how often.
   Give the tool its folder (`xcodegen generate --spec ios/RepToday/project.yml`, `npm --prefix proxy test`, `git -C`), or enter it for one command in parentheses: `(cd proxy && npm test)`.
 - **Keep the exit status of every build and test, a quick script's too.**
   Behind `| tail` or `| grep` you get the filter's status, and a failure reads as success.
-  Put `set -o pipefail;` in front of the pipe (`set -o pipefail; npm run typecheck 2>&1 | tail -20; echo "exit $?"`), or write to a file: `npm test > "$TMPDIR/test.log" 2>&1; echo "exit $?"; tail -40 "$TMPDIR/test.log"`.
+  Most Python tests in `tools/` print five lines: run them with no filter.
+  Elsewhere put `set -o pipefail;` in front of the pipe (`set -o pipefail; npm run typecheck 2>&1 | tail -20; echo "exit $?"`), or write to a file: `npm test > "$TMPDIR/test.log" 2>&1; echo "exit $?"; tail -40 "$TMPDIR/test.log"`.
 - **Not on this Mac:** `timeout`, ImageMagick (`magick`, `convert`) and the Python modules PIL, numpy and yaml.
   `perl -e 'alarm shift; exec @ARGV' 60 npm test` stops a command after 60 seconds.
   Use `sips` and `ffmpeg` for pictures, a short AppKit script run with `swift` to draw text or read pixels, and `ruby -ryaml` for YAML.
