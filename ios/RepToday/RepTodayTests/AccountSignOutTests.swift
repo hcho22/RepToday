@@ -174,6 +174,38 @@ final class AccountSignOutServiceTests: XCTestCase {
         XCTAssertEqual(result, .unsavedChanges)
     }
 
+    /// Decision 14 uploads what is waiting. With nothing waiting there is nothing to wait for, so the
+    /// answer comes without a request.
+    func testWithEverythingSavedTheAnswerComesWithoutARequest() async throws {
+        let (fixture, eraser) = try await makeFixture()
+        try await fixture.engine.sync()
+        let outbox = try await fixture.stack.outbox()
+        XCTAssertEqual(outbox, [], "nothing is waiting")
+        let pullsBefore = await fixture.server.pullCalls
+        let pushesBefore = await fixture.server.pushCalls
+
+        let result = await fixture.service(eraser: eraser).uploadPendingChanges(appState: fixture.appState)
+
+        XCTAssertEqual(result, .allSaved)
+        let pulls = await fixture.server.pullCalls
+        let pushes = await fixture.server.pushCalls
+        XCTAssertEqual(pulls - pullsBefore, 0, "pulls")
+        XCTAssertEqual(pushes - pushesBefore, 0, "pushes")
+    }
+
+    /// FR-7: a phone that cannot tell what is waiting warns before it erases.
+    func testAnOutboxThatCannotBeReadIsUnsaved() async throws {
+        let (fixture, eraser) = try await makeFixture()
+        try await fixture.engine.sync()
+        let service = AccountSignOutService(
+            engine: fixture.engine, syncStore: UnreadableOutbox(), eraser: eraser, auth: fixture.auth, cursorStore: fixture.cursor
+        )
+
+        let result = await service.uploadPendingChanges(appState: fixture.appState)
+
+        XCTAssertEqual(result, .unsavedChanges)
+    }
+
     // MARK: - A clean phone (decision 15)
 
     func testSigningOutErasesEveryPartOfTheAccountOnThePhoneAndKeepsTheServersCopy() async throws {
@@ -192,6 +224,38 @@ final class AccountSignOutServiceTests: XCTestCase {
         let deletions = await fixture.server.deleteCalls
         XCTAssertEqual(deletions, 0, "signing out deletes no account")
         XCTAssertNotEqual(fixture.appState.installId, installIdBefore, "the anonymous install identifier rotates, as the erase does")
+    }
+
+    /// FR-8, with nothing waiting: a sync already bringing down another phone's workout when the user signs
+    /// out leaves nothing of it behind.
+    func testSigningOutWhileAPullRunsLeavesNothingBehind() async throws {
+        let (fixture, eraser) = try await makeFixture()
+        try await fixture.engine.sync()
+        let elsewhere = SyncFixtures.log(daysAgo: 2)
+        await fixture.server.seed(
+            .workoutLog, recordId: elsewhere.id.uuidString, clientUpdatedAt: SyncFixtures.base,
+            content: .workoutLog(payload: try SyncFixtures.payload(elsewhere), completedAt: elsewhere.completedAt)
+        )
+        await fixture.server.holdPulls()
+        let pull = Task { try await fixture.engine.sync() }
+        await fixture.server.waitForHeldPull()
+        let service = fixture.service(eraser: eraser)
+
+        let result = await service.uploadPendingChanges(appState: fixture.appState)
+        XCTAssertEqual(result, .allSaved)
+        let signedOut = expectation(description: "signed out while the pull was still running")
+        signedOut.isInverted = true
+        let signOut = Task {
+            try await service.signOut(appState: fixture.appState)
+            signedOut.fulfill()
+        }
+        await fulfillment(of: [signedOut], timeout: 0.2)
+        await fixture.server.releasePulls()
+        try await signOut.value
+        let report = try await pull.value
+
+        XCTAssertEqual(report.applied, 1, "the pull brought the other phone's workout")
+        try await assertNothingOfTheAccountLeft(fixture)
     }
 
     /// Decision 14's "Sign Out Anyway": the waiting workout is lost on purpose, and nothing of the account
@@ -335,6 +399,19 @@ final class AccountSignOutServiceTests: XCTestCase {
             ])]
         )
     }
+}
+
+/// An outbox whose store fails to answer.
+private struct UnreadableOutbox: SyncStore {
+    struct Unreadable: Error {}
+
+    func pendingChanges(limit: Int) async throws -> [PendingSyncChange] { throw Unreadable() }
+    func pendingCount() async throws -> Int { throw Unreadable() }
+    func acknowledge(_ acknowledgements: [SyncAcknowledgement]) async throws { throw Unreadable() }
+    func apply(_ records: [RemoteSyncRecord], rule: SyncApplyRule) async throws -> Int { throw Unreadable() }
+    func enqueueAllRecords(changedAt: Date) async throws -> Int { throw Unreadable() }
+    func clearOutbox() async throws { throw Unreadable() }
+    func eraseSyncedRecords() async throws { throw Unreadable() }
 }
 
 /// The account leftovers the one device teardown now clears for Delete Account, the different-account
