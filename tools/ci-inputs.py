@@ -27,6 +27,7 @@ INPUTS = {
         'proxy/coach-internal-words.json',
         'tools/check-no-committed-telemetry-secret.py',
         'tools/check-trainer-art.py',
+        'tools/ci-simulator.sh',
         'tools/test-check-trainer-art.py',
         'tools/validate-app-bundle-metadata.py',
     ),

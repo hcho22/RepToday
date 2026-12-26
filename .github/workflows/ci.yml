@@ -228,7 +228,6 @@ jobs:
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      DESTINATION: 'platform=iOS Simulator,name=iPhone 16'
       SIGNING_FLAGS: >-
         CODE_SIGNING_ALLOWED=YES
         CODE_SIGNING_REQUIRED=NO
@@ -264,37 +263,21 @@ jobs:
           python3 tools/test-check-trainer-art.py
           python3 tools/check-trainer-art.py ios/RepToday/RepToday/Resources/Exercises.json ios/RepToday/RepToday/Resources/Assets.xcassets
 
-      # Resolve a CONCRETE simulator UDID rather than relying on "name=iPhone 16"
-      # + implicit OS:latest. The hosted macOS image co-installs several iOS
-      # runtimes and its simulator device set is not guaranteed to contain an
-      # iPhone 16 for whichever runtime "latest" resolves to (and on a cold image
-      # can be empty entirely), so the by-name destination intermittently matches
-      # nothing and xcodebuild exits 70 ("Unable to find a device matching ...").
-      # Pick an available iOS 18 iPhone 16 deterministically (newest 18.x first),
-      # creating one against the newest available iOS 18 runtime if the image
-      # shipped none, and pin the destination to its id for the rest of the job.
-      # Restricting to 18.x keeps this the minimum-supported lane now that Xcode
-      # 26.3 would otherwise default to an iOS 26 runtime.
-      - name: Select iOS Simulator and fetch the Swift packages
+      - name: Choose the iOS 18 simulator and fetch the Swift packages
         run: |
           set -euo pipefail
           # Fetching the packages mostly waits for the network and the simulator list for the disk, so they run together.
           xcodebuild -resolvePackageDependencies -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
             -derivedDataPath "$DERIVED_DATA_PATH" &
           packages=$!
-          udid=$(xcrun simctl list devices available -j \
-            | jq -r '[ .devices | to_entries[] | select(.key | test("iOS-18")) ] | sort_by(.key) | reverse
-                     | [ .[].value[] | select(.isAvailable and .name == "iPhone 16") | .udid ] | first // empty')
-          if [ -z "$udid" ]; then
-            runtime=$(xcrun simctl list runtimes available -j \
-              | jq -r '[ .runtimes[] | select(.name | test("^iOS 18")) | .identifier ] | last')
-            echo "No available iOS 18 iPhone 16 simulator; creating one against ${runtime}"
-            udid=$(xcrun simctl create 'iPhone 16' 'iPhone 16' "$runtime")
-          fi
-          echo "Using simulator ${udid}"
-          echo "SIMULATOR=${udid}" >> "$GITHUB_ENV"
-          echo "DESTINATION=platform=iOS Simulator,id=${udid}" >> "$GITHUB_ENV"
+          tools/ci-simulator.sh choose 18 'iPhone 16'
           wait "$packages"
+
+      - name: Fetch the files of a simulator that has started before
+        uses: actions/cache/restore@v4
+        with:
+          path: kept-simulator.tar.zst
+          key: ${{ env.SIMULATOR_FILES }}
 
       # The simulator starts only after the build. A simulator's first start keeps all three of the Mac's cores
       # busy for minutes: beside it, packing the asset catalog alone took about 240 seconds instead of 47.
@@ -312,7 +295,7 @@ jobs:
             build-for-testing
 
       - name: Start the simulator
-        run: xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
+        run: tools/ci-simulator.sh start
 
       # A test still running after five minutes is stopped, named as failed, and the rest go on. Without a
       # limit one hung test holds the Mac until the job is stopped. The slowest test took 88 seconds when this was set.
@@ -399,37 +382,21 @@ jobs:
         working-directory: ios/RepToday
         run: xcodegen generate
 
-      - name: Select iOS 26 Simulator and fetch the Swift packages
+      - name: Choose the iOS 26 simulator and fetch the Swift packages
         run: |
           set -euo pipefail
           # Fetching the packages mostly waits for the network and the simulator list for the disk, so they run together.
           xcodebuild -resolvePackageDependencies -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
             -derivedDataPath "$DERIVED_DATA_PATH" &
           packages=$!
-          xcrun simctl list runtimes available
-          # Newest iOS 26.x runtime key first; within it prefer an iPhone 17, then any iPhone.
-          udid=$(xcrun simctl list devices available -j \
-            | jq -r '[ .devices | to_entries[]
-                       | select(.key | test("SimRuntime\\.iOS-26-"))
-                       | { key, v: (.key | capture("iOS-26-(?<m>[0-9]+)").m | tonumber), d: .value[] }
-                       | select(.d.isAvailable and (.d.name | startswith("iPhone"))) ]
-                     | sort_by([ -.v, (if .d.name == "iPhone 17" then 0 else 1 end) ])
-                     | first | .d.udid // empty')
-          if [ -z "$udid" ]; then
-            runtime=$(xcrun simctl list runtimes available -j \
-              | jq -r '[ .runtimes[] | select(.identifier | test("SimRuntime\\.iOS-26-")) ]
-                       | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty')
-            if [ -z "$runtime" ]; then
-              echo "::error::No iOS 26 simulator runtime on this image"
-              exit 1
-            fi
-            echo "No available iOS 26 iPhone simulator; creating one against ${runtime}"
-            udid=$(xcrun simctl create 'iPhone 17' com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime")
-          fi
-          xcrun simctl list devices | grep "$udid"
-          echo "SIMULATOR=${udid}" >> "$GITHUB_ENV"
-          echo "DESTINATION=platform=iOS Simulator,id=${udid}" >> "$GITHUB_ENV"
+          tools/ci-simulator.sh choose 26 'iPhone 17'
           wait "$packages"
+
+      - name: Fetch the files of a simulator that has started before
+        uses: actions/cache/restore@v4
+        with:
+          path: kept-simulator.tar.zst
+          key: ${{ env.SIMULATOR_FILES }}
 
       - name: Build the app and its unit tests (RepToday scheme)
         run: |
@@ -445,7 +412,7 @@ jobs:
             build-for-testing
 
       - name: Start the simulator
-        run: xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
+        run: tools/ci-simulator.sh start
 
       - name: Run unit tests (RepToday scheme)
         run: |
