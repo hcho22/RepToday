@@ -1,6 +1,25 @@
 import Foundation
 @testable import RepToday
 
+/// An answer that stays out until a test releases it, as a StoreKit read that hangs would.
+actor HeldAnswer {
+    private var isReleased = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+
+    var waiting: Int { held.count }
+
+    func wait() async {
+        guard !isReleased else { return }
+        await withCheckedContinuation { held.append($0) }
+    }
+
+    func release() {
+        isReleased = true
+        held.forEach { $0.resume() }
+        held = []
+    }
+}
+
 /// The one way the Coach suites build a `CoachViewModel` (M4): a scripted `MockCoachService`, an
 /// in-memory entitlement, and in-memory stores for everything a confirmed proposal writes - so a test
 /// reads back exactly what an action changed, and nothing reaches a network or a real notification.
@@ -40,6 +59,7 @@ struct CoachFixture {
         signedTransactions: [String]? = nil,
         simulatesPurchase: Bool = true,
         restoreFails: Bool = false,
+        storeKitRead: HeldAnswer? = nil,
         user: User? = MockPersistence.sampleUser,
         notifications: NotificationPermission = .notDetermined,
         grantsNotifications: Bool = true,
@@ -52,7 +72,8 @@ struct CoachFixture {
             subscription: subscription,
             simulatesPurchase: simulatesPurchase,
             signedTransactions: signedTransactions,
-            restoreFails: restoreFails
+            restoreFails: restoreFails,
+            beforeRead: { await storeKitRead?.wait() }
         )
         authority = PremiumSessionAuthority()
         userService = MockUserService(user: user)
