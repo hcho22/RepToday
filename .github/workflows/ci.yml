@@ -276,9 +276,13 @@ jobs:
       # shipped none, and pin the destination to its id for the rest of the job.
       # Restricting to 18.x keeps this the minimum-supported lane now that Xcode
       # 26.3 would otherwise default to an iOS 26 runtime.
-      - name: Select iOS Simulator
+      - name: Select iOS Simulator and fetch the Swift packages
         run: |
           set -euo pipefail
+          # Fetching the packages mostly waits for the network and the simulator list for the disk, so they run together.
+          xcodebuild -resolvePackageDependencies -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
+            -derivedDataPath "$DERIVED_DATA_PATH" &
+          packages=$!
           udid=$(xcrun simctl list devices available -j \
             | jq -r '[ .devices | to_entries[] | select(.key | test("iOS-18")) ] | sort_by(.key) | reverse
                      | [ .[].value[] | select(.isAvailable and .name == "iPhone 16") | .udid ] | first // empty')
@@ -288,13 +292,32 @@ jobs:
             echo "No available iOS 18 iPhone 16 simulator; creating one against ${runtime}"
             udid=$(xcrun simctl create 'iPhone 16' 'iPhone 16' "$runtime")
           fi
-          xcrun simctl boot "$udid" || true
           echo "Using simulator ${udid}"
+          echo "SIMULATOR=${udid}" >> "$GITHUB_ENV"
           echo "DESTINATION=platform=iOS Simulator,id=${udid}" >> "$GITHUB_ENV"
+          wait "$packages"
+
+      # The simulator starts only after the build. A simulator's first start keeps all three of the Mac's cores
+      # busy for minutes: beside it, packing the asset catalog alone took about 240 seconds instead of 47.
+      - name: Build the app and its unit tests (RepToday scheme)
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086 # SIGNING_FLAGS holds several flags; word splitting is intended.
+          xcodebuild \
+            -project ios/RepToday/RepToday.xcodeproj \
+            -scheme RepToday \
+            -configuration Debug \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$DERIVED_DATA_PATH" \
+            $SIGNING_FLAGS \
+            build-for-testing
+
+      - name: Start the simulator
+        run: xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
 
       # A test still running after five minutes is stopped, named as failed, and the rest go on. Without a
       # limit one hung test holds the Mac until the job is stopped. The slowest test took 88 seconds when this was set.
-      - name: Build & run unit tests (RepToday scheme)
+      - name: Run unit tests (RepToday scheme)
         run: |
           set -o pipefail
           # shellcheck disable=SC2086 # SIGNING_FLAGS holds several flags; word splitting is intended.
@@ -308,7 +331,7 @@ jobs:
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \
-            clean test
+            test-without-building
 
       - name: Validate processed app bundle metadata
         run: >-
@@ -376,9 +399,13 @@ jobs:
         working-directory: ios/RepToday
         run: xcodegen generate
 
-      - name: Select iOS 26 Simulator
+      - name: Select iOS 26 Simulator and fetch the Swift packages
         run: |
           set -euo pipefail
+          # Fetching the packages mostly waits for the network and the simulator list for the disk, so they run together.
+          xcodebuild -resolvePackageDependencies -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
+            -derivedDataPath "$DERIVED_DATA_PATH" &
+          packages=$!
           xcrun simctl list runtimes available
           # Newest iOS 26.x runtime key first; within it prefer an iPhone 17, then any iPhone.
           udid=$(xcrun simctl list devices available -j \
@@ -399,11 +426,28 @@ jobs:
             echo "No available iOS 26 iPhone simulator; creating one against ${runtime}"
             udid=$(xcrun simctl create 'iPhone 17' com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime")
           fi
-          xcrun simctl boot "$udid" || true
           xcrun simctl list devices | grep "$udid"
+          echo "SIMULATOR=${udid}" >> "$GITHUB_ENV"
           echo "DESTINATION=platform=iOS Simulator,id=${udid}" >> "$GITHUB_ENV"
+          wait "$packages"
 
-      - name: Build & run unit tests (RepToday scheme)
+      - name: Build the app and its unit tests (RepToday scheme)
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086 # SIGNING_FLAGS holds several flags; word splitting is intended.
+          xcodebuild \
+            -project ios/RepToday/RepToday.xcodeproj \
+            -scheme RepToday \
+            -configuration Debug \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$DERIVED_DATA_PATH" \
+            $SIGNING_FLAGS \
+            build-for-testing
+
+      - name: Start the simulator
+        run: xcrun simctl bootstatus "$SIMULATOR" -b > /dev/null
+
+      - name: Run unit tests (RepToday scheme)
         run: |
           set -o pipefail
           # shellcheck disable=SC2086 # SIGNING_FLAGS holds several flags; word splitting is intended.
@@ -417,7 +461,7 @@ jobs:
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \
-            clean test
+            test-without-building
 
       - name: Build XCUITest scheme (RepTodayUITests, compile-check only)
         run: |
