@@ -52,14 +52,17 @@ US-T13's re-runnable **harness** is pre-built (`tools/reconcile/` + the internal
 
 Agents keep losing time to these; `evals/agent-failures/` measures how often.
 
-- **Quote every pattern that holds `*`, `?` or `[`**, option values too: `grep -rn --include='*.swift' varietyWindow ios`.
+- **Search the repository with `git grep`, by folder:** `git grep -n installId ios convex` needs no file pattern and skips what git ignores.
+  Anywhere else, quote every pattern that holds `*`, `?` or `[`, option values too: `grep -rn --include='*.swift' installId "$folder"`.
   The shell is zsh: when an unquoted pattern matches no file name it prints `no matches found` and runs nothing, so an empty answer is not a finding.
-- **Stay in the repository root.**
+  For files you are not sure exist, let git match the name: `git ls-files '*Consistency*.swift'`.
+- **Stay in the repository root; never start a command with `cd`.**
   A `cd` lasts for every later command, and the next root-relative path then fails.
+  To shorten paths, use a variable: `A=ios/RepToday/RepToday; cat "$A/Models/User.swift" "$A/App/RepTodayApp.swift"`.
   Give the tool its folder (`xcodegen generate --spec ios/RepToday/project.yml`, `npm --prefix proxy test`, `git -C`), or enter it for one command in parentheses: `(cd proxy && npm test)`.
-- **Keep the exit status of every build and test.**
+- **Keep the exit status of every build and test, a quick script's too.**
   Behind `| tail` or `| grep` you get the filter's status, and a failure reads as success.
-  Write to a file instead: `npm test > "$TMPDIR/test.log" 2>&1; echo "exit $?"; tail -40 "$TMPDIR/test.log"`.
+  Put `set -o pipefail;` in front of the pipe (`set -o pipefail; npm run typecheck 2>&1 | tail -20; echo "exit $?"`), or write to a file: `npm test > "$TMPDIR/test.log" 2>&1; echo "exit $?"; tail -40 "$TMPDIR/test.log"`.
 - **Not on this Mac:** `timeout`, ImageMagick (`magick`, `convert`) and the Python modules PIL, numpy and yaml.
   `perl -e 'alarm shift; exec @ARGV' 60 npm test` stops a command after 60 seconds.
   Use `sips` and `ffmpeg` for pictures, a short AppKit script run with `swift` to draw text or read pixels, and `ruby -ryaml` for YAML.
