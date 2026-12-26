@@ -216,6 +216,8 @@ def prepare(case, env, template, box):
         for name in names:
             shutil.copy2(HERE / "stand-ins" / file, box / "bin" / name)
             (box / "bin" / name).chmod(0o755)
+    if (env["folder"] / "shell.sh").is_file():
+        shutil.copy2(env["folder"] / "shell.sh", box / "shell.sh")
     shell_env = {**os.environ, **git_env()}
     quiet = dict(cwd=work, env=shell_env, check=True, capture_output=True)
     subprocess.run(["git", "init", "-q", "-b", "main"], **quiet)
@@ -301,6 +303,8 @@ def child_env(box, case=None):
                PATH=os.pathsep.join([str(box / "bin"), *path]), EVAL_BOX=str(box),
                EVAL_CASE=str(case["folder"]) if case else "", EVAL_LINE_SECONDS=str(case.get("line_seconds", 0)) if case else "0",
                CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", GIT_CONFIG_GLOBAL="/dev/null", GIT_TERMINAL_PROMPT="0")
+    if (box / "shell.sh").is_file():
+        env["CLAUDE_ENV_FILE"] = str(box / "shell.sh")  # Claude Code reads it before each Bash command.
     return env
 
 

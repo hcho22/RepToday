@@ -114,6 +114,23 @@ class Environment(unittest.TestCase):
                 self.assertTrue((copy / "artifacts/reports/record.md").is_file())
                 self.assertFalse((copy / "artifacts/reports/screen.png").exists())
 
+    def test_an_environment_can_set_up_the_agents_shell(self):
+        with tempfile.TemporaryDirectory() as folder:
+            template, setup = pathlib.Path(folder) / "template", {"id": "x", "folder": pathlib.Path(folder)}
+            template.mkdir()
+            (template / "AGENTS.md").write_text("rule\n")
+            handed = {}
+            for name in ("plain", "with-shell"):
+                env, box = pathlib.Path(folder) / name, pathlib.Path(folder) / f"box-{name}"
+                env.mkdir()
+                box.mkdir()
+                if name == "with-shell":
+                    (env / "shell.sh").write_text("setopt nonomatch\n")
+                evals.prepare(setup, {"name": name, "folder": env}, template, box)
+                handed[name] = evals.child_env(box).get("CLAUDE_ENV_FILE")
+            self.assertIsNone(handed["plain"])
+            self.assertEqual(pathlib.Path(handed["with-shell"]).read_text(), "setopt nonomatch\n")
+
     @unittest.skipUnless(sys.platform == "darwin", "the fence is a macOS sandbox profile")
     def test_a_run_can_write_in_its_own_folder_only(self):
         home = pathlib.Path.home()

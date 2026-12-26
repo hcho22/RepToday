@@ -31,6 +31,9 @@ A stopped eval says how to carry on from the runs it has, and a run the service 
 - `baseline` is the project and prompts as they were when the failures were collected. Leave it alone and compare against it with `--env baseline`.
 - To compare two ideas, copy `current` to a new folder and name it with `--env`. A commit id in `environment.json` as `repo_ref` takes the project at that commit.
 
+Give a rule an example that no case uses.
+An `AGENTS.md` that names the very search or script a case asks for teaches the case, not the habit.
+
 An edit to `AGENTS.md`, a skill or `tools/` ships with this repository.
 An edit to `system-prompt.md` does not: that text belongs to the app that runs the agents, so carry a winning change over to that app.
 

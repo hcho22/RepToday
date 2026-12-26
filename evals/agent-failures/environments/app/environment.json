@@ -1,0 +1,1 @@
+{"repo_ref": "448d06e9b34e438c07b651d33927f370d1c7422f", "why": "The project as in baseline, with what only the app that runs the agents can change: its system prompt and the setup of the agents' shell. Shows what those give in a project whose own files say nothing of these failures."}
