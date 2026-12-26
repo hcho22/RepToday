@@ -19,16 +19,12 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: kept.tzst, key: 'kept-${{ matrix.major }}-51958898639', fail-on-cache-miss: true }
       - run: brew install xcodegen zstd
       - run: xcodegen generate
         working-directory: ios/RepToday
-      - run: bash tools/kept-trial.sh first ${{ matrix.major }} "${{ matrix.device }}"
-      - uses: actions/cache/save@v4
-        with: { path: kept.tzst, key: 'kept-${{ matrix.major }}-${{ github.run_id }}' }
-      - run: rm kept.tzst
-      - uses: actions/cache/restore@v4
-        with: { path: kept.tzst, key: 'kept-${{ matrix.major }}-${{ github.run_id }}', fail-on-cache-miss: true }
-      - run: bash tools/kept-trial.sh rest
+      - run: bash tools/kept-trial.sh ${{ matrix.major }} "${{ matrix.device }}"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

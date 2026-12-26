@@ -2,7 +2,7 @@
 # usage: parts-trial.sh <N> <out> <products dir> <udid>...   runs the unit suite in N parts, each on its own started simulator.
 n=$1; out=$2; products=$3; shift 3; mkdir -p "$out"
 run=$(ls "$products"/*.xctestrun | head -1)
-two=(TrainerPoseEvidenceTests PerSideSwapEvidenceTests HandsFreeBookendEvidenceTests StatusBarBackingEvidenceTests OnboardingStoryEvidenceTests MyWorkoutsEvidenceTests ScreenStillnessTests VisualWorkWindowEvidenceTests DarkAccentContrastEvidenceTests PaywallResultMessageLayoutTests SpokenCoachingControlsTests GroupRowLayoutTests MoreTimeAccessibilityEvidenceTests FixedTargetFinishCheckEvidenceTests PhaseProgressEvidenceTests)
+two=(TrainerPoseEvidenceTests PlayerLargeTextFitEvidenceTests AccountScreensEvidenceTests FoundationsEvidenceTests SaveBarLargeTextLayoutTests PushLegsCardEvidenceTests CompletionStatWrapEvidenceTests)
 three1=(TrainerPoseEvidenceTests CoachViewEvidenceTests PaywallResultMessageLayoutTests TelemetryConsentSurfaceTests ProgressTabSnapshotTests StrengthGraduationEvidenceTests PhaseProgressEvidenceTests ScreenStillnessTests)
 three2=(PlayerLargeTextFitEvidenceTests FoundationsEvidenceTests CompletionStatWrapEvidenceTests TodayOnboardingVisualDirectionTests GoalPlanEvidenceTests MyWorkoutsEvidenceTests VisualWorkWindowEvidenceTests ProfileRowAlignmentEvidenceTests MoreTimeAccessibilityEvidenceTests FixedTargetFinishCheckEvidenceTests CycleStripLayoutEvidenceTests OnboardingStoryEvidenceTests)
 only() { for s in "$@"; do echo "-only-testing:RepTodayTests/$s"; done; }
