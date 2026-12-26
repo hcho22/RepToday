@@ -244,6 +244,7 @@ final class CoachViewModelTests: XCTestCase {
         XCTAssertEqual(logged.first?.distanceMeters, 5000)
         XCTAssertEqual(logged.first?.date, CoachFixture.now)
         XCTAssertEqual(status(fixture, proposal), .applied)
+        await fixture.viewModel.load()
         let outcomes = await fixture.coach.outcomes
         XCTAssertEqual(outcomes.map(\.status), [.applied], "the conversation remembers it was applied")
 
@@ -251,6 +252,7 @@ final class CoachViewModelTests: XCTestCase {
         let afterUndo = try await fixture.outsideActivityService.activities(from: nil, to: nil)
         XCTAssertTrue(afterUndo.isEmpty)
         XCTAssertEqual(status(fixture, proposal), .undone)
+        await fixture.viewModel.load()
         let finalOutcomes = await fixture.coach.outcomes
         XCTAssertEqual(finalOutcomes.map(\.status), [.applied, .undone])
     }
@@ -342,9 +344,111 @@ final class CoachViewModelTests: XCTestCase {
         XCTAssertEqual(status(fixture, proposal), .declined)
         let logged = try await fixture.outsideActivityService.activities(from: nil, to: nil)
         XCTAssertTrue(logged.isEmpty)
+        await fixture.viewModel.load()
         let outcomes = await fixture.coach.outcomes
         XCTAssertEqual(outcomes.map(\.status), [.declined])
         XCTAssertFalse(fixture.viewModel.canUndo(try XCTUnwrap(fixture.viewModel.messages.last?.proposals.first)))
+    }
+
+    /// A choice is saved on the phone first and the server only notes it for the conversation (ADR-0017), so
+    /// no tap waits for that note: with every outcome call left unanswered an accepted workout can play, each
+    /// applied card can be undone and no card stays busy. The server still hears every choice once, in order.
+    func testNoTapWaitsForTheServerToNoteItsOutcome() async throws {
+        let workout = CoachFixture.proposal(.customWorkout(CoachFixture.draft))
+        let length = CoachFixture.proposal(.todayLength(minutes: 10))
+        let rest = CoachFixture.proposal(.restChoice(.restToday))
+        let message = CoachMessage(id: "m1", role: .coach, text: "Three ideas.", createdAt: CoachFixture.now, proposals: [workout, length, rest])
+        let fixture = CoachFixture(coach: MockCoachService(history: [message]))
+        let toldAtOnce = expectation(description: "the server is told without the tab being opened again")
+        toldAtOnce.assertForOverFulfill = false
+        let server = UnansweredOutcomeCoach(fixture.coach, asked: toldAtOnce)
+        let viewModel = viewModel(over: server, storesOf: fixture)
+        await viewModel.load()
+        func card(_ proposal: CoachProposal) throws -> CoachProposal {
+            try XCTUnwrap(viewModel.messages.last?.proposals.first { $0.id == proposal.id })
+        }
+
+        let maybeReviewed = await viewModel.reviewableWorkout(for: workout, in: message)
+        let reviewed = try XCTUnwrap(maybeReviewed)
+        var accepted: CustomWorkout?
+        let acceptFinished = await finishesUnanswered(server) { accepted = await viewModel.accept(reviewed, for: workout, in: message) }
+        XCTAssertTrue(acceptFinished, "Accept and play opens the player without the server")
+        let playback = await viewModel.playback(of: try XCTUnwrap(accepted))
+        XCTAssertNotNil(playback)
+        XCTAssertTrue(viewModel.busyProposals.isEmpty)
+
+        let acceptedCard = try card(workout)
+        XCTAssertTrue(viewModel.canUndo(acceptedCard))
+        let undoFinished = await finishesUnanswered(server) { await viewModel.undo(acceptedCard, in: message) }
+        XCTAssertTrue(undoFinished)
+        XCTAssertEqual(try card(workout).status, .undone)
+        let saved = try await fixture.customWorkouts.workouts()
+        XCTAssertTrue(saved.isEmpty, "the undo reached the phone's own store")
+
+        let applyFinished = await finishesUnanswered(server) { await viewModel.apply(length, in: message) }
+        XCTAssertTrue(applyFinished, "Today is told as soon as the change is saved")
+        XCTAssertEqual(fixture.todayChoices.choices(on: CoachFixture.today).minutes, 10)
+        XCTAssertTrue(viewModel.canUndo(try card(length)))
+        let declineFinished = await finishesUnanswered(server) { await viewModel.decline(rest, in: message) }
+        XCTAssertTrue(declineFinished)
+        XCTAssertTrue(viewModel.busyProposals.isEmpty)
+
+        await fulfillment(of: [toldAtOnce], timeout: 10)
+        let waiting = await server.waitingOutcomes
+        XCTAssertEqual(waiting, 1, "one choice at a time, so none can overtake the one before it")
+        await server.answerFromNowOn()
+        await viewModel.load()
+        let outcomes = await fixture.coach.outcomes
+        XCTAssertEqual(outcomes.map(\.proposalId), [workout.id, workout.id, length.id, rest.id])
+        XCTAssertEqual(outcomes.map(\.status), [.applied, .undone, .applied, .declined], "each choice once, in the order it was made")
+        XCTAssertEqual(viewModel.messages.last?.proposals.map(\.status), [.undone, .applied, .declined])
+    }
+
+    /// Whether `tap` finishes while the server has answered nothing. One that waits for its answer is given
+    /// it, so the test fails instead of hanging.
+    private func finishesUnanswered(_ server: UnansweredOutcomeCoach, _ tap: @escaping @MainActor () async -> Void) async -> Bool {
+        let waitingBefore = await server.waitingOutcomes
+        var finished = false
+        let task = Task { await tap(); finished = true }
+        while !finished, await server.waitingOutcomes == waitingBefore {
+            await Task.yield()
+        }
+        let didFinish = finished
+        if !didFinish { await server.answerWaiting() }
+        await task.value
+        return didFinish
+    }
+
+    /// The Coach over `coach` instead of the fixture's own, writing to the fixture's stores.
+    private func viewModel(over coach: any CoachServiceProtocol, storesOf fixture: CoachFixture) -> CoachViewModel {
+        CoachViewModel(
+            coach: coach,
+            entitlements: fixture.entitlements,
+            subscriptionService: fixture.subscription,
+            premiumAuthority: fixture.authority,
+            applier: CoachProposalApplier(
+                userService: fixture.userService,
+                outsideActivityService: fixture.outsideActivityService,
+                todayChoices: fixture.todayChoices,
+                reminders: fixture.reminders,
+                customWorkouts: fixture.customWorkouts,
+                planInputsChanged: {},
+                now: { CoachFixture.now }
+            ),
+            today: CoachTodayReader(
+                userService: fixture.userService,
+                workoutLogService: fixture.workoutLogService,
+                outsideActivityService: fixture.outsideActivityService,
+                sessionPolicyService: MockSessionPolicyService(),
+                workoutEngine: OnDeviceWorkoutEngine(exerciseService: fixture.exerciseService),
+                todayChoices: fixture.todayChoices,
+                now: { CoachFixture.now }
+            ),
+            customWorkouts: fixture.customWorkouts,
+            userService: fixture.userService,
+            exerciseService: fixture.exerciseService,
+            now: { CoachFixture.now }
+        )
     }
 
     /// An applied proposal whose outcome the server missed is never offered again: a reload shows what the
@@ -618,5 +722,42 @@ final class CoachViewModelTests: XCTestCase {
         fixture.viewModel.draft = "my knee hurts on squats"
         await fixture.viewModel.send()
         XCTAssertNil(fixture.viewModel.injuryRoutingOffer)
+    }
+}
+
+/// The scripted Coach with a server that leaves every outcome call unanswered until it is told to answer.
+private actor UnansweredOutcomeCoach: CoachServiceProtocol {
+    private let coach: MockCoachService
+    private let asked: XCTestExpectation
+    private var answers = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(_ coach: MockCoachService, asked: XCTestExpectation) {
+        self.coach = coach
+        self.asked = asked
+    }
+
+    var waitingOutcomes: Int { waiting.count }
+
+    func answerWaiting() {
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
+
+    func answerFromNowOn() {
+        answers = true
+        answerWaiting()
+    }
+
+    func history() async throws -> [CoachMessage] { try await coach.history() }
+
+    func send(clientMessageId: UUID, message: String, today: CoachTodaySnapshot?) async throws -> CoachTurn {
+        try await coach.send(clientMessageId: clientMessageId, message: message, today: today)
+    }
+
+    func recordOutcome(messageId: String, proposalId: String, status: CoachProposal.Status) async throws {
+        asked.fulfill()
+        if !answers { await withCheckedContinuation { waiting.append($0) } }
+        try await coach.recordOutcome(messageId: messageId, proposalId: proposalId, status: status)
     }
 }
