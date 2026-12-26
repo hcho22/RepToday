@@ -289,7 +289,9 @@ struct CoachTabView: View {
             if !dynamicTypeSize.isAccessibilitySize {
                 quickActions
             }
-            inputBar
+            CoachComposer(viewModel: viewModel, isFocused: $composerFocused) {
+                begin { await viewModel.send() }
+            }
         }
     }
 
@@ -419,7 +421,40 @@ struct CoachTabView: View {
         }
     }
 
-    private var inputBar: some View {
+    private func begin(_ work: @escaping @MainActor () async -> Void) {
+        guard deliveryTask == nil else { return }
+        deliveryTask = Task {
+            await work()
+            deliveryTask = nil
+        }
+    }
+
+    private static let bottomID = "coach.bottom"
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = true) {
+        if reduceMotion || !animated {
+            proxy.scrollTo(Self.bottomID, anchor: .bottom)
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+        }
+    }
+}
+
+// MARK: - Composer
+
+/// The message field and Send, in a view of their own: the draft changes on every key, and SwiftUI redraws
+/// the whole view that reads it. Read in the tab's body, the draft would redraw the conversation per key.
+private struct CoachComposer: View {
+    @Bindable var viewModel: CoachViewModel
+    var isFocused: FocusState<Bool>.Binding
+    let onSend: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The field and the Send button: 52 pt.
+    private static let height: CGFloat = 52
+
+    var body: some View {
         HStack(alignment: .bottom, spacing: Theme.Spacing.sm) {
             // At the accessibility sizes the full prompt no longer fits the field's one line.
             TextField(
@@ -435,18 +470,18 @@ struct CoachTabView: View {
                 .lineLimit(1...5)
                 .padding(.horizontal, Theme.Spacing.mlg)
                 .padding(.vertical, 14)
-                .frame(minHeight: Self.composerHeight)
-                .background(Theme.Colors.surface2, in: RoundedRectangle(cornerRadius: Self.composerHeight / 2))
+                .frame(minHeight: Self.height)
+                .background(Theme.Colors.surface2, in: RoundedRectangle(cornerRadius: Self.height / 2))
                 .disabled(viewModel.isSending)
-                .focused($composerFocused)
+                .focused(isFocused)
                 .accessibilityLabel("Message to the coach")
             Button {
-                composerFocused = false
-                begin { await viewModel.send() }
+                isFocused.wrappedValue = false
+                onSend()
             } label: {
                 IconView(icon: .send, size: 24)
                     .foregroundStyle(viewModel.canSend ? Theme.Colors.onAccent : Theme.Colors.textTertiary)
-                    .frame(width: Self.composerHeight, height: Self.composerHeight)
+                    .frame(width: Self.height, height: Self.height)
                     .background(viewModel.canSend ? Theme.Colors.sun : Theme.Colors.surface2, in: Circle())
                     .contentShape(Circle())
             }
@@ -459,27 +494,6 @@ struct CoachTabView: View {
         .padding(.top, Theme.Spacing.sm)
         .padding(.bottom, Theme.Spacing.sm)
         .background(Theme.Colors.background)
-    }
-
-    private func begin(_ work: @escaping @MainActor () async -> Void) {
-        guard deliveryTask == nil else { return }
-        deliveryTask = Task {
-            await work()
-            deliveryTask = nil
-        }
-    }
-
-    private static let bottomID = "coach.bottom"
-
-    /// The composer's field and Send button: 52 pt.
-    private static let composerHeight: CGFloat = 52
-
-    private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = true) {
-        if reduceMotion || !animated {
-            proxy.scrollTo(Self.bottomID, anchor: .bottom)
-        } else {
-            withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
-        }
     }
 }
 
