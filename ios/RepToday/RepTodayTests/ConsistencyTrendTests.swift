@@ -38,6 +38,15 @@ final class ConsistencyTrendTests: XCTestCase {
         }
     }
 
+    private func recoveryFlow(weeksAgo: Int) -> WorkoutLog {
+        var log = week(weeksAgo: weeksAgo, count: 1)[0]
+        log.exercises = [LoggedExercise(
+            id: UUID(), exerciseId: "stretch", pillar: .mobility, movementPattern: .mobility,
+            completedSets: [CompletedSet(reps: nil, durationSeconds: 30)], skipped: false, role: .recovery
+        )]
+        return log
+    }
+
     private func trend(_ logs: [WorkoutLog], weeklyGoal: Int = 3, maxWeeks: Int = ConsistencyScore.recentWeeksWindow) -> [ConsistencyTrendPoint] {
         ConsistencyTrend.trend(logs: logs, weeklyGoal: weeklyGoal, maxWeeks: maxWeeks, asOf: asOf, calendar: calendar)
     }
@@ -96,6 +105,26 @@ final class ConsistencyTrendTests: XCTestCase {
         // The oldest vantage saw only a single-session week (adherence 1/3); the newest sees the full
         // on-goal week weighted in, so the score should be higher at the end.
         XCTAssertLessThan(points.first!.score, points.last!.score)
+    }
+
+    /// Every point is the score that week's end held (US-M01, ADR-0038), typed from the weights 8, 7, 6...
+    /// at two sessions a week: an activity fills a week, the week left empty is a miss only until the Return
+    /// after it closes it, and a Recovery flow adds nothing to this week.
+    func testEachPointIsTheScoreThatWeekHeld() {
+        let logs = week(weeksAgo: 5, count: 2) + week(weeksAgo: 4, count: 1)
+            + week(weeksAgo: 2, count: 1, wasReturn: true) + week(weeksAgo: 1, count: 1)
+            + week(weeksAgo: 0, count: 1) + [recoveryFlow(weeksAgo: 0)]
+        let activity = OutsideActivity(type: .run, date: date(weeksAgo: 4, dayOffset: 1), durationMinutes: 30)
+
+        let scores = ConsistencyTrend.trend(
+            logs: logs, activities: [activity], weeklyGoal: 2, asOf: asOf, calendar: calendar
+        ).map(\.score)
+
+        let expected = [100, 100, 100 * 13.0 / 21, 100, 100 * 22.0 / 26, 75]
+        XCTAssertEqual(scores.count, expected.count)
+        for (score, value) in zip(scores, expected) {
+            XCTAssertEqual(score, value, accuracy: 0.0001)
+        }
     }
 
     // MARK: - Determinism
