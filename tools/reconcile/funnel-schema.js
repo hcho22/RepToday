@@ -13,7 +13,7 @@
  *
  * `salientProps` are the properties a reconciliation reads off each event when diffing against the
  * coder's observation log, taken from the schema's Properties column and the emission-site
- * descriptions in the funnel PRD and `CLAUDE.md`. `atMostOncePerInstall` marks the events whose
+ * descriptions in the funnel PRD. `atMostOncePerInstall` marks the events whose
  * emission is one-shot- or once-guarded so that a second occurrence for one install is a real
  * duplicate defect (as opposed to the session/ready/paywall events, which legitimately recur).
  * `week_active` is once-*per-week*, not per-install, so it is handled separately by the tabulator.
