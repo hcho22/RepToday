@@ -158,6 +158,10 @@ export const pull = query({
     if (account.deletionStartedAt !== undefined) {
       throw accountError("account_deleting", "This account is being deleted.");
     }
+    // Every row below takes its `serverSeq` from `changeSeq` in the transaction that writes it, so none lies past it.
+    if (since >= account.changeSeq) {
+      return { changes: [] as PulledChange[], cursor: since, hasMore: false };
+    }
 
     const pageSize = Math.min(Math.max(Math.floor(limit ?? DEFAULT_PULL_LIMIT), 1), MAX_PULL_LIMIT);
     // Each table contributes at most `pageSize + 1` rows past the cursor, so the merged list is longer
