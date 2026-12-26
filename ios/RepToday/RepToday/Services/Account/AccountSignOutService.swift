@@ -17,8 +17,8 @@ enum SignOutUploadResult: Equatable, Sendable {
 /// goes on to `signOut`.
 protocol AccountSignOutServiceProtocol {
     /// Uploads the sync outbox, waiting at most the service's bound, then reports whether anything is
-    /// still waiting. Changes nothing but the outbox and the account, so a Cancel after it leaves the
-    /// user signed in exactly as before.
+    /// still waiting. With nothing waiting it answers at once and sends nothing. Changes nothing but the
+    /// outbox and the account, so a Cancel after it leaves the user signed in exactly as before.
     func uploadPendingChanges(appState: AppState) async -> SignOutUploadResult
 
     /// Erases the phone's copy of the account and returns to sign-in. Idempotent: a second call finds
@@ -63,6 +63,8 @@ struct AccountSignOutService: AccountSignOutServiceProtocol {
         if migrationStage == .awaitingSignIn || migrationStage == .queuingUpload {
             return .unsavedChanges
         }
+        // With nothing to upload, a sync would only bring down records the erase then deletes.
+        if await everythingIsSaved() { return .allSaved }
         let linkedUserId = await MainActor.run { appState.account?.userId }
         let photoSync = profilePhotoSync
         if engine != nil || photoSync != nil {
@@ -77,13 +79,15 @@ struct AccountSignOutService: AccountSignOutServiceProtocol {
                 }
             }
         }
-        // The outbox decides, whatever the upload threw: an entry leaves it only once the account
-        // confirmed it. The profile photo's record does the same for the photo.
-        guard let pending = try? await syncStore.pendingCount() else { return .unsavedChanges }
-        if let photoSync, photoSync.store.record().pendingChange != nil {
-            return .unsavedChanges
-        }
-        return pending == 0 ? .allSaved : .unsavedChanges
+        return await everythingIsSaved() ? .allSaved : .unsavedChanges
+    }
+
+    /// The outbox decides, whatever an upload threw: an entry leaves it only once the account confirmed
+    /// it. The profile photo's record does the same for the photo. An outbox that cannot be read counts
+    /// as unsaved.
+    private func everythingIsSaved() async -> Bool {
+        guard let pending = try? await syncStore.pendingCount(), pending == 0 else { return false }
+        return profilePhotoSync?.store.record().pendingChange == nil
     }
 
     func signOut(appState: AppState) async throws {

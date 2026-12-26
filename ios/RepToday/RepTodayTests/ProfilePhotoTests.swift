@@ -758,8 +758,11 @@ final class ProfilePhotoTeardownTests: XCTestCase {
         XCTAssertEqual(removeCalls, 0)
     }
 
+    /// The photo is not in the outbox, so an empty outbox alone must not skip its upload.
     func testTheUploadBeforeSigningOutTakesAWaitingPhoto() async throws {
         let fixture = try await makeFixture()
+        let outbox = try await fixture.stack.outbox()
+        XCTAssertEqual(outbox, [], "only the photo is waiting")
         let newer = ProfilePhotoFixtures.jpeg(.blue)
         try fixture.photoStore.setPhoto(newer)
         let signOut = AccountSignOutService(
