@@ -125,6 +125,133 @@ final class CoachViewModelTests: XCTestCase {
         XCTAssertTrue(fixture.viewModel.messages.isEmpty, "the refused message is not left in the conversation")
     }
 
+    // MARK: - Opening the tab waits for one server answer, not two
+    //
+    // The intent is docs/implementation-log/2026-12-25-coach-opens-in-one-round-trip.md; the rules it must
+    // keep are ADR-0017's: the server decides Premium, and an action already taken is never offered again.
+
+    private static let premiumHere = Subscription(tier: .premium, provider: .apple, expiresAt: nil, trialEndsAt: nil)
+    private static let saved = [
+        CoachMessage(id: "u1", role: .user, text: "I ran 5k", createdAt: CoachFixture.now, proposals: []),
+        CoachMessage(id: "c1", role: .coach, text: "Shall I log it?", createdAt: CoachFixture.now, proposals: [
+            CoachFixture.proposal(.outsideActivity(type: .run, minutes: 30, distanceMeters: nil, day: .today), id: "run"),
+        ]),
+    ]
+
+    /// Waits for work on other tasks. Only a failure waits out the limit, so a slow machine changes nothing.
+    private func wait(
+        for what: String, file: StaticString = #filePath, line: UInt = #line, until condition: () async -> Bool
+    ) async throws {
+        let limit = Date().addingTimeInterval(10)
+        while await !condition() {
+            guard Date() < limit else { return XCTFail("never happened: \(what)", file: file, line: line) }
+            try await Task.sleep(for: .milliseconds(2))
+        }
+    }
+
+    /// Gives a call that must not happen the turns it would need to happen.
+    private func letOtherTasksRun() async {
+        for _ in 0..<200 { await Task.yield() }
+    }
+
+    /// Starts opening the tab with the server's Premium answer held back, and returns once it is asked for.
+    private func openWithTheStatusHeld(_ fixture: CoachFixture) async throws -> Task<Void, Never> {
+        await fixture.entitlements.holdStatus()
+        let opening = Task { await fixture.viewModel.load() }
+        try await wait(for: "the Premium check") { await fixture.entitlements.waitingOnStatus == 1 }
+        return opening
+    }
+
+    func testAFirstOpeningAsksForTheConversationWhileThePremiumCheckIsStillOut() async throws {
+        let fixture = CoachFixture(coach: MockCoachService(history: Self.saved), subscription: Self.premiumHere)
+        let opening = try await openWithTheStatusHeld(fixture)
+        try await wait(for: "the conversation asked for before the server answered") { await fixture.coach.historyCalls == 1 }
+        XCTAssertEqual(fixture.viewModel.access, .loading, "StoreKit on the phone opens nothing")
+        XCTAssertTrue(fixture.viewModel.messages.isEmpty)
+
+        await fixture.entitlements.releaseStatus()
+        await opening.value
+        XCTAssertEqual(fixture.viewModel.access, .premium)
+        XCTAssertEqual(fixture.viewModel.messages, Self.saved)
+        let calls = await fixture.coach.historyCalls
+        XCTAssertEqual(calls, 1, "the early answer is used, not asked for twice")
+    }
+
+    func testAFreeAccountNeverAsksForAConversation() async throws {
+        let fixture = CoachFixture(premium: false)
+        let opening = try await openWithTheStatusHeld(fixture)
+        await letOtherTasksRun()
+        await fixture.entitlements.releaseStatus()
+        await opening.value
+        XCTAssertEqual(fixture.viewModel.access, .free)
+        let calls = await fixture.coach.historyCalls
+        XCTAssertEqual(calls, 0)
+    }
+
+    func testAConversationAskedForEarlyStaysHiddenWhenTheAccountDoesNotHoldPremium() async throws {
+        let fixture = CoachFixture(coach: MockCoachService(history: Self.saved), premium: false, subscription: Self.premiumHere)
+        await fixture.entitlements.setLinkOutcome(nil, error: .linkedToOtherAccount)
+        let opening = try await openWithTheStatusHeld(fixture)
+        try await wait(for: "the early request") { await fixture.coach.historyCalls == 1 }
+        await fixture.entitlements.releaseStatus()
+        await opening.value
+        await letOtherTasksRun()
+        XCTAssertEqual(fixture.viewModel.access, .unconfirmed(message: CoachCopy.linkedToOtherAccount))
+        XCTAssertTrue(fixture.viewModel.messages.isEmpty)
+    }
+
+    func testAnEarlyAnswerThatIsLostIsAskedForAgain() async throws {
+        let fixture = CoachFixture(coach: MockCoachService(history: Self.saved), subscription: Self.premiumHere)
+        await fixture.coach.failNextHistory(with: .offline)
+        let opening = try await openWithTheStatusHeld(fixture)
+        try await wait(for: "the early request") { await fixture.coach.historyCalls == 1 }
+        await fixture.entitlements.releaseStatus()
+        await opening.value
+        XCTAssertEqual(fixture.viewModel.messages, Self.saved)
+        let calls = await fixture.coach.historyCalls
+        XCTAssertEqual(calls, 2)
+    }
+
+    func testAStoreKitReadThatHangsDelaysNothingAndItsLateAnswerAsksForNothing() async throws {
+        let storeKitRead = HeldAnswer()
+        let fixture = CoachFixture(
+            coach: MockCoachService(history: Self.saved), subscription: Self.premiumHere, storeKitRead: storeKitRead
+        )
+        let opening = try await openWithTheStatusHeld(fixture)
+        try await wait(for: "the StoreKit read") { await storeKitRead.waiting == 1 }
+        await fixture.entitlements.releaseStatus()
+        try await wait(for: "the conversation, with StoreKit still silent") { fixture.viewModel.messages == Self.saved }
+
+        await storeKitRead.release()
+        await opening.value
+        await letOtherTasksRun()
+        let calls = await fixture.coach.historyCalls
+        XCTAssertEqual(calls, 1)
+    }
+
+    /// The conversation is on screen while a return to the tab re-checks Premium, so it can change meanwhile:
+    /// a history read before the change must not bring the card back, or one run is logged twice.
+    func testAReturnToTheTabKeepsTheCardAnsweredAndTheMessageSentWhileItReChecks() async throws {
+        let fixture = CoachFixture(coach: MockCoachService(history: Self.saved), subscription: Self.premiumHere)
+        await fixture.viewModel.load()
+        let returning = try await openWithTheStatusHeld(fixture)
+        await letOtherTasksRun()
+
+        let message = try XCTUnwrap(fixture.viewModel.messages.last)
+        await fixture.viewModel.apply(try XCTUnwrap(message.proposals.first), in: message)
+        fixture.viewModel.draft = "Thanks"
+        await fixture.viewModel.send()
+        await fixture.entitlements.releaseStatus()
+        await returning.value
+
+        let card = try XCTUnwrap(fixture.viewModel.messages.first { $0.id == "c1" }?.proposals.first)
+        XCTAssertEqual(card.status, .applied)
+        XCTAssertTrue(fixture.viewModel.messages.contains { $0.text == "Thanks" })
+        await fixture.viewModel.apply(card, in: message)
+        let logged = try await fixture.outsideActivityService.activities(from: nil, to: nil)
+        XCTAssertEqual(logged.count, 1, "one run, logged once")
+    }
+
     // MARK: - Consent (US-AC04/US-CA07)
 
     func testNothingIsSentBeforeTheDisclosureIsAcknowledged() async {

@@ -190,26 +190,31 @@ final class MockSubscriptionService: SubscriptionServiceProtocol {
     private let simulatesPurchase: Bool
     private let signedTransactions: [String]?
     private let restoreFails: Bool
+    private let beforeRead: () async -> Void
 
     /// `signedTransactions` overrides what `premiumTransactionJWS()` returns, for a phone whose Premium
     /// state and signed transactions disagree; `restoreFails` makes Restore throw, as an App Store sync
-    /// that was cancelled or had no connection does.
+    /// that was cancelled or had no connection does; `beforeRead` runs before each read answers, for a test
+    /// that holds one back.
     init(
         subscription: Subscription = .free,
         plans: [SubscriptionPlan] = SubscriptionPlan.samples,
         simulatesPurchase: Bool = true,
         signedTransactions: [String]? = nil,
-        restoreFails: Bool = false
+        restoreFails: Bool = false,
+        beforeRead: @escaping () async -> Void = {}
     ) {
         self.subscription = subscription
         self.plans = plans
         self.simulatesPurchase = simulatesPurchase
         self.signedTransactions = signedTransactions
         self.restoreFails = restoreFails
+        self.beforeRead = beforeRead
     }
 
     func currentSubscription() async throws -> Subscription {
-        subscription
+        await beforeRead()
+        return subscription
     }
 
     func refreshEntitlements() async throws -> Subscription {

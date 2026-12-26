@@ -145,6 +145,8 @@ actor MockCoachService: CoachServiceProtocol {
     private(set) var stored: [CoachMessage]
     private(set) var sent: [(message: String, today: CoachTodaySnapshot?)] = []
     private(set) var outcomes: [(messageId: String, proposalId: String, status: CoachProposal.Status)] = []
+    private(set) var historyCalls = 0
+    private var nextHistoryFailure: CoachServiceError?
     private var reply: @Sendable (String) throws -> (text: String, proposals: [CoachProposal])
     private var outcomeFailure: CoachServiceError?
     private let now: @Sendable () -> Date
@@ -170,7 +172,19 @@ actor MockCoachService: CoachServiceProtocol {
         outcomeFailure = error
     }
 
-    func history() async throws -> [CoachMessage] { stored }
+    /// Makes only the next `history()` fail with `error`, as an answer lost on the way would.
+    func failNextHistory(with error: CoachServiceError) {
+        nextHistoryFailure = error
+    }
+
+    func history() async throws -> [CoachMessage] {
+        historyCalls += 1
+        if let error = nextHistoryFailure {
+            nextHistoryFailure = nil
+            throw error
+        }
+        return stored
+    }
 
     func send(clientMessageId: UUID, message: String, today: CoachTodaySnapshot?) async throws -> CoachTurn {
         sent.append((message, today))
