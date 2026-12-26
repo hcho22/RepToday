@@ -52,8 +52,10 @@ struct CoachFixture {
 
     nonisolated static var today: String { TodayChoices.dayKey(for: now) }
 
+    /// `service` answers the view model instead of `coach`, for a turn a test has to hold open.
     init(
         coach: MockCoachService = MockCoachService(now: { CoachFixture.now }),
+        service: (any CoachServiceProtocol)? = nil,
         premium: Bool = true,
         subscription: Subscription = .free,
         signedTransactions: [String]? = nil,
@@ -90,7 +92,7 @@ struct CoachFixture {
         let engine = OnDeviceWorkoutEngine(exerciseService: exerciseService)
         let policyService = MockSessionPolicyService()
         viewModel = CoachViewModel(
-            coach: coach,
+            coach: service ?? coach,
             entitlements: entitlements,
             subscriptionService: self.subscription,
             premiumAuthority: authority,
