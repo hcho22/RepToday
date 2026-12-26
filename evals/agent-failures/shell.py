@@ -5,7 +5,7 @@ import re
 LEAD = re.compile(r"^(?:(?:if|then|else|do|while|until|time|nohup|env|!|\{|\()\s+|\(|\{|[A-Za-z_]\w*=(?:\"[^\"]*\"|'[^']*'|\$\([^)]*\)|\S*)\s+"
                   r"|infinitary-load-axi run\b.*?\s--\s+)*")
 CHECK = re.compile(r"^(?:xcodebuild\b.*\s(?:build|test|build-for-testing|test-without-building)\b|npm (?:--prefix \S+ |-C \S+ )?(?:run )?(?:typecheck|test)\b"
-                   r"|npx (?:vitest|tsc)\b|(?:python3?|sh|bash|zsh) \S*test\S*\.(?:py|sh)|(?:\./)?\S*tools/(?:ios-test|test-\S+)\.(?:sh|py))")
+                   r"|npx (?:vitest|tsc)\b|(?:python3?|sh|bash|zsh) (?:\S*/)?(?:run-)?tests?(?:[-_]\S*)?\.(?:py|sh)|(?:\./)?\S*tools/(?:ios-test|test-\S+)\.(?:sh|py))")
 
 
 def parts(command):

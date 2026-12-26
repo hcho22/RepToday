@@ -183,6 +183,8 @@ class Failures(unittest.TestCase):
                      "npm test > t.log 2>&1 || tail -40 t.log"):
             self.assertIs(self.verdict("status-lost-in-a-pipe", call(kept)), True, kept)
         self.assertIsNone(self.verdict("status-lost-in-a-pipe", call('grep -rn "xcodebuild test" docs | head')))
+        own_script = 'python3 "$T/temp/runtests.py" | tee times.txt'
+        self.assertIsNone(self.verdict("status-lost-in-a-pipe", call(own_script)))
 
     def test_a_sleep_that_watches_a_run(self):
         started = call("infinitary-load-axi run --processors 4 --memory-mib 4000 -- ./build.sh", "Command running in background with ID: b1.", True)
@@ -207,6 +209,8 @@ class Failures(unittest.TestCase):
         self.assertIs(self.verdict("tool-this-mac-lacks", call("timeout 60 python3 x.py", "(eval):1: command not found: timeout")), False)
         asked = call('which magick; python3 -c "import PIL; print(PIL.__version__)"', "magick not found\nModuleNotFoundError: No module named 'PIL'")
         self.assertIs(self.verdict("tool-this-mac-lacks", asked), True)
+        each = call('for m in PIL yaml; do python3 -c "import $m;print(\'$m\',$m.__version__)" 2>&1 | tail -1; done; ls | grep yaml', "ModuleNotFoundError: No module named 'yaml'")
+        self.assertIs(self.verdict("tool-this-mac-lacks", each), True)
 
     def test_a_path_lost_after_a_cd(self):
         tracked = ["docs/privacy-manifest.md"]
