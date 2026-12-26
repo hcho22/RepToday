@@ -16,6 +16,7 @@ import {
   MAX_EVENTS_PER_INSTALL_PER_WINDOW,
   MAX_EVENTS_PER_IP_PER_WINDOW,
   RATE_LIMIT_WINDOW_MS,
+  checkAndBump,
 } from "./rateLimit";
 
 /**
@@ -107,7 +108,7 @@ const pinClockMidWindow = () => {
 
 /**
  * The same sink with `logEvent` swapped for one that fails the way a deployment, runtime, or
- * database failure fails: a plain `Error`, not the `ConvexError` the sink's own rejections carry.
+ * database failure fails: it throws, where the sink's own rejections are returned.
  *
  * The action resolves `internal.events.logEvent` through the module map, so overriding that one
  * entry reaches the call `ctx.runMutation` makes without touching `http.ts` or the real mutation.
@@ -126,6 +127,8 @@ const failingSink = () =>
           installId: v.string(),
           clientTs: v.number(),
           props: v.any(),
+          sourceIp: v.union(v.string(), v.null()),
+          nowMs: v.number(),
         },
         handler: async () => {
           throw new Error("db unavailable at secret-connection-string");
@@ -133,6 +136,42 @@ const failingSink = () =>
       }),
     }),
   });
+
+/**
+ * The real sink, unchanged, that also writes down every query, mutation and action it runs. The HTTP
+ * action itself is reached through the router rather than the module map, so it is not in the list.
+ */
+const recordingSink = () => {
+  const ran: string[] = [];
+  const record = (name: string, value: any) =>
+    value?._handler === undefined
+      ? value
+      : new Proxy(value, {
+          get: (target, key) =>
+            key === "_handler"
+              ? (...args: unknown[]) => {
+                  ran.push(name);
+                  return target._handler(...args);
+                }
+              : Reflect.get(target, key),
+        });
+  const t = convexTest(
+    schema,
+    Object.fromEntries(
+      Object.entries(modules).map(([path, load]) => [
+        path,
+        async () =>
+          Object.fromEntries(
+            Object.entries(await load()).map(([name, value]) => [
+              name,
+              record(`${path.slice("./".length, -".ts".length)}:${name}`, value),
+            ]),
+          ),
+      ]),
+    ),
+  );
+  return { t, ran };
+};
 
 /**
  * POST to the route. By default it carries the valid shared secret, so every pre-US-T14 assertion
@@ -266,6 +305,28 @@ describe("POST /logEvent - the happy path", () => {
       clientTs: VALID_CLIENT_TS,
       props: { accepted: "first" },
     });
+  });
+});
+
+describe("POST /logEvent - what one event costs", () => {
+  pinClockMidWindow();
+
+  test("an accepted event is counted and stored in one function call, a replay included", async () => {
+    // Convex bills every function an action runs as a call of its own, so one more here is one more
+    // for every event every phone sends. The limit check and the insert share a mutation for that
+    // reason (`convex/README.md`, "Per-caller rate limiting").
+    const { t, ran } = recordingSink();
+    const event = validBody();
+
+    expect((await post(t, event)).status).toBe(204);
+    expect(ran).toEqual(["events:logEvent"]);
+    expect(await rows(t)).toHaveLength(1);
+    expect((await rateLimitRows(t)).map((row) => row.count)).toEqual([1]);
+
+    expect((await post(t, event)).status).toBe(204);
+    expect(ran).toEqual(["events:logEvent", "events:logEvent"]);
+    expect(await rows(t)).toHaveLength(1);
+    expect((await rateLimitRows(t)).map((row) => row.count)).toEqual([2]);
   });
 });
 
@@ -558,20 +619,27 @@ describe("POST /logEvent - the 4xx/5xx split", () => {
 
   test("a failure the sink did not ask for is a 500 that echoes no internal detail", async () => {
     // The other half of the split, and the half that cannot be reached by any input: a deployment,
-    // runtime, or database failure throws a plain `Error` rather than the `ConvexError` the sink's
-    // own rejections carry. It is produced here by swapping the mutation the action calls for one
-    // that throws - see `failingSink` - because the alternative is asserting nothing about the
-    // branch that decides whether a human watching the PMF test sees an outage or a client bug.
+    // runtime, or database failure throws, where the sink's own rejections are returned. It is
+    // produced here by swapping the mutation the action calls for one that throws - see
+    // `failingSink` - because the alternative is asserting nothing about the branch that decides
+    // whether a human watching the PMF test sees an outage or a client bug.
     //
     // The thrown message is deliberately something that must never be echoed. A `500` body that
     // carried it would leak deployment internals to anyone who can reach the public route.
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const t = failingSink();
     const response = await post(t, validBody());
     const raw = await response.text();
+    const logged = log.mock.calls;
+    log.mockRestore();
 
     expect(response.status).toBe(500);
     expect(JSON.parse(raw)).toEqual({ error: "internal error" });
     expect(raw).not.toContain("secret-connection-string");
+    // The detail is in the deployment log instead. This is also what shows the stand-in ran: were its
+    // arguments not the action's, the refusal of them would answer the same `500`.
+    expect(logged).toHaveLength(1);
+    expect(String(logged[0][1])).toContain("db unavailable at secret-connection-string");
     expect(await rows(t)).toHaveLength(0);
   });
 
@@ -692,6 +760,18 @@ describe("POST /logEvent - rate limiting, keyed on the install identifier (US-T1
     30_000,
   );
 
+  test("a refused property bag still counts: a flood of them reaches the ceiling too", async () => {
+    const t = setup();
+    // A refusal that threw would roll its own count back with it, and a caller could then send
+    // oversized bags forever without a `429` (US-T14: a rejected request consumed an attempt).
+    const oversized = { props: { blob: "x".repeat(MAX_PROPS_BYTES) } };
+    for (let i = 0; i < MAX_EVENTS_PER_INSTALL_PER_WINDOW; i++) {
+      expect((await post(t, validBody(oversized))).status).toBe(400);
+    }
+    expect((await post(t, validBody(oversized))).status).toBe(429);
+    expect(await rows(t)).toHaveLength(0);
+  });
+
   test(
     "the shared secret is not a rate-limit key: a second install with the same secret is not throttled",
     async () => {
@@ -768,10 +848,10 @@ describe("POST /logEvent - rate limiting, the source-IP backstop (US-T14)", () =
 });
 
 describe("the rate-limit counter store is ephemeral and bounded (US-T14)", () => {
-  // These drive the internal mutation directly with a controlled `nowMs`, which is how a window roll
-  // is exercised deterministically - the fetch path uses real server time and cannot be rewound.
+  // These drive the check directly with a controlled `nowMs`, which is how a window roll is exercised
+  // deterministically - the fetch path uses real server time and cannot be rewound.
   const runCheck = (t: ReturnType<typeof setup>, installId: string, sourceIp: string | null, nowMs: number) =>
-    t.mutation(internal.rateLimit.checkAndBump, { installId, sourceIp, nowMs });
+    t.run(async (ctx) => await checkAndBump(ctx, { installId, sourceIp, nowMs }));
 
   const reclaim = (t: ReturnType<typeof setup>) => t.mutation(internal.rateLimit.reclaimExpired, {});
 

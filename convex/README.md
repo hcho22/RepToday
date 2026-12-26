@@ -119,15 +119,20 @@ helper US-T14 added - a throttle counter store, not an evidence surface; see "Ab
 
 ## Mutation: `events:logEvent` (internal)
 
-`convex/events.ts`. Insert-only and idempotent when `eventId` is present: it returns the existing
-document id for a replay; otherwise it validates, stamps `serverTs = Date.now()`, inserts one row,
-and returns its id. The indexed lookup and insert share one serializable mutation, so concurrent
-replays cannot both insert. A missing id retains the legacy insert-on-every-request behavior solely
-for already-shipped one-shot clients. Existing evidence rows are never updated.
+`convex/events.ts`.
+It first counts the request against its caller's rate limit (see "Per-caller rate limiting" below) and stops there when the caller is over a ceiling.
+Then it is insert-only and idempotent when `eventId` is present: a replay is accepted without a second row; otherwise it validates, stamps `serverTs = Date.now()` and inserts one row.
+The count, the indexed lookup and the insert share one serializable mutation, so concurrent replays cannot both insert.
+A missing id retains the legacy insert-on-every-request behavior solely for already-shipped one-shot clients.
+Existing evidence rows are never updated.
 
 ```
-logEvent({ eventId?, name, installId, clientTs, props }) -> Id<"events">
+logEvent({ eventId?, name, installId, clientTs, props, sourceIp, nowMs })
+  -> { limitedBy: "install" | "ip" | null, rejected: string | null }
 ```
+
+`limitedBy` names the ceiling a refused caller is over, `rejected` says what is wrong with its property bag, and both are `null` when the event is stored.
+`sourceIp` and `nowMs` are for the rate limit only and are never stored on the event.
 
 It is declared with `internalMutation`, so it is **not** callable from outside the deployment: the
 HTTP action below reaches it as `internal.events.logEvent`, and nothing else calls it at all.
@@ -232,15 +237,8 @@ the SDK's function instead of restating its rule means this can never drift from
 actually enforces, and it inspects field names only - the per-key and per-type checks of `props`
 above stay absent.
 
-`logEvent` raises its own rejections as `ConvexError` rather than `Error`, which is what lets the
-action tell a rejection it asked for apart from a failure it did not - see the status codes below.
-That marker is read the way the SDK reads it, by testing the thrown object for `Symbol.for("ConvexError")`
-rather than with `instanceof`. The distinction is not pedantry: the `convex` package ships physically
-distinct copies of the class under `dist/cjs` and `dist/esm`, and the copy the syscall layer
-reconstructs a cross-isolate throw from is reached by a relative import rather than the
-`convex/values` specifier `http.ts` uses. Should those ever resolve to two copies, an `instanceof`
-test would fail and every property-bag rejection would silently become a `500` - precisely the false
-outage the split exists to prevent. `Symbol.for` is registry-global and does not care.
+`logEvent` **returns** its own rejections and never throws them, which is what lets the action tell a rejection it asked for apart from a failure it did not - see the status codes below.
+It also keeps them counted: a throw rolls back the whole mutation, the rate-limit count included, so a caller could send oversized bags without ever reaching its ceiling.
 
 ### What used to be a gap here, and what is left of it
 
@@ -265,19 +263,13 @@ predict, so they are recorded rather than quietly overwritten:
 example.** The `convexToJson` pre-pass is a *field-name* classifier and nothing more: the SDK's
 `validateObjectField` checks a name's length against 1024, a leading `$`, and non-ASCII or control
 characters, and `convexToJson` recurses without a depth guard. It therefore says nothing about
-nesting depth, about value shapes, or about any other rule Convex only applies at write time. A
-caller-fault payload that violates one of those - `props` nested past Convex's value-depth limit,
-say, which can be well under 100 bytes and so passes both size caps easily - passes the name check,
-passes both `props` caps, and fails for the first time at `ctx.db.insert`, landing on the `500`
-branch. That is left open deliberately: closing it would mean the per-key and per-type validation of
-`props` the story forbids, and property vocabularies are expected to move during the PMF test.
-It is also the one boundary behaviour the automated suite cannot assert, because `convex-test`'s
-in-memory database does not enforce the value-depth limit - the suite reaches the `500` branch by
-substituting a mutation that throws instead.
-So: the `400` side is exactly the set of rules this sink states for itself, plus the one it borrows,
-plus the three size caps, evaluated where they are - and a caller fault that only a *write-time* Convex
-rule catches is still discovered at the insert and reported as ours. Note that when reading `500`s
-during the PMF test; do not read this as a promise that every caller fault is a `400`.
+nesting depth, about value shapes, or about any other rule Convex applies to a value itself.
+A `props` nested more than 64 levels deep breaks one of those and can be well under 1 KB, so it passes the name check and the body cap.
+Convex then refuses it as the mutation's *arguments*, before `logEvent` runs, and it lands on the `500` branch.
+That is left open deliberately: closing it would mean the per-key and per-type validation of `props` the story forbids, and property vocabularies are expected to move during the PMF test.
+It is also the one boundary behaviour the automated suite cannot assert, because `convex-test` does not enforce the nesting limit - the suite reaches the `500` branch by substituting a mutation that throws instead.
+So: the `400` side is exactly the set of rules this sink states for itself, plus the one it borrows, plus the three size caps, evaluated where they are - and a caller fault that only another of Convex's own rules catches is still reported as ours.
+Note that when reading `500`s during the PMF test; do not read this as a promise that every caller fault is a `400`.
 
 Relatedly, the route below used to be entirely unauthenticated and unmetered - the caps were
 per-row, not per-caller, so anyone who read the `.convex.site` URL out of a shipped binary could add
@@ -289,8 +281,9 @@ making one impossible, and that honest limit is stated there in full.
 
 The `POST /logEvent` route is public and internet-reachable, and it feeds the table the launch
 checkpoint reads kill criteria K1/K2/K4 off. A stranger who found the URL could flood it with junk
-rows and poison that read. US-T14 raises the cost of doing so with two checks, both run in the
-action **before** `ctx.runMutation`, so a rejected request never inserts a row.
+rows and poison that read. US-T14 raises the cost of doing so with two checks: the action compares
+the secret before it calls any mutation, and `logEvent` checks the rate limit before it touches the
+`events` table. A rejected request never inserts a row.
 
 ### 1. A client-embedded shared secret
 
@@ -356,10 +349,14 @@ but it does **not** stop a determined attacker who reads the secret out of the b
 
 ### 2. Per-caller rate limiting
 
-`convex/rateLimit.ts`. The action calls `internal.rateLimit.checkAndBump` before the insert; a
-request over the ceiling is a **`429`** with no insert. The whole read-increment-compare is one
-serializable Convex mutation, so two concurrent floods for one key cannot both slip under the
-ceiling.
+`convex/rateLimit.ts`.
+`logEvent` calls `checkAndBump` first, inside its own transaction; a request over the ceiling is a **`429`** with no insert.
+The whole read-increment-compare is part of one serializable Convex mutation, so two concurrent floods for one key cannot both slip under the ceiling.
+It is a plain function rather than a mutation of its own because Convex bills every function an action runs: an event costs two calls, the HTTP action and `logEvent`.
+
+What is counted is every request that reaches `logEvent`: stored, replayed, over the ceiling or refused for its property bag.
+A request the action refuses, and one Convex refuses before `logEvent` runs (a `props` field name it cannot store, a bag nested more than 64 levels deep), stores nothing and is not counted.
+If the insert itself fails, its count is undone with it, so the client's retry after a `500` is counted once.
 
 - **Keyed on the per-install identifier** carried in the request body (the primary key), **with the
   coarse source IP as a backstop** (`x-forwarded-for`'s first hop, or `cf-connecting-ip`). The two
@@ -461,9 +458,8 @@ but remains optional at this boundary for an already-shipped one-shot client.
   closed on rather than accepting unguarded writes. No row
   was inserted. The body says only `internal error`; the detail stays in the deployment log rather
   than being echoed to the caller. (With the residual noted under "What used to be a gap here": a
-  caller fault that only a *write-time* Convex rule catches - `props` nested past the value-depth
-  limit, say - reaches the insert and is reported here too. The two size cases that used to land
-  here no longer do.)
+  `props` nested more than 64 levels deep, which Convex refuses as the mutation's arguments, is
+  reported here too. The two size cases that used to land here no longer do.)
 
 Every non-`204` answer is `application/json` in one shape, `{"error": "…"}`. The client does not
 surface the body or any analytics failure to product code, but it does classify status: transport
@@ -641,6 +637,7 @@ classifier, and the fifth changed how the remaining branch recognises a `ConvexE
 `instanceof` to the SDK's own `Symbol.for("ConvexError")` test - which is a strict superset of what
 `instanceof` matched and so leaves every response above unchanged. The transcript says so in place
 rather than implying the current commit was re-probed.
+That classifier is gone since `logEvent` returns its rejections and checks the rate limit itself, a change the boundary suite below covers and these runs do not.
 
 US-T04's own live evidence is separate, in `artifacts/reports/US-T04/validation.md`: the two new size
 rejections probed against the pre-US-T04 action and then against this one, on the same deployment, so
@@ -692,7 +689,8 @@ being a key, proved by a second install with the same secret not being throttled
 store being ephemeral - a window roll resetting the count while the stale row survives until the cron
 reclaims it, `checkAndBump` touching only the caller's own bucket and never another install's or a
 prior window's row, and `reclaimExpired` reaping only expired windows in a bounded per-tick batch so
-a backlog drains over several ticks). The secret-bearing default is baked into the test's `post(...)` helper, and
+a backlog drains over several ticks). An accepted event, a replay included, running `logEvent` and no
+other function is covered too, and so is a refused property bag counting toward the ceiling. The secret-bearing default is baked into the test's `post(...)` helper, and
 the suite sets `ANALYTICS_SHARED_SECRET` on `process.env` in a `beforeEach`, so every pre-US-T14
 assertion keeps meaning what it meant.
 
@@ -706,5 +704,4 @@ Two notes on how two of those are reached, since neither can be provoked by inpu
   one Convex's `internalMutationGeneric` sets and the server reads - and **not** on
   `api.events.logEvent`, which can say nothing: the generated `api` is `anyApi`, a proxy that answers
   every property access whether the function exists or not.
-- The window-roll and bounded-cleanup cases drive `internal.rateLimit.checkAndBump` directly with a
-  controlled `nowMs`, since the `t.fetch` path uses real server time and cannot be rewound.
+- The window-roll and bounded-cleanup cases drive `checkAndBump` directly with a controlled `nowMs`, since the `t.fetch` path uses real server time and cannot be rewound.
