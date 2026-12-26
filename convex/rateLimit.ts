@@ -1,4 +1,5 @@
 import { internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 
 /**
@@ -29,8 +30,8 @@ import { v } from "convex/values";
  *
  * **Bounded and ephemeral.** Baking the window into `bucketKey` makes each window its own row, so a
  * key that has gone quiet leaves a row belonging to a past window rather than a live counter. A
- * scheduled cron (`convex/crons.ts`, ~once a minute) reclaims those expired rows in bounded batches
- * via `reclaimExpired`, so the table cannot grow without limit as abusers churn through identifiers.
+ * scheduled cron (`convex/crons.ts`) reclaims those expired rows in bounded batches via
+ * `reclaimExpired`, so the table cannot grow without limit as abusers churn through identifiers.
  * That reclamation runs **off** the request path on purpose: the hot path does only point operations
  * on the caller's own bucket, so concurrent requests from different installs never contend on a
  * shared range under Convex's optimistic concurrency. That is the "window-bucketed keys that are
@@ -51,14 +52,13 @@ export const MAX_EVENTS_PER_INSTALL_PER_WINDOW = 60;
 export const MAX_EVENTS_PER_IP_PER_WINDOW = 600;
 
 /**
- * How many expired rows one `reclaimExpired` tick may delete. A bound rather than "all of them" so a
- * single cron run does constant work regardless of how large the backlog has grown: a large backlog
- * is drained over several ticks, bounded per run by design.
+ * How many expired rows one `reclaimExpired` run may delete. A bound rather than "all of them" so a
+ * single run does constant work, well within a Convex mutation's per-transaction write budget,
+ * regardless of how large the backlog has grown.
  *
- * Sized to comfortably outpace one flooding IP at the ~once-a-minute cron cadence: a single source is
- * capped at `MAX_EVENTS_PER_IP_PER_WINDOW` (600) fresh install rows per window, so at most ~600 rows
- * per minute become reclaimable once that window rolls, and 2000 per tick drains that faster than it
- * accrues while staying well within a Convex mutation's per-transaction write budget.
+ * No batch size outpaces a flood on its own. One source is not held to `MAX_EVENTS_PER_IP_PER_WINDOW`
+ * rows a window, because a refused request has still written its own install row, so a full batch
+ * schedules the next run at once instead of leaving the rest to the timer.
  */
 export const RECLAIM_BATCH = 2000;
 
@@ -196,16 +196,16 @@ export const checkAndBumpWeb = internalMutation({
 });
 
 /**
- * Reclaim expired rate-limit rows in a bounded batch. Scheduled by `convex/crons.ts` to run roughly
- * once a minute, off the request path, so the throttle's hot path never scans or deletes across the
- * shared table and concurrent requests from different installs cannot contend.
+ * Reclaim expired rate-limit rows in a bounded batch. Scheduled by `convex/crons.ts`, off the request
+ * path, so the throttle's hot path never scans or deletes across the shared table and concurrent
+ * requests from different installs cannot contend.
  *
  * A row is expired once its window has fully rolled: `windowStart < currentWindowStart`. `Date.now()`
  * is read here rather than injected because this is not the engine and there is no caller to thread a
  * clock through - a Convex mutation may read the wall clock (the `logEvent` mutation already does),
  * and reclamation is best-effort maintenance of the ephemeral helper table, not a decision anything
- * depends on. At most `RECLAIM_BATCH` rows are deleted per tick, so a large backlog drains over
- * several ticks rather than turning one run into an unbounded scan.
+ * depends on. At most `RECLAIM_BATCH` rows are deleted per run, so a large backlog drains over several
+ * runs, one right after the other, rather than turning one run into an unbounded scan.
  */
 export const reclaimExpired = internalMutation({
   args: {},
@@ -219,6 +219,9 @@ export const reclaimExpired = internalMutation({
       .take(RECLAIM_BATCH);
     for (const row of expired) {
       await ctx.db.delete(row._id);
+    }
+    if (expired.length === RECLAIM_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.rateLimit.reclaimExpired, {});
     }
     return { deleted: expired.length };
   },
