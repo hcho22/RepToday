@@ -1,0 +1,36 @@
+name: Speed trial
+on:
+  push:
+    branches: ['tmp/check-kept-simulator-dbf0']
+permissions:
+  contents: read
+jobs:
+  kept:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, xcode: '26.3', major: 18, device: iPhone 16 }
+          - { os: macos-26, xcode: '26.5', major: 26, device: iPhone 17 }
+    name: Kept simulator (iOS ${{ matrix.major }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen zstd
+      - run: xcodegen generate
+        working-directory: ios/RepToday
+      - run: bash tools/kept-trial.sh first ${{ matrix.major }} "${{ matrix.device }}"
+      - uses: actions/cache/save@v4
+        with: { path: kept.tzst, key: 'kept-${{ matrix.major }}-${{ github.run_id }}' }
+      - run: rm kept.tzst
+      - uses: actions/cache/restore@v4
+        with: { path: kept.tzst, key: 'kept-${{ matrix.major }}-${{ github.run_id }}', fail-on-cache-miss: true }
+      - run: bash tools/kept-trial.sh rest
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kept-trial-${{ matrix.major }}
+          path: kept-trial
