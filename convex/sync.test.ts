@@ -1,7 +1,7 @@
 import { convexTest } from "convex-test";
 import { describe, expect, test, vi } from "vitest";
 import schema from "./schema";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { profileAge } from "./agePolicy";
 import { MAX_CHANGES_PER_PUSH, MAX_PAYLOAD_BYTES, type SyncChange } from "./sync";
 
@@ -273,6 +273,52 @@ describe("pull: an ordered cursor over the owner's changes", () => {
     expect(after).toEqual({ changes: [], cursor: since, hasMore: false });
   });
 
+  // Source: the maintainer's ask to cut database reads that nothing uses; most pulls find nothing new.
+  test("a pull with nothing new looks up only the account row", async () => {
+    const alice = convexTest(schema, modules).withIdentity(ALICE);
+    await alice.mutation(api.sync.push, { changes: [profile(1), log(LOG_ID, 1)] });
+    const { answer, lookups } = await alice.run(async (ctx) => {
+      const before = (await ctx.meta.getTransactionMetrics()).databaseQueries.used;
+      const answer = await ctx.runQuery(api.sync.pull, { since: 2 });
+      return { answer, lookups: (await ctx.meta.getTransactionMetrics()).databaseQueries.used - before };
+    });
+    expect(answer).toEqual({ changes: [], cursor: 2, hasMore: false });
+    expect(lookups).toBe(1);
+  });
+
+  // Source: ADR-0016, every change reaches the owner's other devices.
+  test("every kind of change reaches a device that was up to date, after a Coach turn too", async () => {
+    const alice = convexTest(schema, modules).withIdentity(ALICE);
+    let since = 0;
+    const expectArrival = async (change: SyncChange) => {
+      expect((await alice.query(api.sync.pull, { since })).changes).toEqual([]);
+      await alice.mutation(api.sync.push, { changes: [change] });
+      const page = await alice.query(api.sync.pull, { since });
+      expect(page.changes).toHaveLength(1);
+      expect(page.changes[0]).toMatchObject(change);
+      since = page.cursor;
+    };
+    await expectArrival(profile(1));
+    await expectArrival(profile(2, undefined, ["legs"]));
+    await expectArrival({ table: "sessionPolicy", recordId: "local-user-1", clientUpdatedAt: 1, payload: "{}" });
+    await expectArrival(log(LOG_ID, 1));
+    await expectArrival({ table: "workoutLog", recordId: LOG_ID, clientUpdatedAt: 2, deleted: true });
+    await expectArrival({ table: "outsideActivity", recordId: "A1", clientUpdatedAt: 1, deleted: false, payload: "{}", date: 100 });
+    await expectArrival({ table: "customWorkout", recordId: "W1", clientUpdatedAt: 1, deleted: false, payload: "{}" });
+
+    // The turn takes the next two numbers for rows no pull returns.
+    await alice.mutation(internal.coach.recordTurn, {
+      ownerId: ALICE.tokenIdentifier,
+      clerkUserId: ALICE.subject,
+      clientMessageId: "turn-1",
+      message: "Can I train legs today?",
+      reply: "Yes.",
+      proposals: "[]",
+      day: "2026-12-25",
+    });
+    await expectArrival(log("L2", 3));
+  });
+
   test("a caller with no account yet pulls nothing", async () => {
     const t = convexTest(schema, modules);
     expect(await t.withIdentity(ALICE).query(api.sync.pull, { since: 0 })).toEqual({ changes: [], cursor: 0, hasMore: false });
@@ -286,6 +332,8 @@ describe("pull: an ordered cursor over the owner's changes", () => {
       await ctx.db.patch(account._id, { deletionStartedAt: 1 });
     });
     await expectRefusal(t.withIdentity(ALICE).query(api.sync.pull, { since: 0 }), "account_deleting");
+    // A device with nothing new to pull is refused too.
+    await expectRefusal(t.withIdentity(ALICE).query(api.sync.pull, { since: 1 }), "account_deleting");
     await expectRefusal(t.withIdentity(ALICE).mutation(api.sync.push, { changes: [log("L2", 2)] }), "account_deleting");
     expect(await rows(t, "workoutLogs")).toHaveLength(1);
   });
