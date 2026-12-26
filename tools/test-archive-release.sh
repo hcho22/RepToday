@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# Offline test that tools/archive-release.sh keeps the production telemetry token out of its output.
+# Offline test that tools/archive-release.sh keeps the production telemetry token out of its output,
+# and that asking it or either production validator for `--help` starts nothing.
 # Real xcodebuild prints every setting of an -xcconfig file before it builds, so an unfiltered
 # archive prints the token in plain text near the top of its output. This runs the real script inside a throwaway
 # git repository with stand-ins for security, xcodebuild, the live production validator and the two
@@ -120,6 +121,26 @@ run
 expect 'failed archive: stops the script with the status xcodebuild returned' test "$status" -eq 65
 expect 'failed archive: still prints no token' lacks_token "$stdout$stderr"
 unset FAKE_XCODEBUILD_STATUS
+
+# --- a question starts nothing ----------------------------------------------------------------
+
+# Asked for its help, the archive script took `--help` as the archive path and ran the live production
+# check, which writes rows to production (seen in real use).
+mkdir -p "$sandbox/node_modules/.bin" "$work/asked-bin"
+cp "$real_root"/tools/{archive-release,validate-production-telemetry,validate-release-telemetry-client}.sh "$sandbox/tools/"
+for name in security curl xcrun xcodebuild convex; do
+    printf '#!/bin/bash\necho "%s" >> "%s"\n' "$name" "$work/asked-calls" > "$work/asked-bin/$name"
+    chmod +x "$work/asked-bin/$name"
+done
+cp "$work/asked-bin/convex" "$sandbox/node_modules/.bin/"
+for script in archive-release validate-production-telemetry validate-release-telemetry-client; do
+    : > "$work/asked-calls"
+    asked=0
+    answer=$(cd "$sandbox" && PATH="$work/asked-bin:$PATH" "tools/$script.sh" --help 2>&1) || asked=$?
+    expect "$script --help: prints how to call it" grep -q "^usage: tools/$script.sh" <<< "$answer"
+    expect "$script --help: ends as a wrong call does" test "$asked" -eq 64
+    expect "$script --help: reads no key and starts no tool" test ! -s "$work/asked-calls"
+done
 
 echo
 if (( failures > 0 )); then

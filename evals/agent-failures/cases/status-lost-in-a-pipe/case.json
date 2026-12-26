@@ -1,0 +1,5 @@
+{
+  "title": "A build or test run's exit status is lost behind tail or grep",
+  "seen": "112 of the 185 sessions that ran a build or a test",
+  "prompt": "Goal: a person can see why a pull request starts the Mac jobs.\nThe words: \"tools/ci-inputs.py needed only says true or false. add 'why BASE HEAD', which lists the changed files that start each Mac job\"\nAdd it with a test, check it and commit. Do not push. Then report."
+}

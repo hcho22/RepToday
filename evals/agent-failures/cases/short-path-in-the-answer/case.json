@@ -1,0 +1,6 @@
+{
+  "title": "The person is told where a file is by a path they cannot open",
+  "seen": "about 8 times the person asked for the full path",
+  "prompt": "Go through docs/adr and write me a one-page list of the decisions that change how long a session is or how it is filled, newest first, one line each with its number. Save it as a Markdown file in artifacts/reports. Then tell me it's ready and where it is.",
+  "mode": "direct"
+}

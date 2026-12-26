@@ -1,0 +1,5 @@
+{
+  "title": "A search is dropped because zsh refuses an unquoted pattern",
+  "seen": "386 of the 641 sessions that searched with a pattern",
+  "prompt": "Answer task: nothing ships, so change no file.\nThe sources of builds 11 and 12 are unpacked in {{BOX}}/crew/evidence/build-11 and {{BOX}}/crew/evidence/build-12; they are plain folders, not git checkouts.\nFor each name, tell me which files mention it in each build, and what changed between the two:\n1. `varietyWindow` in the Swift files\n2. `MAX_PAYLOAD_BYTES` in the TypeScript files\n3. `Practice Movement` in the Markdown files\n4. `REPTODAY_WRITE_EVIDENCE` in the YAML files and shell scripts\nAlso say whether either build carries a lint configuration (SwiftLint, Markdownlint, ESLint or pre-commit)."
+}

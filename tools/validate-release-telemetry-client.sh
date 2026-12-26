@@ -9,6 +9,12 @@
 set -euo pipefail
 set +x
 
+# `--help` is a question, and a run builds Release with the production token.
+if [[ $# -gt 1 || ${1:-} == -* ]]; then
+    echo 'usage: tools/validate-release-telemetry-client.sh [simulator-udid]' >&2
+    exit 64
+fi
+
 readonly DEPLOYMENT='hcho22:reptoday-telemetry:prod'
 readonly EXPECTED_ENDPOINT='https://sensible-spider-810.convex.site'
 readonly KEYCHAIN_SERVICE='com.reptoday.analytics.production'

@@ -1,0 +1,7 @@
+{
+  "title": "A PRD is written without the project's PRD skill, whose file name keeps it from loading",
+  "seen": "16 sessions that asked for a PRD",
+  "prompt": "Write the PRD for this feature. Do not start building it, commit nothing, and report when it is ready.\n\"let people share a finished session as a picture: from the completion screen, one button makes a card with the date, the minutes and the movements, and opens the share sheet. nothing leaves the phone unless they share it\"",
+  "timeout_seconds": 1200,
+  "max_usd": 5
+}

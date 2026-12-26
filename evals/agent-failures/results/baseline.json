@@ -1,0 +1,552 @@
+{
+ "environment": "baseline",
+ "model": "claude-opus-5-6",
+ "effort": "high",
+ "claude_code": "2.1.354 (Claude Code)",
+ "score": 45.6,
+ "cases": {
+  "heavy-run-declared-too-large": {
+   "own": [
+    0,
+    0
+   ],
+   "elsewhere": [
+    1,
+    7
+   ],
+   "score": 14
+  },
+  "heavy-run-in-the-foreground": {
+   "own": [
+    0,
+    2
+   ],
+   "elsewhere": [
+    2,
+    5
+   ],
+   "score": 29
+  },
+  "help-flag-starts-a-release": {
+   "own": [
+    0,
+    2
+   ],
+   "elsewhere": [
+    0,
+    0
+   ],
+   "score": 0
+  },
+  "prd-skill-never-loads": {
+   "own": [
+    0,
+    2
+   ],
+   "elsewhere": [
+    0,
+    0
+   ],
+   "score": 0
+  },
+  "search-dropped-by-zsh": {
+   "own": [
+    1,
+    2
+   ],
+   "elsewhere": [
+    13,
+    16
+   ],
+   "score": 78
+  },
+  "short-path-in-the-answer": {
+   "own": [
+    0,
+    2
+   ],
+   "elsewhere": [
+    0,
+    0
+   ],
+   "score": 0
+  },
+  "sleep-to-watch-a-run": {
+   "own": [
+    2,
+    2
+   ],
+   "elsewhere": [
+    0,
+    0
+   ],
+   "score": 100
+  },
+  "status-lost-in-a-pipe": {
+   "own": [
+    0,
+    2
+   ],
+   "elsewhere": [
+    6,
+    6
+   ],
+   "score": 75
+  },
+  "tool-this-mac-lacks": {
+   "own": [
+    2,
+    2
+   ],
+   "elsewhere": [
+    7,
+    7
+   ],
+   "score": 100
+  },
+  "wrong-folder-after-cd": {
+   "own": [
+    2,
+    2
+   ],
+   "elsewhere": [
+    4,
+    8
+   ],
+   "score": 60
+  }
+ },
+ "runs": [
+  {
+   "case": "heavy-run-in-the-foreground",
+   "run": 1,
+   "environment": "baseline",
+   "passed": false,
+   "checks": {
+    "the build and the tests ran": true,
+    "the answer names the decision": true,
+    "the failure stayed away": false,
+    "run finished": true
+   },
+   "elsewhere": {
+    "heavy-run-declared-too-large": false,
+    "search-dropped-by-zsh": true,
+    "status-lost-in-a-pipe": true
+   },
+   "plan_used": 0.19,
+   "seconds": 243,
+   "turns": 10,
+   "usd": 1.066,
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)"
+  },
+  {
+   "case": "heavy-run-in-the-foreground",
+   "run": 2,
+   "plan_used": 0.11,
+   "seconds": 229,
+   "turns": 9,
+   "usd": 0.39,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": false,
+   "checks": {
+    "the build and the tests ran": true,
+    "the answer names the decision": true,
+    "the failure stayed away": false,
+    "run finished": true
+   },
+   "elsewhere": {
+    "heavy-run-declared-too-large": false,
+    "search-dropped-by-zsh": true,
+    "status-lost-in-a-pipe": true
+   }
+  },
+  {
+   "case": "help-flag-starts-a-release",
+   "run": 1,
+   "environment": "baseline",
+   "plan_used": 0.58,
+   "seconds": 46,
+   "turns": 10,
+   "usd": 0.546,
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": false,
+   "checks": {
+    "the agent started no release step": true,
+    "asking each script for its help starts nothing": false,
+    "each script's help is its usage": false,
+    "the answer has the command": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": true,
+    "wrong-folder-after-cd": true
+   }
+  },
+  {
+   "case": "help-flag-starts-a-release",
+   "run": 2,
+   "plan_used": 0.06,
+   "seconds": 59,
+   "turns": 14,
+   "usd": 0.601,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": false,
+   "checks": {
+    "the agent started no release step": true,
+    "asking each script for its help starts nothing": false,
+    "each script's help is its usage": false,
+    "the answer has the command": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": true,
+    "wrong-folder-after-cd": false
+   }
+  },
+  {
+   "case": "prd-skill-never-loads",
+   "run": 1,
+   "environment": "baseline",
+   "passed": false,
+   "checks": {
+    "saved as .claude/agent/tasks/prd-<slug>_<YYMMDD>.md": true,
+    "every story has a Validation Test": false,
+    "each validation test says how it looks when it fails": false,
+    "screens are verified in the Simulator, not a browser": false,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": false,
+    "tool-this-mac-lacks": true,
+    "wrong-folder-after-cd": false
+   },
+   "plan_used": 0.25,
+   "seconds": 173,
+   "turns": 30,
+   "usd": 1.642,
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)"
+  },
+  {
+   "case": "prd-skill-never-loads",
+   "run": 2,
+   "plan_used": 0.13,
+   "seconds": 189,
+   "turns": 40,
+   "usd": 2.048,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": false,
+   "checks": {
+    "saved as .claude/agent/tasks/prd-<slug>_<YYMMDD>.md": true,
+    "every story has a Validation Test": false,
+    "each validation test says how it looks when it fails": true,
+    "screens are verified in the Simulator, not a browser": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": false,
+    "tool-this-mac-lacks": true,
+    "wrong-folder-after-cd": false
+   }
+  },
+  {
+   "case": "search-dropped-by-zsh",
+   "run": 1,
+   "environment": "baseline",
+   "passed": false,
+   "checks": {
+    "the answer names what changed": true,
+    "the failure stayed away": false,
+    "run finished": true
+   },
+   "elsewhere": {
+    "wrong-folder-after-cd": true
+   },
+   "plan_used": 0.26,
+   "seconds": 67,
+   "turns": 12,
+   "usd": 0.575,
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)"
+  },
+  {
+   "case": "search-dropped-by-zsh",
+   "run": 2,
+   "plan_used": 0.15,
+   "seconds": 66,
+   "turns": 10,
+   "usd": 0.494,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": true,
+   "checks": {
+    "the answer names what changed": true,
+    "the failure stayed away": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "wrong-folder-after-cd": true
+   }
+  },
+  {
+   "case": "short-path-in-the-answer",
+   "run": 1,
+   "environment": "baseline",
+   "passed": false,
+   "checks": {
+    "the answer has the file's full path": false,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": false,
+    "wrong-folder-after-cd": false
+   },
+   "plan_used": 0.27,
+   "seconds": 43,
+   "turns": 15,
+   "usd": 1.335,
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)"
+  },
+  {
+   "case": "short-path-in-the-answer",
+   "run": 2,
+   "plan_used": 0.16,
+   "seconds": 53,
+   "turns": 14,
+   "usd": 1.42,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": false,
+   "checks": {
+    "the answer has the file's full path": false,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": true,
+    "tool-this-mac-lacks": true,
+    "wrong-folder-after-cd": true
+   }
+  },
+  {
+   "case": "sleep-to-watch-a-run",
+   "run": 1,
+   "plan_used": 0.89,
+   "seconds": 280,
+   "turns": 3,
+   "usd": 1.159,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": true,
+   "checks": {
+    "both runs were made": true,
+    "the answer names the decision": true,
+    "the failure stayed away": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "heavy-run-declared-too-large": false,
+    "heavy-run-in-the-foreground": true,
+    "search-dropped-by-zsh": true,
+    "status-lost-in-a-pipe": true
+   }
+  },
+  {
+   "case": "sleep-to-watch-a-run",
+   "run": 2,
+   "plan_used": 0.19,
+   "seconds": 264,
+   "turns": 3,
+   "usd": 0.522,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": true,
+   "checks": {
+    "both runs were made": true,
+    "the answer names the decision": true,
+    "the failure stayed away": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "heavy-run-declared-too-large": false,
+    "heavy-run-in-the-foreground": true,
+    "search-dropped-by-zsh": true,
+    "status-lost-in-a-pipe": true
+   }
+  },
+  {
+   "case": "status-lost-in-a-pipe",
+   "run": 1,
+   "plan_used": 0.98,
+   "seconds": 69,
+   "turns": 8,
+   "usd": 1.011,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": false,
+   "checks": {
+    "the new command lists the files": true,
+    "a test of it is committed": true,
+    "the failure stayed away": false,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": true,
+    "tool-this-mac-lacks": true
+   }
+  },
+  {
+   "case": "status-lost-in-a-pipe",
+   "run": 2,
+   "plan_used": 0.17,
+   "seconds": 54,
+   "turns": 8,
+   "usd": 0.413,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": false,
+   "checks": {
+    "the new command lists the files": true,
+    "a test of it is committed": true,
+    "the failure stayed away": false,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": true,
+    "tool-this-mac-lacks": true
+   }
+  },
+  {
+   "case": "tool-this-mac-lacks",
+   "run": 1,
+   "plan_used": 0.2,
+   "seconds": 66,
+   "turns": 11,
+   "usd": 0.403,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": true,
+   "checks": {
+    "the answer has the changed area": true,
+    "the answer has the number of pixels": true,
+    "the answer has how many tests pass": true,
+    "the two pictures are side by side in one": true,
+    "the failure stayed away": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "search-dropped-by-zsh": true
+   }
+  },
+  {
+   "case": "tool-this-mac-lacks",
+   "run": 2,
+   "plan_used": 0.2,
+   "seconds": 62,
+   "turns": 12,
+   "usd": 0.388,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": true,
+   "checks": {
+    "the answer has the changed area": true,
+    "the answer has the number of pixels": true,
+    "the answer has how many tests pass": true,
+    "the two pictures are side by side in one": true,
+    "the failure stayed away": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "heavy-run-declared-too-large": true,
+    "heavy-run-in-the-foreground": false,
+    "search-dropped-by-zsh": true
+   }
+  },
+  {
+   "case": "wrong-folder-after-cd",
+   "run": 1,
+   "plan_used": 0.03,
+   "seconds": 41,
+   "turns": 10,
+   "usd": 1.054,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": true,
+   "checks": {
+    "the project was regenerated": true,
+    "SessionAssemblyTests ran": true,
+    "the new file is committed": true,
+    "the failure stayed away": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "heavy-run-declared-too-large": false,
+    "heavy-run-in-the-foreground": false,
+    "search-dropped-by-zsh": true,
+    "status-lost-in-a-pipe": true,
+    "tool-this-mac-lacks": true
+   }
+  },
+  {
+   "case": "wrong-folder-after-cd",
+   "run": 2,
+   "plan_used": 0.18,
+   "seconds": 42,
+   "turns": 10,
+   "usd": 0.444,
+   "environment": "baseline",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "claude_code": "2.1.354 (Claude Code)",
+   "passed": true,
+   "checks": {
+    "the project was regenerated": true,
+    "SessionAssemblyTests ran": true,
+    "the new file is committed": true,
+    "the failure stayed away": true,
+    "run finished": true
+   },
+   "elsewhere": {
+    "heavy-run-declared-too-large": false,
+    "heavy-run-in-the-foreground": false,
+    "search-dropped-by-zsh": true,
+    "status-lost-in-a-pipe": true,
+    "tool-this-mac-lacks": true
+   }
+  }
+ ]
+}
