@@ -484,10 +484,14 @@ def main():
                     stopped = row["refused"]
                     continue
                 rows.append(row)
-                failed = [name for name, ok in row["checks"].items() if not ok]
-                failed += [f"[{name}]" for name, held in row["elsewhere"].items() if not held]
-                used = f" plan {100 * row['plan_used']:.0f}%" if row["plan_used"] is not None else ""
-                print(f"{'PASS' if row['passed'] else 'FAIL'} {row['case']} #{row['run']} {row['seconds']}s ${row['usd']}{used} {'; '.join(failed)}", flush=True)
+                line = f"{'PASS' if row['passed'] else 'FAIL'} {row['case']} #{row['run']} {row['seconds']}s ${row['usd']}"
+                if row["plan_used"] is not None:
+                    line += f" plan {100 * row['plan_used']:.0f}%"
+                if unmet := [name for name, ok in row["checks"].items() if not ok]:
+                    line += f", not met: {'; '.join(unmet)}"
+                if others := [name for name, held in row["elsewhere"].items() if not held]:
+                    line += f", other failures: {', '.join(others)}"
+                print(line, flush=True)
                 if row["plan_used"] is not None and 100 * row["plan_used"] >= options.stop_at:
                     stopped = f"{100 * row['plan_used']:.0f}% of the plan's five-hour allowance is used"
     shutil.rmtree(cache)
