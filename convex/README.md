@@ -389,20 +389,28 @@ helper table**. It is `schema.ts`'s `rateLimits` table and nothing wider. It car
 (a `bucketKey` is a coarse throttle key, not a person), accumulates **no history** (each row is one
 `<scope>:<identity>:<windowStart>` window and is deleted once that window rolls), is read **only** by
 the throttle check, and is **not** part of the K1/K2/K4 evidence base. A scheduled cron
-(`convex/crons.ts`, ~once a minute, `internal.rateLimit.reclaimExpired`) reclaims expired rows in
+(`convex/crons.ts`, every 5 minutes, `internal.rateLimit.reclaimExpired`) reclaims expired rows in
 bounded batches (`RECLAIM_BATCH` = 2000) **off the request path**, and, crucially, the throttle's hot
 path (`checkAndBump`) does **only** point operations on the caller's own bucket, never a scan or
 delete across a shared range, so concurrent requests from different installs never contend under
 Convex's optimistic concurrency (an earlier per-request sweep did, and could fail closed under exactly
 the concurrent launch load the guard exists to survive). Reclamation is therefore **best-effort at a
-fixed cadence rather than instant**: `RECLAIM_BATCH` is sized to comfortably outpace one flooding IP's
-ceiling-bounded inflow (`MAX_EVENTS_PER_IP_PER_WINDOW` = 600 reclaimable rows/min) at the ~1/min
-cadence, so under normal and casual-abuse load the table stays small; but a *sustained* single-source
-flood can still transiently outpace one tick and let this table grow for the duration of the attack,
-draining once it stops. That is an accepted residual, not a hole: these rows are tiny and never an
-evidence surface, the `events` table's own rate limit is unaffected regardless, and a sustained or
-massively-distributed flood is the determined-attacker case this guard explicitly does not defend
-against - the same cost-raiser framing that governs the secret and the client-rotatable install id.
+fixed cadence rather than instant**.
+A run that deletes a full batch schedules the next one at once, so one timer run clears a backlog of any
+size.
+That is what keeps up with a flood, not the batch size: one source is not held to
+`MAX_EVENTS_PER_IP_PER_WINDOW` (600) rows a minute, because a refused request has still written its own
+install row, so 2,500 requests from one address with a fresh install id each leave 2,501 rows.
+Every timer run is a billed function call whether or not it finds a row: 8,640 in 30 days on each
+deployment.
+An IP address is kept for up to its one-minute window plus the interval, so about 6 minutes; the privacy
+page (`gtm/03-site/privacy.html`, section 7) says normally less than ten.
+Publish that page before deploying a longer interval.
+A *sustained* flood can still let this table grow between two timer runs.
+That is an accepted residual, not a hole: these rows are tiny and never an evidence surface, the
+`events` table's own rate limit is unaffected regardless, and a sustained or massively-distributed flood
+is the determined-attacker case this guard explicitly does not defend against - the same cost-raiser
+framing that governs the secret and the client-rotatable install id.
 Its two indexes (by key and by window) support those operational point lookups and sweeps; the
 evidence table's `by_eventId` and `by_installId` indexes similarly support idempotent delivery and
 reconciliation/production validation. "The sink stays dumb" means neither table performs analysis.
@@ -689,9 +697,11 @@ first hop being the key so a proxy chain does not multiply the budget; the share
 being a key, proved by a second install with the same secret not being throttled; and the counter
 store being ephemeral - a window roll resetting the count while the stale row survives until the cron
 reclaims it, `checkAndBump` touching only the caller's own bucket and never another install's or a
-prior window's row, and `reclaimExpired` reaping only expired windows in a bounded per-tick batch so
-a backlog drains over several ticks). An accepted event, a replay included, running `logEvent` and no
-other function is covered too, and so is a refused property bag counting toward the ceiling. The secret-bearing default is baked into the test's `post(...)` helper, and
+prior window's row, and `reclaimExpired` reaping only expired windows in a bounded batch, a full batch
+running the next one at once so a backlog is gone after one timer run, with an hour of the timer
+costing 12 calls and no address kept for the privacy page's ten minutes). An accepted event, a replay
+included, running `logEvent` and no other function is covered too, and so is a refused property bag
+counting toward the ceiling. The secret-bearing default is baked into the test's `post(...)` helper, and
 the suite sets `ANALYTICS_SHARED_SECRET` on `process.env` in a `beforeEach`, so every pre-US-T14
 assertion keeps meaning what it meant.
 

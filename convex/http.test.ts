@@ -1,5 +1,6 @@
 import { convexTest } from "convex-test";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import crons from "./crons";
 import schema from "./schema";
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
@@ -855,6 +856,13 @@ describe("the rate-limit counter store is ephemeral and bounded (US-T14)", () =>
 
   const reclaim = (t: ReturnType<typeof setup>) => t.mutation(internal.rateLimit.reclaimExpired, {});
 
+  const followUps = (t: ReturnType<typeof setup>) =>
+    t.run(async (ctx) => await ctx.db.system.query("_scheduled_functions").collect());
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("a counter resets when its window rolls; the stale row survives until the cron reclaims it", async () => {
     const t = setup();
     const now = 1_785_715_200_000;
@@ -918,15 +926,15 @@ describe("the rate-limit counter store is ephemeral and bounded (US-T14)", () =>
     expect(rows).toHaveLength(3);
   });
 
-  test("reclaimExpired is bounded per run, so a backlog drains over several ticks", async () => {
+  // Intent (docs/implementation-log/2026-12-25-rate-limit-cleanup-every-5-minutes.md): a flood leaves
+  // more expired rows than one batch, and they must not wait for the timer to come round again.
+  test("reclaimExpired is bounded per run, and a full batch runs the next one at once", async () => {
+    vi.useFakeTimers();
     const t = setup();
-    // Seed more stale buckets than one tick may reap, each far enough in the past that it is expired
-    // relative to the real `Date.now()` the cron reads. `base` is well before 2020, so every seeded
-    // window is < the current window.
+    // Each window is far enough in the past to be expired for any plausible `Date.now()`.
     const base = 1_000 * RATE_LIMIT_WINDOW_MS;
-    const seededCount = RECLAIM_BATCH + 25;
     await t.run(async (ctx) => {
-      for (let i = 0; i < seededCount; i++) {
+      for (let i = 0; i < 2 * RECLAIM_BATCH + 25; i++) {
         const windowStart = base + i * RATE_LIMIT_WINDOW_MS;
         await ctx.db.insert("rateLimits", {
           bucketKey: `install:stale-${i}:${windowStart}`,
@@ -935,17 +943,45 @@ describe("the rate-limit counter store is ephemeral and bounded (US-T14)", () =>
         });
       }
     });
-    expect((await rateLimitRows(t)).length).toBe(seededCount);
 
-    // One tick deletes exactly RECLAIM_BATCH and leaves the overflow.
-    const first = await reclaim(t);
-    expect(first.deleted).toBe(RECLAIM_BATCH);
-    expect((await rateLimitRows(t)).length).toBe(seededCount - RECLAIM_BATCH);
+    expect((await reclaim(t)).deleted).toBe(RECLAIM_BATCH);
+    expect(await rateLimitRows(t)).toHaveLength(RECLAIM_BATCH + 25);
 
-    // A second tick drains the remainder.
-    const second = await reclaim(t);
-    expect(second.deleted).toBe(seededCount - RECLAIM_BATCH);
-    expect((await rateLimitRows(t)).length).toBe(0);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await rateLimitRows(t)).toHaveLength(0);
+    // The second full batch and the last 25 rows. A batch that is not full ends the chain.
+    expect(await followUps(t)).toHaveLength(2);
+  });
+
+  // Intent (same file): every timer run is a billed call whether or not it finds a row, and the
+  // privacy page (gtm/03-site/privacy.html, section 7) says an IP address is normally deleted less
+  // than ten minutes after a request.
+  test("an hour of the cleanup timer is 12 calls, and no address is kept for ten minutes", async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    const minute = 60_000;
+    const job = Object.values(crons.crons).find((cron) => cron.name === "rateLimit:reclaimExpired");
+    const { minutes: interval } = job?.schedule as { minutes: number };
+    const start = 1_800_000_000_000;
+    let timerRuns = 0;
+    let longestKept = 0;
+
+    // A request as each window opens, and a timer that fires one second before a window closes, which
+    // is the phase that keeps an address longest.
+    for (let elapsed = 1; elapsed <= 60; elapsed++) {
+      const windowStart = start + (elapsed - 1) * minute;
+      await runCheck(t, "visitor", "203.0.113.7", windowStart);
+      if (elapsed % interval === 0) {
+        vi.setSystemTime(windowStart + minute - 1_000);
+        const oldest = Math.min(...(await rateLimitRows(t)).map((row) => row.windowStart));
+        longestKept = Math.max(longestKept, Date.now() - oldest);
+        await reclaim(t);
+        timerRuns += 1;
+      }
+    }
+
+    expect(longestKept).toBeLessThan(10 * minute);
+    expect(timerRuns + (await followUps(t)).length).toBe(12);
   });
 
   test("reclaimExpired reaps only expired windows, never the current-or-future ones", async () => {

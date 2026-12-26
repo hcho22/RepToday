@@ -8,13 +8,18 @@ import { internal } from "./_generated/api";
  * concurrent requests from different installs contend on a shared `by_windowStart` range under
  * Convex's optimistic concurrency and fail closed under load. Reclamation now runs here instead, on
  * a fixed schedule, in bounded batches (`RECLAIM_BATCH`), so the throttle's hot path does only point
- * operations on the caller's own bucket. A large backlog drains over several ticks by design.
+ * operations on the caller's own bucket. A backlog larger than a batch does not wait for the timer:
+ * `reclaimExpired` schedules its own next run.
+ *
+ * Every run is a billed function call whether or not it finds a row, and a longer interval keeps a
+ * source IP longer: up to one rate-limit window plus one interval. `gtm/03-site/privacy.html`
+ * (section 7) says how long that normally is, so publish the page before deploying a longer interval.
  */
 const crons = cronJobs();
 
 crons.interval(
   "reclaim expired rate-limit rows",
-  { minutes: 1 },
+  { minutes: 5 },
   internal.rateLimit.reclaimExpired,
   {},
 );
