@@ -76,7 +76,7 @@ final class PillarBalanceEvidenceTests: XCTestCase {
         await viewModel.load()
 
         let layoutSize = CGSize(width: 393, height: 4200)
-        let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
+        let (host, hostedWindow) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
         window = hostedWindow
         guard let root = hostedWindow.rootViewController?.view else { return XCTFail("no hosted surface") }
 

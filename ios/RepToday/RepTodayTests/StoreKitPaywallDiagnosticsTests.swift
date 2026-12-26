@@ -164,7 +164,7 @@ final class StoreKitPaywallDiagnosticsTests: XCTestCase {
     func testHostedPaywallDiagnosticRowsFollowTheBuildConfiguration() async throws {
         let facade = Facade(catalog: .failure, failsSync: true)
         let vm = model(facade)
-        let surface = HostedSurface.host(PaywallView(viewModel: vm), size: CGSize(width: 390, height: 1000))
+        let surface = await HostedSurface.host(PaywallView(viewModel: vm), size: CGSize(width: 390, height: 1000))
         defer { surface.window.isHidden = true }
         // The isolated SwiftUI test host uses scenes. Attach the evidence window to its live
         // scene so SwiftUI commits subsequent frames, not just the initial offscreen layout.

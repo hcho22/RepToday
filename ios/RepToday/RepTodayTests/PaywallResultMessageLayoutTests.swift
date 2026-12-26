@@ -82,7 +82,7 @@ final class PaywallResultMessageLayoutTests: XCTestCase {
         file: StaticString = #filePath, line: UInt = #line
     ) async throws {
         let message = try XCTUnwrap(model.message, "no message to look for", file: file, line: line)
-        let (host, window) = HostedSurface.host(
+        let (host, window) = await HostedSurface.host(
             PaywallView(viewModel: model).environment(\.dynamicTypeSize, phone.textSize),
             size: phone.size, emulatingSafeArea: phone.safeArea
         )

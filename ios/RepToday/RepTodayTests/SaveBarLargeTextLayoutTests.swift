@@ -87,7 +87,7 @@ final class SaveBarLargeTextLayoutTests: XCTestCase {
         let lowest = -inset.top
         let highest = max(lowest, scrollView.contentSize.height - scrollView.bounds.height + inset.bottom)
         scrollView.setContentOffset(CGPoint(x: 0, y: min(max(offset, lowest), highest)), animated: false)
-        HostedSurface.pump(for: 0.3)
+        HostedSurface.pumpUntilStill(upTo: 0.3)
     }
 
     /// Hosts the view `makeView` builds (once with unlimited room, once on the phone), lets `afterHosting` drive it (a tap on Save changes, say), and checks the layout:

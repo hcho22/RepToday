@@ -63,10 +63,10 @@ final class MyWorkoutsEvidenceTests: XCTestCase {
     }
 
     private func host<V: View>(_ view: V, type: DynamicTypeSize, size: CGSize, until label: String) async throws -> (UIView, UIWindow) {
-        let (host, window) = HostedSurface.host(view.environment(\.dynamicTypeSize, type), size: size, style: .dark)
+        let (host, window) = await HostedSurface.host(view.environment(\.dynamicTypeSize, type), size: size, style: .dark)
         let root = host.view!
         try await HostedSurface.settle(until: { AccessibilityTree.element(labeled: label, in: root) != nil }, timeout: 10)
-        HostedSurface.pump(for: 0.5)
+        await HostedSurface.settleUntilStill(upTo: 0.5)
         return (root, window)
     }
 

@@ -47,7 +47,7 @@ final class GoalPlanEvidenceTests: XCTestCase {
 
     @discardableResult
     private func show(_ view: some View, height: CGFloat, textSize: DynamicTypeSize) async throws -> [String] {
-        let (host, window) = HostedSurface.host(view.environment(\.dynamicTypeSize, textSize), size: CGSize(width: width, height: height))
+        let (host, window) = await HostedSurface.host(view.environment(\.dynamicTypeSize, textSize), size: CGSize(width: width, height: height))
         self.window = window
         try await HostedSurface.settle(until: { AccessibilityTree.labels(in: host.view).count > 2 }, timeout: 10)
         return AccessibilityTree.labels(in: host.view)

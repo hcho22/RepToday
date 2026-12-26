@@ -139,7 +139,7 @@ final class StrengthJourneyEvidenceTests: XCTestCase {
         XCTAssertEqual(push?.weeksClimbed, 6)
 
         let layoutSize = CGSize(width: 393, height: 4600)
-        let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
+        let (host, hostedWindow) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
         window = hostedWindow
 
         // The section header and its identity-framed intent.
@@ -171,7 +171,7 @@ final class StrengthJourneyEvidenceTests: XCTestCase {
         XCTAssertFalse(viewModel.isPremium)
 
         let layoutSize = CGSize(width: 393, height: 4600)
-        let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
+        let (host, hostedWindow) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
         window = hostedWindow
 
         // The deep-only strength journey is absent for a free user.

@@ -495,7 +495,7 @@ final class ProgressTabSnapshotTests: XCTestCase {
         _ viewModel: ProgressViewModel, tall: Bool
     ) async throws -> (host: UIHostingController<ProgressTabView>, contentSize: CGSize) {
         let layoutSize = CGSize(width: 393, height: tall ? HostHeight.populated : HostHeight.empty)
-        let (host, window) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
+        let (host, window) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
         renderWindow = window
         try await HostedSurface.settle(until: { !viewModel.isLoading })
         host.view.setNeedsLayout()
@@ -624,7 +624,7 @@ final class ProgressTabSnapshotTests: XCTestCase {
             entryPoint: .progressUpsell
         )
         var callbackSubscription: Subscription?
-        let (_, paywallWindow) = HostedSurface.host(
+        let (_, paywallWindow) = await HostedSurface.host(
             PaywallView(
                 viewModel: paywallViewModel,
                 premiumSessionAuthority: authority
@@ -656,7 +656,7 @@ final class ProgressTabSnapshotTests: XCTestCase {
         XCTAssertTrue(viewModel.isPremium)
         XCTAssertGreaterThanOrEqual(subscriptionService.currentSubscriptionReadCount, 2)
 
-        let (progressHost, progressWindow) = HostedSurface.host(
+        let (progressHost, progressWindow) = await HostedSurface.host(
             ProgressTabView(
                 viewModel: viewModel,
                 subscriptionService: subscriptionService,

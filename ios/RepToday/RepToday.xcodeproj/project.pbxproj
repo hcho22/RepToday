@@ -314,6 +314,7 @@
 		B4B7EEE0AF616AF8E10DC005 /* EvidenceOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 389617B4568649F8F7C007E0 /* EvidenceOutput.swift */; };
 		B5770462A82D2DBDB24895E3 /* CoreDataOutsideActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC9974CF7384DE5830C5333 /* CoreDataOutsideActivityService.swift */; };
 		B60F4B6763B9EA32562A70CD /* ProxyVarietyLanguageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C738BA5FCD52129CBF4A5E /* ProxyVarietyLanguageProvider.swift */; };
+		B71128E19C3FEB6D8A7EFB76 /* ScreenStillnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F52013B0FB91C50023E584 /* ScreenStillnessTests.swift */; };
 		B775B92EED9EE3EF513396CC /* ProfilePhotoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E29A65B494434B6DA5FCB06 /* ProfilePhotoTests.swift */; };
 		B824D2C8D9F0980E34818C71 /* FoundationsEvidenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA855E3E176C6BEDBC52FF8 /* FoundationsEvidenceTests.swift */; };
 		B88577A9F4A297626D4214EF /* AgePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0842210529F831ACAB503110 /* AgePolicy.swift */; };
@@ -427,6 +428,7 @@
 		FD244D92677F5F621EF14D21 /* MirroredStoreBeforeCloudKitRemoval-manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 4EE2E5ADED41CD07B2B51647 /* MirroredStoreBeforeCloudKitRemoval-manifest.json */; };
 		FE50ABC79DA212D3B19A4EFF /* CDActiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1D81A736D3E4796A67F251 /* CDActiveSession.swift */; };
 		FE5591A1A718C7CE54724438 /* PaywallViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FCC155BC6E620FE3DD518CB /* PaywallViewModelTests.swift */; };
+		FE74FD61E614AF9E2C4FA8BF /* ScreenStillness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FC570BA5F3BABAFBE08D035 /* ScreenStillness.swift */; };
 		FE7B6DB630913126F61335FA /* RestorePurchasesStoreKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F44B8FBE64A6A2F43B80D862 /* RestorePurchasesStoreKitTests.swift */; };
 		FE869A965B45B657A580AC2E /* CoachViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E6A81E9CAAA5BFED4B29A1 /* CoachViewModelTests.swift */; };
 		FF28C9C1A5868A143C2C08AD /* VarietyLanguageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC7E12CAA18C77B3360EB44 /* VarietyLanguageTests.swift */; };
@@ -608,6 +610,7 @@
 		4EDFAE18743E3D46BF93CAC6 /* PremiumScreenClaimsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumScreenClaimsTests.swift; sourceTree = "<group>"; };
 		4EE2E5ADED41CD07B2B51647 /* MirroredStoreBeforeCloudKitRemoval-manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "MirroredStoreBeforeCloudKitRemoval-manifest.json"; sourceTree = "<group>"; };
 		4F42C98622E1661394DA848C /* Saved45MinuteBeginnerPushDay.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Saved45MinuteBeginnerPushDay.json; sourceTree = "<group>"; };
+		4FC570BA5F3BABAFBE08D035 /* ScreenStillness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenStillness.swift; sourceTree = "<group>"; };
 		50FB805792E19BBD08FFA9C1 /* AccountSignInPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSignInPanel.swift; sourceTree = "<group>"; };
 		5135D01BC73BB35DEFD3E587 /* TrainingRotationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingRotationTests.swift; sourceTree = "<group>"; };
 		513E1A72FB196CC2C95DE601 /* CoachViewEvidenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachViewEvidenceTests.swift; sourceTree = "<group>"; };
@@ -885,6 +888,7 @@
 		F4A475E54BF81899FCA16BF7 /* AppleAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleAuthService.swift; sourceTree = "<group>"; };
 		F7D6A843D6B4D44830EA09B4 /* WorkoutLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLog.swift; sourceTree = "<group>"; };
 		F7F07229EF0593580E71D7B7 /* CoachInjuryRoutingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachInjuryRoutingTests.swift; sourceTree = "<group>"; };
+		F9F52013B0FB91C50023E584 /* ScreenStillnessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenStillnessTests.swift; sourceTree = "<group>"; };
 		FCB1B6D01B0326161A0331E9 /* AdaptiveLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayout.swift; sourceTree = "<group>"; };
 		FCFF836C14C8DC7ED9DCB51F /* UITestLaunchGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestLaunchGuardTests.swift; sourceTree = "<group>"; };
 		FD0902559DEF25A9149E39D0 /* StatusBarBacking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarBacking.swift; sourceTree = "<group>"; };
@@ -1388,6 +1392,8 @@
 				A9075C50FB8C7B588AE32C4D /* SaveBarLargeTextLayoutTests.swift */,
 				5A82C17F6843BC4F770CEA8F /* SavedLongSessionResumeTests.swift */,
 				4457921384313AE075631568 /* ScaffoldTests.swift */,
+				4FC570BA5F3BABAFBE08D035 /* ScreenStillness.swift */,
+				F9F52013B0FB91C50023E584 /* ScreenStillnessTests.swift */,
 				E11AEB547E75AA4203A4733E /* ServiceContainerTests.swift */,
 				1CD1E11A5E5F6BA2587259DF /* SessionAssemblyTests.swift */,
 				C4EDA96043AD6CC6DDE81DF4 /* SessionCapGuardTests.swift */,
@@ -2042,6 +2048,8 @@
 				CED558A545EE0E3295F00846 /* SaveBarLargeTextLayoutTests.swift in Sources */,
 				D464B44DE479C8D877CEC3BC /* SavedLongSessionResumeTests.swift in Sources */,
 				59F1A03000C0D4DC459AD793 /* ScaffoldTests.swift in Sources */,
+				FE74FD61E614AF9E2C4FA8BF /* ScreenStillness.swift in Sources */,
+				B71128E19C3FEB6D8A7EFB76 /* ScreenStillnessTests.swift in Sources */,
 				2B9C1A24713A0F491E48ECA6 /* ServiceContainerTests.swift in Sources */,
 				575215208B032A64231FBF27 /* SessionAssemblyTests.swift in Sources */,
 				F105614392387FD40CE1116E /* SessionCapGuardTests.swift in Sources */,

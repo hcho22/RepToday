@@ -77,7 +77,7 @@ final class DarkAccentContrastEvidenceTests: XCTestCase {
             XCTFail("no hosted surface")
             return UIImage()
         }
-        HostedSurface.pump(for: 0.6)
+        HostedSurface.pumpUntilStill(upTo: 0.6)
         let image = HostedSurface.capture(root, size: size, afterScreenUpdates: true)
         let path = try EvidenceOutput.write(image, named: "\(name).png", for: story)
         print("DARK-ACCENT EVIDENCE: \(path)")

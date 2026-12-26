@@ -68,7 +68,7 @@ final class FixedTargetFinishCheckEvidenceTests: XCTestCase {
         for style in [UIUserInterfaceStyle.light, .dark] {
             let state = try await parkedOnTheLastSet()
             window = nil
-            let (_, hosted) = HostedSurface.host(
+            let (_, hosted) = await HostedSurface.host(
                 ActiveSessionView(resuming: state, user: MockPersistence.sampleUser),
                 size: size, settleFor: 1.5, style: style
             )
@@ -87,7 +87,7 @@ final class FixedTargetFinishCheckEvidenceTests: XCTestCase {
             XCTAssertFalse(read.contains("Standard Push-Up, \(note)"), "\(read)")
             XCTAssertTrue(read.contains(easeOff), "the header keeps its ease-off line for the push-up: \(read)")
 
-            HostedSurface.pump(for: 0.6)
+            HostedSurface.pumpUntilStill(upTo: 0.6, quietFor: ScreenStillness.arrival)
             let image = HostedSurface.capture(root, size: size, afterScreenUpdates: true)
             let path = try EvidenceOutput.write(
                 image, named: "06-couldnt-finish-\(style == .dark ? "dark" : "light").png", for: EvidenceOutput.Story.fixedTargets

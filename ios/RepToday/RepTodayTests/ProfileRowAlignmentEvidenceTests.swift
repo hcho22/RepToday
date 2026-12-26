@@ -129,7 +129,7 @@ final class ProfileRowAlignmentEvidenceTests: XCTestCase {
         for (index, element) in elements.enumerated() {
             if !visible.contains(element.accessibilityFrame), let scrollView {
                 scrollView.scrollRectToVisible(scrollView.convert(element.accessibilityFrame, from: nil), animated: false)
-                HostedSurface.pump(for: 0.3)
+                HostedSurface.pumpUntilStill(upTo: 0.3)
             }
             let frame = AccessibilityTree.elements(in: root)[index].accessibilityFrame
             XCTAssertTrue(visible.contains(frame),

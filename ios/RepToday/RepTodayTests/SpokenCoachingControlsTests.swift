@@ -64,6 +64,7 @@ final class SpokenCoachingControlsTests: XCTestCase {
     /// was left on by an earlier Premium period.
     func testAFreeUserSeesAndHearsNothingOfTheVoiceInAWorkout() throws {
         let (root, voice, _) = try hostPlayer(premium: false, isOn: true)
+        HostedSurface.pump(for: 1) // longer than the voice takes to say its first line to a Premium user
 
         XCTAssertNotNil(AccessibilityTree.element(labeled: "Pause session", in: root), "the workout is not on screen")
         XCTAssertNil(speakerButton(in: root))
@@ -169,7 +170,6 @@ final class SpokenCoachingControlsTests: XCTestCase {
     private func host<V: View>(_ view: V) -> UIView {
         let hosted = HostedSurface.host(view, size: CGSize(width: 393, height: 852))
         windows.append(hosted.window)
-        HostedSurface.pump(for: 1)
         return hosted.host.view
     }
 

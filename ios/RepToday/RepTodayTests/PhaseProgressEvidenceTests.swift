@@ -136,7 +136,7 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         XCTAssertEqual(viewModel.phaseProgress?.hasEarnedStrength, false)
 
         let layoutSize = CGSize(width: 393, height: 3400)
-        let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
+        let (host, hostedWindow) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
         window = hostedWindow
 
         // The consistency signal: five of the eight-week window.
@@ -184,7 +184,7 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         XCTAssertTrue(appState.shouldShowFoundationsUpdateNote)
 
         let layoutSize = CGSize(width: 393, height: 3400)
-        let (host, hostedWindow) = HostedSurface.host(
+        let (host, hostedWindow) = await HostedSurface.host(
             ProgressTabView(viewModel: viewModel).environment(appState), size: layoutSize
         )
         window = hostedWindow
@@ -211,7 +211,7 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         let sessionsOnly = Int(try XCTUnwrap(viewModel.phaseProgress).currentScore.rounded())
         XCTAssertGreaterThan(withActivities, sessionsOnly)
 
-        let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: CGSize(width: 393, height: 3400))
+        let (host, hostedWindow) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: CGSize(width: 393, height: 3400))
         window = hostedWindow
         XCTAssertTrue(labelsContain("Consistency \(withActivities)."), "tree reads \(labels())")
         XCTAssertTrue(labelsContain("Session consistency \(sessionsOnly),"), "tree reads \(labels())")
@@ -244,7 +244,7 @@ final class PhaseProgressEvidenceTests: XCTestCase {
         XCTAssertEqual(viewModel.phaseProgress.map { Int($0.currentScore.rounded()) }, 78)
 
         let layoutSize = CGSize(width: 393, height: 3400)
-        let (host, hostedWindow) = HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
+        let (host, hostedWindow) = await HostedSurface.host(ProgressTabView(viewModel: viewModel), size: layoutSize)
         window = hostedWindow
         XCTAssertTrue(
             labelsContain("Session consistency 78, building toward 80+. 2\u{00A0}sessions a week holds the bar."),

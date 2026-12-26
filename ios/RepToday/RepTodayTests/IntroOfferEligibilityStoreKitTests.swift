@@ -63,7 +63,7 @@ final class IntroOfferEligibilityStoreKitTests: XCTestCase {
     private func paywallLabels(capturing name: String) async throws -> [String] {
         let size = CGSize(width: 393, height: 900)
         let model = PaywallViewModel(subscriptionService: StoreKitSubscriptionService(facade: LiveStoreKitFacade()))
-        let (host, window) = HostedSurface.host(PaywallView(viewModel: model), size: size)
+        let (host, window) = await HostedSurface.host(PaywallView(viewModel: model), size: size)
         defer { _ = (host, window) }
         try await HostedSurface.settle(until: {
             AccessibilityTree.labels(in: host.view).contains { $0.contains("/ year") }

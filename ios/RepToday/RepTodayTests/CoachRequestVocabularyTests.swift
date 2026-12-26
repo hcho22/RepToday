@@ -98,7 +98,7 @@ final class CoachRequestVocabularyTests: XCTestCase {
             await viewModel.load()
             XCTAssertTrue(viewModel.isPremium, "\(mix.name): the deep layer is Premium-only")
 
-            let (host, window) = HostedSurface.host(
+            let (host, window) = await HostedSurface.host(
                 ProgressTabView(viewModel: viewModel), size: CGSize(width: 393, height: 4600)
             )
             defer { HostedSurface.dismantle(window) }

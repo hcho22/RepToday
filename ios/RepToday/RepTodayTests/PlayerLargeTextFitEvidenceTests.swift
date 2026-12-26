@@ -77,14 +77,14 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
             let engine = OnDeviceWorkoutEngine(exerciseService: try MockExerciseService())
             host(ActiveSessionView(workout: session, workoutEngine: engine, user: user()), .light, size: size)
             XCTAssertTrue(pump(until: { self.labels().contains("Stop hold") }, timeout: 5), "\(size): no running hold; \(labels())")
-            HostedSurface.pump(for: 0.5)
+            HostedSurface.pumpUntilStill(upTo: 0.5)
             scrollPlayerToEnd()
             let running = try XCTUnwrap(frame(of: "Stop hold"))
             let inRowWhileRunning = rowMembership(below: running)
 
             activate("Stop hold")
             XCTAssertTrue(pump(until: { self.labels().contains("Start hold") }, timeout: 5), "\(size): the hold did not stop; \(labels())")
-            HostedSurface.pump(for: 0.5)
+            HostedSurface.pumpUntilStill(upTo: 0.5)
             scrollPlayerToEnd()
             let stopped = try XCTUnwrap(frame(of: "Start hold"))
             XCTAssertEqual(stopped.minY, running.minY, accuracy: 0.5, "\(size): the primary action moved when the hold stopped")
@@ -149,7 +149,7 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
                 host(ActiveSessionView(workout: session, workoutEngine: engine, user: user()), .dark, size: size)
                 XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix(ring) } }, timeout: 5),
                               "\(look): no running countdown; tree reads \(labels())", file: file, line: line)
-                HostedSurface.pump(for: 0.5)
+                HostedSurface.pumpUntilStill(upTo: 0.5)
 
                 XCTAssertEqual(scrollView()?.contentOffset.y ?? 0, 0, accuracy: 0.5, "\(look): the player opened scrolled", file: file, line: line)
                 // Found by its prefix: the label carries the remaining seconds, which change as it runs.
@@ -166,8 +166,9 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
     /// For each secondary control, with the player scrolled to its end, whether it sits in the pinned
     /// row below `primary` rather than in the scrolling column.
     private func rowMembership(below primary: CGRect) -> [String: Bool] {
-        Dictionary(uniqueKeysWithValues: secondaryTitles.keys.compactMap { label in
-            frame(of: label).map { (label, $0.minY >= primary.maxY - 0.5) }
+        let tree = elements()
+        return Dictionary(uniqueKeysWithValues: secondaryTitles.keys.compactMap { label in
+            frame(of: label, in: tree).map { (label, $0.minY >= primary.maxY - 0.5) }
         })
     }
 
@@ -183,15 +184,16 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
                 host(ActiveSessionView(workout: session, workoutEngine: engine, user: user()), style, size: size, weight: weight)
                 XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix(ring) } }, timeout: 5),
                               "\(look): no running countdown; tree reads \(labels())", file: file, line: line)
-                HostedSurface.pump(for: 0.5) // let the card settle on its fitted height
+                HostedSurface.pumpUntilStill(upTo: 0.5) // let the card settle on its fitted height
 
-                let secondary = secondaryTitles.keys.filter { frame(of: $0) != nil }
+                let opened = elements()
+                let secondary = secondaryTitles.keys.filter { frame(of: $0, in: opened) != nil }
                 XCTAssertTrue(secondary.contains("Swap this exercise") && secondary.count >= 3, "\(look): missing secondary controls; tree reads \(labels())", file: file, line: line)
                 for label in secondary {
-                    assertNoWordBreak(label, look, file: file, line: line)
+                    assertNoWordBreak(label, in: opened, look, file: file, line: line)
                 }
                 if size == .large, weight == nil {
-                    let rows = Set(secondary.compactMap { frame(of: $0)?.minY.rounded() })
+                    let rows = Set(secondary.compactMap { frame(of: $0, in: opened)?.minY.rounded() })
                     XCTAssertEqual(rows.count, 1, "\(look): the default size keeps the secondary controls in one row", file: file, line: line)
                 }
                 if captured.contains(size) { try capture("\(name)-\(look)", style) }
@@ -199,11 +201,12 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
                 // Scrolled to the end, every control - the pinned ones and any the column carries - is
                 // on screen, whole, and clear of every other.
                 scrollPlayerToEnd()
+                let scrolled = elements()
                 let controls = ["End session", "Pause session", primary] + secondary
-                assertOnScreenAndApart(controls, look, file: file, line: line)
-                if let visible = visibleScrollArea(), let pinned = frame(of: primary) {
+                assertOnScreenAndApart(controls, in: scrolled, look, file: file, line: line)
+                if let visible = visibleScrollArea(), let pinned = frame(of: primary, in: scrolled) {
                     for label in secondary {
-                        guard let control = frame(of: label) else { continue }
+                        guard let control = frame(of: label, in: scrolled) else { continue }
                         let inColumn = visible.insetBy(dx: 0, dy: -0.5).contains(control)
                         let inPinnedRow = control.minY >= pinned.maxY - 0.5
                         XCTAssertTrue(inColumn || inPinnedRow,
@@ -241,11 +244,12 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
                 XCTAssertTrue(pump(until: { self.labels().contains("Done") }, timeout: 5), "\(look): \(labels())")
                 activate("Done")
                 XCTAssertTrue(pump(until: { self.labels().contains("Skip rest") }, timeout: 5), "\(look): no rest; \(labels())")
-                HostedSurface.pump(for: 0.5)
+                HostedSurface.pumpUntilStill(upTo: 0.5)
 
                 let extend = "Extend rest by \(ActiveSessionViewModel.restExtension) seconds"
-                assertOnScreenAndApart(["End session", "Pause session", extend, "Skip rest"], look)
-                if let skip = frame(of: "Skip rest"), let more = frame(of: extend) {
+                let tree = elements()
+                assertOnScreenAndApart(["End session", "Pause session", extend, "Skip rest"], in: tree, look)
+                if let skip = frame(of: "Skip rest", in: tree), let more = frame(of: extend, in: tree) {
                     for (control, title) in [(skip, "Skip rest"), (more, "+\(ActiveSessionViewModel.restExtension)s")] {
                         let needed = ActiveSessionView.textWidth(title, style: .sessionSecondaryButton, size: size, weight: weight)
                         XCTAssertGreaterThanOrEqual(control.width, needed, "\(look): \"\(title)\" is wider than its button", file: #filePath, line: #line)
@@ -266,8 +270,8 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
     // MARK: - Assertions
 
     /// Every control is inside the screen below the status bar and overlaps no other.
-    private func assertOnScreenAndApart(_ labels: [String], _ look: String, file: StaticString = #filePath, line: UInt = #line) {
-        let frames = labels.compactMap { label in frame(of: label).map { (label, $0) } }
+    private func assertOnScreenAndApart(_ labels: [String], in tree: [NSObject], _ look: String, file: StaticString = #filePath, line: UInt = #line) {
+        let frames = labels.compactMap { label in frame(of: label, in: tree).map { (label, $0) } }
         XCTAssertEqual(frames.count, labels.count, "\(look): missing controls; tree reads \(self.labels())", file: file, line: line)
         for (label, control) in frames {
             XCTAssertGreaterThanOrEqual(control.minY, statusBar - 0.5, "\(look): \"\(label)\" runs above the screen at \(control)", file: file, line: line)
@@ -284,8 +288,8 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
 
     /// A secondary control is at least as wide as the longest word of its title, so the word is never
     /// broken across lines.
-    private func assertNoWordBreak(_ label: String, _ look: String, file: StaticString, line: UInt) {
-        guard let control = frame(of: label), let title = secondaryTitles[label] else { return }
+    private func assertNoWordBreak(_ label: String, in tree: [NSObject], _ look: String, file: StaticString, line: UInt) {
+        guard let control = frame(of: label, in: tree), let title = secondaryTitles[label] else { return }
         let longest = ActiveSessionView.longestWordWidth(title, size: hostedSize, weight: hostedWeight)
         XCTAssertGreaterThanOrEqual(control.width, longest - 0.01, "\(look): \"\(title)\" breaks a word in its \(control.width) pt control", file: file, line: line)
     }
@@ -355,17 +359,22 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
         return AccessibilityTree.labels(in: root)
     }
 
-    /// An element's frame in the hosted window's own coordinates.
-    private func frame(of label: String) -> CGRect? {
-        guard let root = root(), let origin = window?.frame.origin,
-              let frame = AccessibilityTree.element(labeled: label, in: root)?.accessibilityFrame else { return nil }
-        return frame.offsetBy(dx: -origin.x, dy: -origin.y)
+    /// The accessibility elements of the screen as it is once still. Assertions over one screen look their
+    /// labels up in one reading, because each reading waits for the screen to be still again.
+    private func elements() -> [NSObject] {
+        guard let root = root() else { return [] }
+        return AccessibilityTree.elements(in: root)
     }
 
-    /// The frame of the element whose label satisfies `predicate`, in the hosted window's coordinates.
-    private func frame(where predicate: (String) -> Bool) -> CGRect? {
-        guard let root = root(), let origin = window?.frame.origin,
-              let frame = AccessibilityTree.element(whereLabel: predicate, in: root)?.accessibilityFrame else { return nil }
+    /// An element's frame in the hosted window's own coordinates, from `tree` or a reading of its own.
+    private func frame(of label: String, in tree: [NSObject]? = nil) -> CGRect? {
+        frame(where: { $0 == label }, in: tree)
+    }
+
+    /// The same for the first element whose label satisfies `predicate`.
+    private func frame(where predicate: (String) -> Bool, in tree: [NSObject]? = nil) -> CGRect? {
+        let element = (tree ?? elements()).first { $0.accessibilityLabel.map(predicate) ?? false }
+        guard let origin = window?.frame.origin, let frame = element?.accessibilityFrame else { return nil }
         return frame.offsetBy(dx: -origin.x, dy: -origin.y)
     }
 
@@ -403,12 +412,12 @@ final class PlayerLargeTextFitEvidenceTests: XCTestCase {
         guard let scroll = scrollView() else { return }
         let end = max(0, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
         scroll.setContentOffset(CGPoint(x: 0, y: end), animated: false)
-        HostedSurface.pump(for: 0.4)
+        HostedSurface.pumpUntilStill(upTo: 0.4)
     }
 
     private func capture(_ name: String, _ style: UIUserInterfaceStyle) throws {
         guard let root = root() else { return XCTFail("no hosted surface") }
-        HostedSurface.pump(for: 0.3)
+        HostedSurface.pumpUntilStill(upTo: 0.3)
         let image = HostedSurface.capture(root, size: screen, afterScreenUpdates: true)
         _ = try EvidenceOutput.write(image, named: "\(name).png", for: story)
     }

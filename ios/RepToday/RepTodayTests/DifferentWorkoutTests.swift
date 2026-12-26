@@ -135,8 +135,10 @@ final class DifferentWorkoutTests: XCTestCase {
     }
 
     /// The default session followed by `presses` Different workout presses, folded exactly as the Ready
-    /// Screen folds them.
-    private func sequence(_ scenario: Scenario, minutes: Int, presses: Int, library: [Exercise]) -> [Workout] {
+    /// Screen folds them - or by fewer `untilItCycles`: up to the press that first shows the default again.
+    private func sequence(
+        _ scenario: Scenario, minutes: Int, presses: Int, untilItCycles: Bool = false, library: [Exercise]
+    ) -> [Workout] {
         var variation = SessionVariation.none
         var shown = assemble(scenario, minutes: minutes, variation: variation, library: library)
         var result = [shown]
@@ -144,6 +146,7 @@ final class DifferentWorkoutTests: XCTestCase {
             variation = variation.advanced(past: shown)
             shown = assemble(scenario, minutes: minutes, variation: variation, library: library)
             result.append(shown)
+            if untilItCycles, content(shown) == content(result[0]) { break }
         }
         return result
     }
@@ -265,7 +268,7 @@ final class DifferentWorkoutTests: XCTestCase {
         let library = try await library()
         for scenario in scenarios(library: library) {
             for minutes in lengths {
-                let presses = sequence(scenario, minutes: minutes, presses: pressCap, library: library)
+                let presses = sequence(scenario, minutes: minutes, presses: pressCap, untilItCycles: true, library: library)
                 let label = "\(scenario.name) \(minutes) min"
                 XCTAssertNotEqual(
                     SessionVariation.exerciseIds(in: presses[1]),
@@ -288,7 +291,7 @@ final class DifferentWorkoutTests: XCTestCase {
         for scenario in scenarios(library: library) {
             for minutes in lengths {
                 let label = "\(scenario.name) \(minutes) min"
-                let probe = sequence(scenario, minutes: minutes, presses: pressCap, library: library)
+                let probe = sequence(scenario, minutes: minutes, presses: pressCap, untilItCycles: true, library: library)
                 let cycle = try XCTUnwrap(cycleIndex(of: probe), "\(label): never cycled back")
                 let twice = sequence(scenario, minutes: minutes, presses: 2 * cycle + 1, library: library)
                 for index in 0...cycle {
