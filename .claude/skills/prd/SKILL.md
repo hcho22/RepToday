@@ -1,6 +1,6 @@
 ---
 name: prd
-description: 'Generate a Product Requirements Document (PRD) for a new feature. Use when planning a feature, starting a new project, or when asked to create a PRD. Triggers on: create a prd, write prd for, plan this feature, requirements for, spec out.'
+description: 'Generate a Product Requirements Document (PRD) for a new feature. Use when planning a feature, starting a new project, or when asked to create a PRD. Triggers on: create a prd, write the prd, write prd for, plan this feature, requirements for, spec out.'
 ---
 
 # PRD Generator
@@ -11,11 +11,11 @@ Create detailed Product Requirements Documents that are clear, actionable, and s
 
 ## The Job
 
-1. **Read `memory.md`** (in this skill's folder) and apply every learning it records.
-2. Review the latest discussion after running /grill-me
-3. Generate a structured PRD based on discussion.
-4. Save to `.claude/agent/tasks/prd-[feature-name].md`
-5. **Update `memory.md`** with anything new you learned this session (see "Learning" below).
+1. **Read `MEMORY.md`** (in this skill's folder) and apply every learning it records.
+2. Review the discussion that led here (a /grill-me interview when there was one) and check every code fact it states against the current code.
+3. Generate the PRD from it. Anything it left undecided goes under Open Questions with a marked recommendation, never into an acceptance criterion.
+4. Save to `.claude/agent/tasks/prd-<slug>_<YYMMDD>.md` (kebab-case slug, the date it is written)
+5. **Update `MEMORY.md`** with anything new you learned this session (see "Learning" below).
 
 **Important:** Do NOT start implementing. Just create the PRD.
 
@@ -46,7 +46,7 @@ Each story should be small enough to implement in one focused session.
 **Format:**
 
 ```markdown
-### US-001: [Title]
+### US-XX01: [Title]
 
 **Description:** As a [user], I want [feature] so that [benefit].
 
@@ -54,8 +54,8 @@ Each story should be small enough to implement in one focused session.
 
 - [ ] Specific verifiable criterion
 - [ ] Another criterion
-- [ ] Typecheck/lint passes
-- [ ] **[UI stories only]** Verify in browser using dev-browser skill
+- [ ] The unit suites that cover it pass
+- [ ] **[Screens only]** Verify in iOS Simulator (a website story: in a browser at 390 px and at a desktop width)
 
 **Validation Test:**
 
@@ -70,8 +70,9 @@ Each story should be small enough to implement in one focused session.
 **Important:**
 
 - Acceptance criteria must be verifiable, not vague. "Works correctly" is bad. "Button shows confirmation dialog before deleting" is good.
-- **For any story with UI changes:** Always include "Verify in browser using dev-browser skill" as acceptance criteria. This ensures visual verification of frontend work.
-- **Every user story must include a Validation Test.** This is a short, concrete, manually runnable test that proves the story works end-to-end. It should describe the setup, steps, expected result, and what failure looks like. Think of it as a mini QA script — specific enough that anyone (including an AI agent) can execute it without guessing.
+- **For any story that changes a screen:** always include "Verify in iOS Simulator" in its acceptance criteria. A website story (`gtm/03-site`) is verified in a browser instead.
+- **`US-XX`:** pick a prefix no other story uses; `grep -rhoE "US-[A-Z]+" .claude/agent/tasks docs | sort | uniq -c` lists the ones taken.
+- **Every user story must include a Validation Test.** This is a short, concrete, manually runnable test that proves the story works end-to-end. It should describe the setup, steps, expected result, and what failure looks like. Think of it as a mini QA script, specific enough that anyone (including an AI agent) can execute it without guessing.
 
 ### 4. Functional Requirements
 
@@ -127,152 +128,41 @@ The PRD reader may be a junior developer or AI agent. Therefore:
 
 - **Format:** Markdown (`.md`)
 - **Location:** `.claude/agent/tasks/`
-- **Filename:** `prd-[feature-name].md` (kebab-case)
+- **Filename:** `prd-<slug>_<YYMMDD>.md`
 
 ---
 
-## Example PRD
+## Example story
 
 ```markdown
-# PRD: Task Priority System
+### US-PH02: Remove the profile photo
 
-## Introduction
-
-Add priority levels to tasks so users can focus on what matters most. Tasks can be marked as high, medium, or low priority, with visual indicators and filtering to help users manage their workload effectively.
-
-## Goals
-
-- Allow assigning priority (high/medium/low) to any task
-- Provide clear visual differentiation between priority levels
-- Enable filtering and sorting by priority
-- Default new tasks to medium priority
-
-## User Stories
-
-### US-001: Add priority field to database
-
-**Description:** As a developer, I need to store task priority so it persists across sessions.
+**Description:** As a signed-in user, I want to remove my photo so that my account shows my initials again.
 
 **Acceptance Criteria:**
 
-- [ ] Add priority column to tasks table: 'high' | 'medium' | 'low' (default 'medium')
-- [ ] Generate and run migration successfully
-- [ ] Typecheck passes
+- [ ] The photo's menu has "Remove photo" only while a photo is set
+- [ ] Removing asks once before it deletes, and names what is lost
+- [ ] With no network the photo stays and the screen says it was not removed
+- [ ] The unit suites that cover it pass
+- [ ] Verify in iOS Simulator
 
 **Validation Test:**
 
-- **Setup:** Clean database with existing tasks table
+- **Setup:** A signed-in account with a photo set
 - **Steps:**
-  1. Run the migration
-  2. Insert a new task without specifying priority
-  3. Insert a task with priority set to 'high'
-  4. Query both tasks
-- **Expected Result:** First task has priority 'medium' (default). Second task has priority 'high'. No errors.
-- **Failure Indicator:** Migration fails, default is missing, or column rejects valid values
-
-### US-002: Display priority indicator on task cards
-
-**Description:** As a user, I want to see task priority at a glance so I know what needs attention first.
-
-**Acceptance Criteria:**
-
-- [ ] Each task card shows colored priority badge (red=high, yellow=medium, gray=low)
-- [ ] Priority visible without hovering or clicking
-- [ ] Typecheck passes
-- [ ] Verify in browser using dev-browser skill
-
-**Validation Test:**
-
-- **Setup:** Three tasks exist, one at each priority level (high, medium, low)
-- **Steps:**
-  1. Open the task list page
-  2. Inspect each task card visually
-- **Expected Result:** High-priority task shows a red badge, medium shows yellow, low shows gray. Badges are visible without interaction.
-- **Failure Indicator:** Badges are missing, wrong color, or only appear on hover
-
-### US-003: Add priority selector to task edit
-
-**Description:** As a user, I want to change a task's priority when editing it.
-
-**Acceptance Criteria:**
-
-- [ ] Priority dropdown in task edit modal
-- [ ] Shows current priority as selected
-- [ ] Saves immediately on selection change
-- [ ] Typecheck passes
-- [ ] Verify in browser using dev-browser skill
-
-**Validation Test:**
-
-- **Setup:** A task exists with priority 'low'
-- **Steps:**
-  1. Open the task edit modal for the task
-  2. Confirm the priority dropdown shows 'low' selected
-  3. Change priority to 'high'
-  4. Close and reopen the modal
-- **Expected Result:** Dropdown updates immediately on selection. After reopening, 'high' is the selected value. Database reflects the change.
-- **Failure Indicator:** Dropdown doesn't show current value, change doesn't persist, or requires a separate save action
-
-### US-004: Filter tasks by priority
-
-**Description:** As a user, I want to filter the task list to see only high-priority items when I'm focused.
-
-**Acceptance Criteria:**
-
-- [ ] Filter dropdown with options: All | High | Medium | Low
-- [ ] Filter persists in URL params
-- [ ] Empty state message when no tasks match filter
-- [ ] Typecheck passes
-- [ ] Verify in browser using dev-browser skill
-
-**Validation Test:**
-
-- **Setup:** Tasks exist at all three priority levels
-- **Steps:**
-  1. Open the task list (default filter: All)
-  2. Select 'High' from the filter dropdown
-  3. Copy the current URL and open it in a new tab
-  4. Change filter to a priority with no matching tasks
-- **Expected Result:** Step 2 shows only high-priority tasks. Step 3 loads with the High filter already applied. Step 4 shows an empty state message (not a blank page).
-- **Failure Indicator:** Filter doesn't hide tasks, URL doesn't preserve filter, or empty state is missing
-
-## Functional Requirements
-
-- FR-1: Add `priority` field to tasks table ('high' | 'medium' | 'low', default 'medium')
-- FR-2: Display colored priority badge on each task card
-- FR-3: Include priority selector in task edit modal
-- FR-4: Add priority filter dropdown to task list header
-- FR-5: Sort by priority within each status column (high to medium to low)
-
-## Non-Goals
-
-- No priority-based notifications or reminders
-- No automatic priority assignment based on due date
-- No priority inheritance for subtasks
-
-## Technical Considerations
-
-- Reuse existing badge component with color variants
-- Filter state managed via URL search params
-- Priority stored in database, not computed
-
-## Success Metrics
-
-- Users can change priority in under 2 clicks
-- High-priority tasks immediately visible at top of lists
-- No regression in task list performance
-
-## Open Questions
-
-- Should priority affect task ordering within a column?
-- Should we add keyboard shortcuts for priority changes?
+  1. Open Profile, Account and press the photo
+  2. Choose "Remove photo", then confirm
+  3. Close the app and open Account again
+- **Expected Result:** The initials replace the photo at once and are still there after step 3.
+- **Failure Indicator:** The old photo comes back after a relaunch, or it goes without asking
 ```
 
 ---
 
-## Learning (update `memory.md`)
+## Learning (update `MEMORY.md`)
 
-This skill gets better over time by recording what it learns in `memory.md` (same folder as this file).
+This skill gets better over time by recording what it learns in `MEMORY.md` (same folder as this file).
 
 **After finishing each PRD, ask yourself:**
 
@@ -282,7 +172,7 @@ This skill gets better over time by recording what it learns in `memory.md` (sam
 
 **Keep it tight:** one durable lesson per entry, 1-3 lines, only things that generalize to future PRDs.
 Update an existing entry instead of duplicating, and delete anything that turns out to be wrong.
-If nothing new was learned, leave `memory.md` unchanged.
+If nothing new was learned, leave `MEMORY.md` unchanged.
 
 ---
 
@@ -290,11 +180,11 @@ If nothing new was learned, leave `memory.md` unchanged.
 
 Before saving the PRD:
 
-- [ ] Asked clarifying questions with lettered options
-- [ ] Incorporated user's answers
+- [ ] Asked what only the user can decide, with lettered options; when nobody is there to answer, each is an Open Question with a recommendation
 - [ ] User stories are small and specific
 - [ ] Each user story has a Validation Test with setup, steps, expected result, and failure indicator
 - [ ] Functional requirements are numbered and unambiguous
 - [ ] Non-goals section defines clear boundaries
-- [ ] Saved to `.claude/agent/tasks/prd-[feature-name].md`
-- [ ] Read `memory.md` at the start, and updated it with any new tools/habits/mistakes learned
+- [ ] Every story that changes a screen is verified in the iOS Simulator
+- [ ] Saved to `.claude/agent/tasks/prd-<slug>_<YYMMDD>.md`
+- [ ] Read `MEMORY.md` at the start, and updated it with any new tools/habits/mistakes learned
