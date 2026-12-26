@@ -117,11 +117,20 @@ extension SyncStore {
     }
 }
 
+/// Where one upload left the account's change counter.
+struct SyncPushResult: Equatable, Sendable {
+    /// The counter after the upload.
+    let serverSeq: Int
+    /// How many of the uploaded changes the account stored. Each one took exactly one number.
+    let applied: Int
+}
+
 /// The account backend (`ConvexSyncRemote`).
 protocol SyncRemote: Sendable {
     /// Uploads changes that have content. Every change the backend answers for is settled, whatever
     /// the outcome (`applied`, `unchanged`, or `stale` when the account already holds a newer one).
-    func push(_ changes: [PendingSyncChange]) async throws
+    /// Returns `nil` when the upload was stored but the answer does not say what it did to the counter.
+    func push(_ changes: [PendingSyncChange]) async throws -> SyncPushResult?
     /// The account's records written after `since`.
     func pull(since: Int, limit: Int) async throws -> SyncPullPage
     /// Deletes the account's server data and its sign-in identity (`accounts:deleteAccount`). Once it

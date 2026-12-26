@@ -239,6 +239,49 @@ describe("push: idempotent by record id, newest change wins", () => {
   });
 });
 
+describe("the change counter: one number per applied change", () => {
+  const everyTable = (clientUpdatedAt: number, payload: string, focusAreas: string[]): SyncChange[] => [
+    profile(clientUpdatedAt, payload, focusAreas),
+    { table: "sessionPolicy", recordId: "local-user-1", clientUpdatedAt, payload },
+    log(LOG_ID, clientUpdatedAt, payload),
+    { table: "outsideActivity", recordId: "A1", clientUpdatedAt, deleted: false, payload, date: 100 },
+    { table: "customWorkout", recordId: "W1", clientUpdatedAt, deleted: false, payload },
+  ];
+
+  // Intent: the app skips the download after an upload when the answer's `serverSeq` minus its `applied`
+  // outcomes equals the app's own cursor, because then nobody else wrote. An applied change that took no
+  // number would hide another device's write, which this device would then skip for good. A number too many
+  // would bring the needless download back.
+  test("serverSeq rises by exactly the number of applied outcomes, in every table", async () => {
+    const t = convexTest(schema, modules);
+    const pushes: [name: string, changes: SyncChange[], outcomes: string[]][] = [
+      ["a first write", everyTable(10, '{"v":1}', ["chest"]), Array(5).fill("applied")],
+      ["a newer write, Focus Areas changed too", everyTable(20, '{"v":2}', ["abs", "legs"]), Array(5).fill("applied")],
+      ["Focus Areas changed alone", [profile(20, '{"v":2}', ["chest"])], ["applied"]],
+      ["a replay", everyTable(20, '{"v":2}', ["chest"]), Array(5).fill("unchanged")],
+      ["an older write", everyTable(5, '{"v":0}', ["legs"]), Array(5).fill("stale")],
+      [
+        "all three outcomes in one push, with deletions",
+        [
+          log("L2", 30),
+          log(LOG_ID, 20, '{"v":2}'),
+          { table: "sessionPolicy", recordId: "local-user-1", clientUpdatedAt: 5, payload: '{"v":0}' },
+          { table: "outsideActivity", recordId: "A1", clientUpdatedAt: 30, deleted: true },
+          { table: "customWorkout", recordId: "W1", clientUpdatedAt: 30, deleted: true },
+        ],
+        ["applied", "unchanged", "stale", "applied", "applied"],
+      ],
+    ];
+    let expected = 0;
+    for (const [name, changes, outcomes] of pushes) {
+      const answer = await t.withIdentity(ALICE).mutation(api.sync.push, { changes });
+      expect(answer.results.map((result) => result.outcome), name).toEqual(outcomes);
+      expected += outcomes.filter((outcome) => outcome === "applied").length;
+      expect(answer.serverSeq, name).toBe(expected);
+    }
+  });
+});
+
 describe("pull: an ordered cursor over the owner's changes", () => {
   test("pages through every change exactly once, oldest first", async () => {
     const t = convexTest(schema, modules);
