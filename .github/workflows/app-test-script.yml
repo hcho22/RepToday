@@ -1,0 +1,29 @@
+name: App test script
+
+# Runs tools/ios-test.sh, which tests the app on a developer's Mac, against stand-ins for Xcode, over the
+# project's real test sources. It is not a job in ci.yml because every edit of that file starts all three
+# Mac jobs, and a pull request waits for those Macs.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/app-test-script.yml
+      - tools/ios-test.sh
+      - tools/test-ios-test.sh
+      - ios/RepToday/RepTodayTests/**
+      - ios/RepToday/RepTodayUITests/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-test-script:
+    name: App test script (offline stand-ins)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the script that runs the app's tests on a Mac
+        run: bash tools/test-ios-test.sh

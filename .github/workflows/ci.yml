@@ -21,8 +21,6 @@ name: CI
 #                   typecheck + vitest.
 #   waitlist (ubuntu) - the Waitlist contract file, anonymous-view checker, landing-page checks, Mac-side tooling
 #                    and the address-boundary guard (no Xcode).
-#   app-test-script (ubuntu) - tools/ios-test.sh, which runs the app's tests on a developer's Mac, against
-#                    stand-ins for Xcode.
 #   ios   (macos)  - the iOS app: xcodebuild build + unit tests, plus a build-only
 #                    compile of the XCUITest scheme (Xcode 26.3, iOS 18 simulator).
 #   ios-26 (macos) - the same build + unit tests + XCUITest compile on Xcode 26.5
@@ -425,12 +423,3 @@ jobs:
             -derivedDataPath "$DERIVED_DATA_PATH" \
             $SIGNING_FLAGS \
             build-for-testing
-
-  app-test-script:
-    name: App test script (offline stand-ins)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - name: Test the script that runs the app's tests on a Mac
-        run: bash tools/test-ios-test.sh
