@@ -224,6 +224,19 @@ final class CoachViewModel {
         }
         // Only the first load shows the spinner (`access` starts at `.loading`): returning to the tab
         // re-checks with the known state still on screen until the answer arrives.
+        //
+        // A first load asks for the conversation while the status is still out, once StoreKit here says
+        // Premium. With a conversation on screen it does not: a card answered or a message sent meanwhile
+        // would be undone here by the older history.
+        let early = EarlyHistory()
+        let earlyRead = access == .loading && messages.isEmpty && unrecordedOutcomes.isEmpty ? Task {
+            guard await hasLocalPremium(), !Task.isCancelled else { return }
+            early.request = Task { try? await coach.history() }
+        } : nil
+        defer {
+            earlyRead?.cancel()
+            early.request?.cancel()
+        }
         do {
             var status = try await entitlements.status()
             if !status.premium, await hasLocalPremium() {
@@ -263,7 +276,15 @@ final class CoachViewModel {
             access = messages.isEmpty ? .offline : access
             return
         }
-        await loadHistory(coach)
+        // A StoreKit read still out is neither waited for nor allowed to ask later.
+        earlyRead?.cancel()
+        await loadHistory(coach, early: early.request)
+    }
+
+    /// Holds the history request of a first load; empty until StoreKit has said Premium.
+    @MainActor
+    private final class EarlyHistory {
+        var request: Task<[CoachMessage]?, Never>?
     }
 
     /// Restore Purchases, from the preview or the "not confirmed" state: StoreKit sync, then link, then
@@ -300,7 +321,8 @@ final class CoachViewModel {
         return premiumAuthority.subscription.tier == .premium
     }
 
-    private func loadHistory(_ coach: any CoachServiceProtocol) async {
+    /// `early` is the request a first load already sent; one that failed is asked again.
+    private func loadHistory(_ coach: any CoachServiceProtocol, early: Task<[CoachMessage]?, Never>?) async {
         isLoadingHistory = messages.isEmpty
         defer { isLoadingHistory = false }
         if library.isEmpty, let exercises = try? await exerciseService.exercises() {
@@ -310,7 +332,9 @@ final class CoachViewModel {
             trainer = Trainer.effective(for: user.profile)
         }
         await sendUnrecordedOutcomes()
-        if let history = try? await coach.history() {
+        var history = await early?.value
+        if history == nil { history = try? await coach.history() }
+        if let history {
             messages = history
             for outcome in unrecordedOutcomes {
                 setStatus(outcome.status, for: outcome.proposalId, in: outcome.messageId)
