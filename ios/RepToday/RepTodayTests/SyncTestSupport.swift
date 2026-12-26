@@ -36,6 +36,9 @@ actor FakeAccountServer: SyncRemote {
     private var offlineError: SyncRemoteError?
     /// How long each push waits before answering, as on a slow connection.
     private var pushDelay: Duration?
+    private var beforePushes: [Int: @Sendable (isolated FakeAccountServer) -> Void] = [:]
+    private var losesPushAnswer = false
+    private var omitsPushResults = false
     private var holdsPulls = false
     private var heldPulls: [CheckedContinuation<Void, Never>] = []
 
@@ -57,6 +60,21 @@ actor FakeAccountServer: SyncRemote {
     /// Makes push number `call` (1-based) fail with `error` before anything is stored.
     func failPush(call: Int, with error: SyncRemoteError) {
         failPushes[call] = error
+    }
+
+    /// Runs `write` just before push number `call` (1-based) is stored, as another device would get in first.
+    func beforePush(call: Int, _ write: @escaping @Sendable (isolated FakeAccountServer) -> Void) {
+        beforePushes[call] = write
+    }
+
+    /// Makes the next push reach the account and then lose its answer on the way back.
+    func losePushAnswer() {
+        losesPushAnswer = true
+    }
+
+    /// Makes every push answer without its results, which `ConvexSyncRemote` reads as `nil`.
+    func omitPushResults() {
+        omitsPushResults = true
     }
 
     /// Makes pull number `call` (1-based) fail with `error`.
@@ -103,11 +121,14 @@ actor FakeAccountServer: SyncRemote {
 
     // MARK: - SyncRemote
 
-    func push(_ changes: [PendingSyncChange]) async throws {
+    @discardableResult
+    func push(_ changes: [PendingSyncChange]) async throws -> SyncPushResult? {
         pushCalls += 1
         if let pushDelay { try await Task.sleep(for: pushDelay) }
         if let offlineError { throw offlineError }
         if let error = failPushes[pushCalls] { throw error }
+        beforePushes[pushCalls]?(self)
+        var applied = 0
         for change in changes {
             guard let content = change.content else { continue }
             pushedChanges += 1
@@ -118,9 +139,15 @@ actor FakeAccountServer: SyncRemote {
                 if existing.clientUpdatedAt == incoming, existing.content == content, existing.recordId == change.recordId { continue }
             }
             seq += 1
-            appliedWrites += 1
+            applied += 1
             rows[id] = Row(recordId: change.recordId, clientUpdatedAt: incoming, content: content, serverSeq: seq)
         }
+        appliedWrites += applied
+        if losesPushAnswer {
+            losesPushAnswer = false
+            throw SyncRemoteError.noResponse
+        }
+        return omitsPushResults ? nil : SyncPushResult(serverSeq: seq, applied: applied)
     }
 
     func pull(since: Int, limit: Int) async throws -> SyncPullPage {

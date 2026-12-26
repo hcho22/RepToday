@@ -731,7 +731,7 @@ final class AccountDeletionAccountTests: XCTestCase {
 
 private struct AnsweringRemote: SyncRemote {
     let outcome: RemoteAccountDeletion
-    func push(_ changes: [PendingSyncChange]) async throws { throw SyncRemoteError.unreachable }
+    func push(_ changes: [PendingSyncChange]) async throws -> SyncPushResult? { throw SyncRemoteError.unreachable }
     func pull(since: Int, limit: Int) async throws -> SyncPullPage { throw SyncRemoteError.unreachable }
     func deleteAccount(appleAuthorizationCode: String?) async throws -> RemoteAccountDeletion { outcome }
 }

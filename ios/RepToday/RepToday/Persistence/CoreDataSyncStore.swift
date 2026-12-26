@@ -245,7 +245,7 @@ final class CoreDataSyncStore: SyncStore, @unchecked Sendable {
                     try CDSyncChange.markChanged(.profile, recordId: localId, in: context)
                 }
             }
-            // This device's own upload coming back changes nothing, so it writes nothing.
+            // This device's own upload can come back beside another device's change; an equal record writes nothing.
             if let current = try? existing?.toUser(), current == merged { return false }
             try (existing ?? CDUser(context: context)).update(from: merged)
             if merged.phase != user.phase {

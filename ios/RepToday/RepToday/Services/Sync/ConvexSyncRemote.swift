@@ -11,20 +11,31 @@ struct ConvexSyncRemote: SyncRemote {
 
     // MARK: - push
 
-    func push(_ changes: [PendingSyncChange]) async throws {
+    func push(_ changes: [PendingSyncChange]) async throws -> SyncPushResult? {
         let wire = changes.compactMap(WireChange.init)
-        guard !wire.isEmpty else { return }
-        let _: PushResult = try await client.call(.mutation, "sync:push", args: PushArgs(changes: wire))
+        guard !wire.isEmpty else { return nil }
+        let answer: PushAnswer = try await client.call(.mutation, "sync:push", args: PushArgs(changes: wire))
+        guard let results = answer.results, results.count == wire.count else { return nil }
+        return SyncPushResult(
+            serverSeq: Int(answer.serverSeq),
+            applied: results.filter { $0.outcome == "applied" }.count
+        )
     }
 
     private struct PushArgs: Encodable, Sendable {
         let changes: [WireChange]
     }
 
-    /// The backend reports one outcome per change; every outcome settles the change, so only the
-    /// fact that the batch committed is read.
-    private struct PushResult: Decodable {
+    /// The backend reports one outcome per change, and every outcome settles the change. `results` is
+    /// optional because the batch is stored by the time it answers: failing to read them would upload
+    /// the same changes again, forever.
+    private struct PushAnswer: Decodable {
         let serverSeq: Double
+        let results: [Outcome]?
+
+        struct Outcome: Decodable {
+            let outcome: String
+        }
     }
 
     /// One change as `convex/sync.ts` validates it: optional fields are omitted, never `null`.
