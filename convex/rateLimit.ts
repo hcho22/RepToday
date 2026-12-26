@@ -4,13 +4,13 @@ import { v } from "convex/values";
 /**
  * US-T14's throttle: the read-increment-compare behind `POST /logEvent`.
  *
- * It is one `internalMutation` for a load-bearing reason. A Convex mutation is a single
- * serializable transaction, so reading a counter, bumping it, and comparing it to the ceiling all
- * happen atomically - two concurrent requests for the same key cannot both read the same pre-bump
- * count and both slip under the ceiling. The HTTP action calls this **before** `logEvent`, and
- * inserts a row only when it answers `allowed: true`, so a throttled request never reaches the
- * `events` table. It is internal for the same reason `logEvent` is: the public HTTP actions are the
- * sink's only entry points (`POST /webEvent` has its own throttle, `checkAndBumpWeb` below).
+ * It runs inside a mutation for a load-bearing reason. A Convex mutation is a single serializable
+ * transaction, so reading a counter, bumping it, and comparing it to the ceiling all happen
+ * atomically - two concurrent requests for the same key cannot both read the same pre-bump count and
+ * both slip under the ceiling. `logEvent` calls `checkAndBump` first, inside the transaction that
+ * inserts, and goes on to the `events` table only when it answers `allowed: true`. It is a plain
+ * function rather than a mutation of its own because every `ctx.runMutation` an action makes is one
+ * more billed call and round trip. `POST /webEvent` has its own throttle, `checkAndBumpWeb` below.
  *
  * **Two keys, two ceilings.** The primary key is the per-install identifier the client carries in
  * the request body; the backstop is the coarse source IP. They get different ceilings on purpose:
@@ -108,52 +108,52 @@ async function bump(
   return next > ceiling;
 }
 
-export const checkAndBump = internalMutation({
-  args: {
+export async function checkAndBump(
+  ctx: { db: any },
+  {
+    installId,
+    sourceIp,
+    nowMs,
+  }: {
     /** The per-install identifier from the request body - the primary key. */
-    installId: v.string(),
+    installId: string;
     /** The coarse source IP, or `null` when the edge gave the action no usable client address. */
-    sourceIp: v.union(v.string(), v.null()),
+    sourceIp: string | null;
     /**
      * The server's receive time in ms, stamped by the HTTP action so both keys share one window
      * and so the window is anchored to server time rather than the client-supplied (forgeable)
      * `clientTs`. Passed in - rather than read here - so the boundary suite can drive a window roll
-     * deterministically by calling this mutation directly with two timestamps.
+     * deterministically by calling this directly with two timestamps.
      */
-    nowMs: v.number(),
+    nowMs: number;
   },
-  returns: v.object({
-    allowed: v.boolean(),
-    limitedBy: v.union(v.literal("install"), v.literal("ip"), v.null()),
-  }),
-  handler: async (ctx, { installId, sourceIp, nowMs }) => {
-    const windowStart = nowMs - (nowMs % RATE_LIMIT_WINDOW_MS);
+): Promise<{ allowed: boolean; limitedBy: "install" | "ip" | null }> {
+  const windowStart = nowMs - (nowMs % RATE_LIMIT_WINDOW_MS);
 
-    // Bump both keys before evaluating either, so a request that trips the IP backstop still counts
-    // against the install key it also carried - the two counters do not race each other, and an
-    // over-ceiling request is fully accounted for on both.
-    const installOver = await bump(
-      ctx,
-      "install",
-      installId,
-      windowStart,
-      MAX_EVENTS_PER_INSTALL_PER_WINDOW,
-    );
-    const ipOver =
-      sourceIp === null
-        ? false
-        : await bump(ctx, "ip", sourceIp, windowStart, MAX_EVENTS_PER_IP_PER_WINDOW);
+  // Bump both keys before evaluating either, so a request that trips the IP backstop still counts
+  // against the install key it also carried - the two counters do not race each other, and an
+  // over-ceiling request is fully accounted for on both.
+  const installOver = await bump(
+    ctx,
+    "install",
+    installId,
+    windowStart,
+    MAX_EVENTS_PER_INSTALL_PER_WINDOW,
+  );
+  const ipOver =
+    sourceIp === null
+      ? false
+      : await bump(ctx, "ip", sourceIp, windowStart, MAX_EVENTS_PER_IP_PER_WINDOW);
 
-    // The hot path does only point operations on the caller's own bucket(s) - the install bump and
-    // the optional IP bump above - and never scans or deletes across the table. Reclaiming expired
-    // rows is a scheduled cron's job (`reclaimExpired`), off the request path, so two requests from
-    // different installs never contend on a shared range under Convex's optimistic concurrency.
+  // The hot path does only point operations on the caller's own bucket(s) - the install bump and
+  // the optional IP bump above - and never scans or deletes across the table. Reclaiming expired
+  // rows is a scheduled cron's job (`reclaimExpired`), off the request path, so two requests from
+  // different installs never contend on a shared range under Convex's optimistic concurrency.
 
-    // The install key is reported first when both trip, since it is the more specific of the two.
-    const limitedBy: LimitedBy | null = installOver ? "install" : ipOver ? "ip" : null;
-    return { allowed: limitedBy === null, limitedBy };
-  },
-});
+  // The install key is reported first when both trip, since it is the more specific of the two.
+  const limitedBy = installOver ? "install" : ipOver ? "ip" : null;
+  return { allowed: limitedBy === null, limitedBy };
+}
 
 /**
  * The web events' throttle (US-WL05): the same atomic read-increment-compare as `checkAndBump`, in

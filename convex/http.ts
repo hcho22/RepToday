@@ -1,5 +1,5 @@
 import { httpRouter } from "convex/server";
-import { convexToJson, type ConvexError, type Value } from "convex/values";
+import { convexToJson, type Value } from "convex/values";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { EVENT_NAMES, type AnalyticsEventName } from "./events";
@@ -125,37 +125,15 @@ const isEventName = (value: unknown): value is AnalyticsEventName =>
   typeof value === "string" && (EVENT_NAMES as readonly string[]).includes(value);
 
 /**
- * `logEvent` raises the rejections this sink asks for as `ConvexError`; anything else that escapes
- * it is a runtime or database failure, which is ours rather than the caller's. The SDK reconstructs
- * a cross-isolate throw as a genuine `ConvexError` when it carries `data`, and as a plain `Error`
- * otherwise, so that one marker is the whole test - and only the error's structured `data` is ever
- * echoed, never a message text.
- *
- * The marker is read the way the SDK itself reads it (`registration_impl.ts` uses
- * `Symbol.for("ConvexError") in thrown`) rather than by `instanceof`. Class identity is not a safe
- * discriminator here: the package ships physically distinct copies of the class under `dist/cjs`
- * and `dist/esm`, and the copy `performAsyncSyscall` constructs from is reached by a relative
- * import rather than the `convex/values` specifier this file uses. If those ever resolve to two
- * copies, `instanceof` fails and every property-bag rejection silently becomes a 500 - the false
- * outage signal this split exists to prevent. `Symbol.for` is registry-global, so it does not care.
- */
-const rejectionMessage = (error: unknown): string | null => {
-  if (typeof error === "object" && error !== null && Symbol.for("ConvexError") in error) {
-    return String((error as ConvexError<Value>).data);
-  }
-  return null;
-};
-
-/**
  * `ctx.runMutation` serializes its arguments with the SDK's own `convexToJson` inside this isolate
  * before anything is sent, and that serializer refuses a field name which starts with `$`, carries
- * a non-ASCII or control character, or runs past 1024 characters. Such a `props` key is therefore
- * already rejected today - it just throws a plain `Error` rather than the mutation's `ConvexError`,
- * so it lands on the wrong side of the split below and is reported as our outage instead of the
- * caller's mistake. Running the same serializer up front corrects that classification without
- * adding a rejection: it is not a rule of ours, so it cannot drift from what Convex enforces, and
- * it inspects field names only - the per-key and per-type checks of `props` the story forbids stay
- * absent.
+ * a non-ASCII or control character, or runs past 1024 characters. Such a `props` key would therefore
+ * be refused anyway - as a thrown `Error`, which lands on the wrong side of the split below and is
+ * reported as our outage instead of the caller's mistake. Running the same serializer up front
+ * corrects that classification without adding a rejection: it is not a rule of ours, so it cannot
+ * drift from what Convex enforces, and it inspects field names only - the per-key and per-type
+ * checks of `props` the story forbids stay absent. The mutation never runs for such a request, so it
+ * is not counted against the rate limit either.
  */
 const isSerializableAsArgs = (args: unknown): boolean => {
   try {
@@ -171,8 +149,7 @@ http.route({
   method: "POST",
   handler: httpAction(async (ctx, request) => {
     // Shared secret first - a header check, so an unauthenticated flood is rejected before the body
-    // is even buffered (US-T14). Both this and the rate-limit check below run *before*
-    // `ctx.runMutation`, so a rejected request never inserts a row - the whole point of the guard.
+    // is even buffered and before it costs a mutation (US-T14).
     const expectedSecret = process.env.ANALYTICS_SHARED_SECRET;
     if (!expectedSecret) {
       // Fail closed on *our* misconfiguration. An unguarded sink taking writes is the exact failure
@@ -263,21 +240,6 @@ http.route({
       return jsonResponse(400, "clientTs must be a finite number of milliseconds since the epoch");
     }
 
-    // Rate limit (US-T14), keyed on the per-install identifier just validated and, as a backstop,
-    // the coarse source IP. This runs *before* the insert, and the whole read-increment-compare is
-    // one serializable mutation, so two concurrent floods for the same key cannot both slip under
-    // the ceiling. The window is anchored to *server* time (`Date.now()`), never the client-supplied
-    // `clientTs`, which a flooder controls and could pin to keep landing in a fresh window. An
-    // over-ceiling request is a `429` with no insert - a caller fault, never `5xx`.
-    const decision = await ctx.runMutation(internal.rateLimit.checkAndBump, {
-      installId: body.installId,
-      sourceIp: clientIpFrom(request),
-      nowMs: Date.now(),
-    });
-    if (!decision.allowed) {
-      return jsonResponse(429, `rate limit exceeded (${decision.limitedBy})`);
-    }
-
     // `props` is the one optional field, so an absent bag - and a `null` one, which `??` treats the
     // same way - becomes `{}` rather than a rejection. That coercion is deliberate and is not the
     // one refused two checks above: `installId` and `clientTs` are the columns K4 and K1 are counted
@@ -285,11 +247,17 @@ http.route({
     // counted from `props` - it has no schema and is stored as it arrived - so an empty bag is a
     // truthful "this event carried no properties", not a fabricated value. A bag that is a non-null
     // non-object still fails in the mutation, since a bag that is not a bag has no size to check.
+    //
+    // `sourceIp` and `nowMs` are for the rate limit (US-T14) the mutation checks first. Its window is
+    // anchored to *server* time (`Date.now()`), never the client-supplied `clientTs`, which a flooder
+    // controls and could pin to keep landing in a fresh window.
     const args = {
       name: body.name,
       installId: body.installId,
       clientTs,
       props: body.props ?? {},
+      sourceIp: clientIpFrom(request),
+      nowMs: Date.now(),
       ...(body.eventId === undefined ? {} : { eventId: body.eventId }),
     };
 
@@ -298,15 +266,16 @@ http.route({
     }
 
     try {
-      await ctx.runMutation(internal.events.logEvent, args);
-    } catch (error) {
-      const rejection = rejectionMessage(error);
-      if (rejection !== null) {
-        // A rejection the sink asked for (an oversized property bag). Nothing was inserted; answer
-        // 400 and carry the message so the rejection is observable to a human.
-        return jsonResponse(400, rejection);
+      const { limitedBy, rejected } = await ctx.runMutation(internal.events.logEvent, args);
+      if (limitedBy !== null) {
+        return jsonResponse(429, `rate limit exceeded (${limitedBy})`);
       }
-      // Anything else is a deployment, runtime, or database failure. The client never surfaces
+      if (rejected !== null) {
+        // An oversized property bag. Carry the message so the rejection is observable to a human.
+        return jsonResponse(400, rejected);
+      }
+    } catch (error) {
+      // A throw is a deployment, runtime, or database failure. The client never surfaces
       // analytics failures to product flows; it retains retryable 5xx responses only within its
       // short durable bounds. The split therefore still matters operationally and also tells the
       // client whether a replay is useful. Detail stays in the deployment log, not the response.

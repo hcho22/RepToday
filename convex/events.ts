@@ -1,5 +1,6 @@
 import { internalMutation } from "./_generated/server";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
+import { checkAndBump } from "./rateLimit";
 
 /**
  * The 13 pre-registered in-app event names.
@@ -38,24 +39,28 @@ export type AnalyticsEventName = (typeof EVENT_NAMES)[number];
  * keys (~120 bytes serialized), so these caps sit roughly two orders of magnitude above anything
  * the app legitimately sends: they exist only to stop a malformed or hostile client from poisoning
  * the table, not to police shape. Per the story's "basic input validation only" criterion, an
- * unknown event name and an oversized bag are the *only* two rejections **this mutation** makes.
- * The boundary checks live in `http.ts`, where untrusted input actually enters: field presence and
- * kind, plus the two size caps US-T04 added once a real client existed to need them.
+ * unknown event name and an oversized bag are the *only* two input rejections **this mutation**
+ * makes. The boundary checks live in `http.ts`, where untrusted input actually enters: field
+ * presence and kind, plus the two size caps US-T04 added once a real client existed to need them.
  *
- * They are raised as `ConvexError` rather than `Error` so the HTTP action can tell a rejection it
- * asked for apart from a runtime or database failure it did not, and answer `400` or `5xx`
- * accordingly. That marker is the whole distinction, so it belongs on the throw.
+ * An oversized bag is **returned** as `rejected`, never thrown. A throw rolls back the whole
+ * mutation, the rate-limit count included, so a caller could send oversized bags without ever
+ * reaching its ceiling. It also keeps the HTTP action's split simple: a returned rejection is the
+ * caller's `400`, and anything thrown is a failure of ours and a `5xx`.
  */
 export const MAX_PROPS_BYTES = 4096;
 export const MAX_PROPS_KEYS = 32;
 
 /**
- * Insert one telemetry event idempotently.
+ * Count one telemetry event against its caller's rate limit and insert it idempotently.
  *
- * Existing rows are never mutated. A retry carrying an `eventId` already in the evidence table
- * returns that row's id without a second insert; otherwise this validates, stamps `serverTs`, and
- * inserts exactly one row. The indexed check and insert run in one serializable Convex mutation, so
- * concurrent replays cannot both win. No aggregation, funnel modelling, or cohort math happens here.
+ * The throttle runs first, in this same transaction (US-T14): a caller over a ceiling is answered
+ * with `limitedBy` before the evidence table is read or written.
+ *
+ * Existing rows are never mutated. A retry carrying an `eventId` already in the evidence table is
+ * accepted without a second insert; otherwise this validates, stamps `serverTs`, and inserts exactly
+ * one row. The indexed check and insert run in one serializable Convex mutation, so concurrent
+ * replays cannot both win. No aggregation, funnel modelling, or cohort math happens here.
  *
  * `internalMutation`, not `mutation`: a public Convex function is callable directly on the
  * deployment's own `.convex.cloud/api/mutation` endpoint, which shares its slug with the
@@ -74,14 +79,23 @@ export const logEvent = internalMutation({
     installId: v.string(),
     clientTs: v.number(),
     props: v.any(),
+    /** For the throttle only, never stored on the event: see `checkAndBump`. */
+    sourceIp: v.union(v.string(), v.null()),
+    nowMs: v.number(),
   },
-  handler: async (ctx, args) => {
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ limitedBy: "install" | "ip" | null; rejected: string | null }> => {
+    const { allowed, limitedBy } = await checkAndBump(ctx, args);
+    if (!allowed) return { limitedBy, rejected: null };
+
     if (args.eventId !== undefined) {
       const existing = await ctx.db
         .query("events")
         .withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
         .unique();
-      if (existing) return existing._id;
+      if (existing) return { limitedBy: null, rejected: null };
     }
 
     const props = args.props ?? {};
@@ -89,23 +103,25 @@ export const logEvent = internalMutation({
     // Not a third rule: a bag that is not a bag has no size, so this is the precondition the
     // size check below is measured against rather than a shape check of its own.
     if (typeof props !== "object" || props === null || Array.isArray(props)) {
-      throw new ConvexError("props must be an object");
+      return { limitedBy: null, rejected: "props must be an object" };
     }
 
     const keyCount = Object.keys(props).length;
     if (keyCount > MAX_PROPS_KEYS) {
-      throw new ConvexError(
-        `props has ${keyCount} keys, over the ${MAX_PROPS_KEYS}-key limit`,
-      );
+      return {
+        limitedBy: null,
+        rejected: `props has ${keyCount} keys, over the ${MAX_PROPS_KEYS}-key limit`,
+      };
     }
 
     // UTF-8 bytes, not `String.length` - the latter counts UTF-16 code units, so a bag full of
     // non-ASCII would be undercounted by up to a factor of three against a limit called "bytes".
     const serializedBytes = new TextEncoder().encode(JSON.stringify(props)).length;
     if (serializedBytes > MAX_PROPS_BYTES) {
-      throw new ConvexError(
-        `props is ${serializedBytes} bytes, over the ${MAX_PROPS_BYTES}-byte limit`,
-      );
+      return {
+        limitedBy: null,
+        rejected: `props is ${serializedBytes} bytes, over the ${MAX_PROPS_BYTES}-byte limit`,
+      };
     }
 
     const event = {
@@ -115,9 +131,10 @@ export const logEvent = internalMutation({
       serverTs: Date.now(),
       props,
     };
-    return await ctx.db.insert(
+    await ctx.db.insert(
       "events",
       args.eventId === undefined ? event : { ...event, eventId: args.eventId },
     );
+    return { limitedBy: null, rejected: null };
   },
 });
