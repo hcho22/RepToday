@@ -3,13 +3,14 @@ import { action, internalMutation, internalQuery, mutation, query, type Mutation
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { accountError, findAccount, requireOwner, writableAccount } from "./ownership";
+import { premiumState } from "./premiumState";
 import { appStoreConfig, AppStoreRefusalError, transactionFacts, verifiedTransaction, type NotificationFacts, type TransactionFacts } from "./appStore";
 
 /**
  * The per-account Premium entitlement (M4, US-CA02, ADR-0017).
  *
  * Premium is decided here, on the server, from App Store data Apple signed - never from anything the
- * app claims. The Coach reads `premiumForOwner` on every turn (`convex/coach.ts`).
+ * app claims. The Coach reads the result through `convex/premiumState.ts` on every turn.
  *
  * - **Kept current by Apple.** `POST /appStore/notifications` (`convex/http.ts`) verifies each App
  *   Store Server Notification and applies its transaction here (`applyNotification`): a renewal moves
@@ -29,33 +30,6 @@ import { appStoreConfig, AppStoreRefusalError, transactionFacts, verifiedTransac
  *   arrives first. An older transaction, or one without the caller's token, never moves it.
  */
 
-/** Whether an entitlement row grants Premium at `now`. */
-export function entitlementIsActive(row: Pick<Doc<"entitlements">, "expiresAt" | "gracePeriodExpiresAt" | "revokedAt">, now: number): boolean {
-  if (row.revokedAt !== undefined) {
-    return false;
-  }
-  return Math.max(row.expiresAt, row.gracePeriodExpiresAt ?? 0) > now;
-}
-
-async function ownerEntitlements(ctx: QueryCtx, ownerId: string): Promise<Doc<"entitlements">[]> {
-  return await ctx.db
-    .query("entitlements")
-    .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
-    .take(20);
-}
-
-/** The owner's Premium state at `now`: active, and until when. */
-export async function premiumState(ctx: QueryCtx, ownerId: string, now: number): Promise<{ premium: boolean; expiresAt: number | null; productId: string | null }> {
-  const active = (await ownerEntitlements(ctx, ownerId)).filter((row) => entitlementIsActive(row, now));
-  if (active.length === 0) {
-    return { premium: false, expiresAt: null, productId: null };
-  }
-  const longest = active.reduce((best, row) =>
-    Math.max(row.expiresAt, row.gracePeriodExpiresAt ?? 0) > Math.max(best.expiresAt, best.gracePeriodExpiresAt ?? 0) ? row : best,
-  );
-  return { premium: true, expiresAt: Math.max(longest.expiresAt, longest.gracePeriodExpiresAt ?? 0), productId: longest.productId };
-}
-
 /** The caller's Premium state, as the server decides it. */
 export const status = query({
   args: {},
@@ -69,7 +43,7 @@ export const status = query({
   },
 });
 
-/** Whether an owner has Premium right now. Read by the Coach on every turn. */
+/** Whether an owner has Premium right now. */
 export const premiumForOwner = internalQuery({
   args: { ownerId: v.string(), now: v.number() },
   handler: async (ctx, { ownerId, now }) => (await premiumState(ctx, ownerId, now)).premium,
