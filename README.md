@@ -295,22 +295,25 @@ open ios/RepToday/RepToday.xcodeproj
 
 ### Run Tests
 
-The `RepToday` scheme builds the app and runs the `RepTodayTests` target - that is the default run, and everything except the XCUITests lives in it.
-
 ```bash
-xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test
+tools/ios-test.sh quick                 # every unit suite that shows no screen
+tools/ios-test.sh quick <suite> ...     # the same, plus the named screen suites
+tools/ios-test.sh only <suite>[/<test>] # only these, unit or UI
+tools/ios-test.sh full                  # the whole unit suite, as GitHub runs it
 ```
+
+The script makes a simulator for the run and deletes it afterwards, so none is left booted and holding memory.
+`AGENTS.md` ("Build & Run") says which of these a change needs; GitHub runs the whole unit suite on iOS 18 and iOS 26 for every pull request that changes the app.
+The `RepToday` scheme builds the app and runs the `RepTodayTests` target; everything except the XCUITests lives in it.
 
 `RepTodayUITests` is a second scheme on purpose: it installs and launches the app in a booted Simulator and drives it out of process, so folding it into `RepToday` would make every unit run wait on an app launch and inherit its failure modes.
 Run it when the touch path is what is in question - it is the only place a production control is actually pressed rather than hosted.
 
 ```bash
-xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepTodayUITests \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test
+tools/ios-test.sh only WelcomePageUITests
 ```
 
-If xcodebuild cannot resolve the destination, list installed simulators with `xcrun simctl list devices available` and pass `-destination 'id=<UDID>'`.
+If the Mac has no iPhone 16 simulator type, name another with `IOS_TEST_DEVICE`; `xcrun simctl list devicetypes` lists them.
 
 ### The telemetry sink (`convex/`)
 
@@ -340,6 +343,7 @@ US-T04 added the behavioural boundary suite (`convex/http.test.ts`), and the US-
 ### Continuous integration
 
 `.github/workflows/ci.yml` gates every PR into `main` (and pushes to it, except the two iOS jobs, which run on pull requests only) in parallel jobs. The three jobs that need a Mac run only when a file they read changed (`tools/ci-inputs.py` lists those files; the `scope` job applies the list and checks that no build setting commits a usage-data secret). The jobs include the [offline Coach diagnostics gate](docs/coach-final-auth-diagnostics.md#validation), `sink` (ubuntu: `npm ci` + `npm run typecheck` + `npm run test`) and `ios` (macos-15, Xcode 26.3, iPhone 16 on an iOS 18 simulator - `xcodegen generate`, fails if the generated project carries a usage-data secret (`tools/check-no-committed-telemetry-secret.py`), then builds and **runs** the `RepToday` unit suite, validates the processed `RepToday.app/Info.plist`, and performs a **build-for-testing-only** compile of the `RepTodayUITests` scheme, since XCUITests launch the app out of process and are slow/flaky on a hosted runner). A parallel `ios-26` job (check "iOS app (iOS 26)": macos-26, Xcode 26.5, an iPhone on the newest iOS 26.x simulator runtime) runs the same unit suite and XCUITest compile on the current OS, so an iOS 26-only test break fails the PR; the OS-independent generated-project secret, metadata and Trainer-art checks run only in `ios`, and the release tooling's own tests (the telemetry-secret scripts against offline stand-ins, the archive script, the metadata validator) run in `coach`. The same validator runs against the archived app in `tools/archive-release.sh`; `tools/validate-app-bundle-metadata.py` owns that metadata contract. CI needs no secrets: the app's HealthKit/Sign in with Apple entitlements make a fully unsigned build crash the app-hosted test runner, so it uses cert-less ad-hoc signing (`CODE_SIGN_IDENTITY=-`, team/profile cleared) which loads entitlements on the simulator without any certificate. The local `no-mistakes` pipeline is unchanged.
+`.github/workflows/app-test-script.yml` tests `tools/ios-test.sh` against stand-ins for Xcode, on Linux, when the script or a test file changes.
 
 ---
 

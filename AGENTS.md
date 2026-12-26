@@ -55,14 +55,31 @@ cd ios/RepToday && xcodegen generate    # regenerate the project from project.ym
 xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
   -sdk iphonesimulator -configuration Debug \
   -destination 'generic/platform=iOS Simulator' build
-xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test
-xcodebuild -project ios/RepToday/RepToday.xcodeproj -scheme RepTodayUITests \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test    # XCUITest suite, run on demand
+tools/ios-test.sh quick                 # every unit suite that shows no screen
+tools/ios-test.sh quick <suite> ...     # the same, plus the named screen suites
+tools/ios-test.sh only <suite>[/<test>] # only these, unit or UI
+tools/ios-test.sh full                  # the whole unit suite, as GitHub runs it
 ```
 
-The `RepToday` scheme builds the app and runs `RepTodayTests` - that is the default run, and everything except the XCUITests lives in it; if the destination will not resolve, use `xcrun simctl list devices available` and pass `-destination 'id=<UDID>'`.
-One suite in `RepTodayTests` is deliberately held out of that default run: `SessionGenerationBenchmarkTests`, the re-runnable session-generation latency harness behind the `<100ms` claim (the session-generation benchmark record, 2026-08-10), is **opt-in and skipped** (so the gate and CI never pay its ~17.5k-generation cost) unless you pass `RUN_SESSION_BENCHMARK=1` to xcodebuild - a build setting the `RepToday` scheme forwards into the Simulator process exactly like `REPTODAY_WRITE_EVIDENCE` below; it is re-targetable to a real device unchanged via `-destination`, and the Simulator run is an optimistic proxy, not the authoritative iPhone XS / iOS 17 number.
+Run iOS tests on a Mac through `tools/ios-test.sh`: it makes a simulator for the run and deletes it however the run ends, because one left booted keeps several gigabytes of memory; it refuses a suite name that does not exist, which `xcodebuild` passes with no test run; and it stops a test that hangs.
+Run the cheapest check that covers the change, once, before the push:
+
+| Change | Check |
+|--------|-------|
+| Documents only | `git diff --check` |
+| `gtm/03-site/`, `tools/waitlist/` | the `waitlist` job's steps in `ci.yml` |
+| `convex/` | `npm run typecheck` and `npm test` |
+| `proxy/` | the same two in `proxy/` |
+| A script in `tools/` | its own `tools/test-*` |
+| App code | `only` with its suites while working, then `quick` once |
+| A screen | `quick` with the suites that show it |
+| What a touch does | `only` with the `RepTodayUITests` class that walks it |
+| A release | `full`, then the whole `RepTodayUITests` scheme |
+
+Do not run `full` for a commit GitHub is about to test: it runs the whole unit suite on iOS 18 and iOS 26 for every pull request that changes the app, and the suites that show a screen, which `quick` leaves to it, take most of that time.
+
+The `RepToday` scheme builds the app and runs `RepTodayTests`; everything except the XCUITests lives in it.
+One suite in `RepTodayTests` is deliberately held out of every ordinary run: `SessionGenerationBenchmarkTests`, the re-runnable session-generation latency harness behind the `<100ms` claim (the session-generation benchmark record, 2026-08-10), is **opt-in and skipped** (so the gate and CI never pay its ~17.5k-generation cost) unless you pass `RUN_SESSION_BENCHMARK=1` to xcodebuild - a build setting the `RepToday` scheme forwards into the Simulator process exactly like `REPTODAY_WRITE_EVIDENCE` below; it is re-targetable to a real device unchanged via `-destination`, and the Simulator run is an optimistic proxy, not the authoritative iPhone XS / iOS 17 number.
 Target iOS 17.0+, Swift 5.9 language mode, Xcode 26 or later (the ClerkKit package needs Swift tools 6.2), bundle id `com.reptoday.app`.
 `RepTodayUITests` is a second scheme on purpose: it installs and launches the app in a booted Simulator and drives it out of process, so folding it into `RepToday` would make every unit run wait on an app launch and inherit its failure modes.
 Run it when the touch path is what is in question - it is the only place a production control is actually pressed rather than hosted.
@@ -88,7 +105,7 @@ There are two tsconfigs on purpose: `convex/tsconfig.json` is what the Convex CL
 `npm test` (`vitest` + `convex-test`, added by US-T04) is the behavioural gate over the `POST /logEvent` boundary: it runs the real functions in process against an in-memory database and no deployment, so it needs neither network nor `.env.local`. `convex/README.md` records what the suite covers and the one residual it cannot reach.
 Together the two checks take about four seconds and less than 1 GB of memory, so run them directly and never through a queue for heavy work: there, single runs have waited 11 to 20 minutes.
 
-**CI:** `.github/workflows/ci.yml` gates every PR into `main` (and pushes to it, except the two iOS jobs, which run on pull requests only) in parallel jobs, all listed in its header comment. GitHub gives the account five Macs at a time, so the three Mac jobs (`coach`, `ios`, `ios-26`) run only when a file they read changed: `tools/ci-inputs.py` lists those files, and each Mac job deletes every other file before its tests, so a test that starts reading a new file outside `ios/` must be listed there or it fails in CI; a skipped Mac job counts as passed. Among the jobs are `sink` (ubuntu: `npm ci` + `npm run typecheck` + `npm run test`) and `ios` (macos-15, Xcode 26.3, iPhone 16 on an iOS 18 simulator). The iOS job `xcodegen generate`s then builds and **runs the `RepToday` unit suite** (the gate) and **build-for-testing-only** compiles the `RepTodayUITests` scheme (XCUITests are compile-checked, not run, since they launch the app out of process and are slow/flaky on a hosted runner - run them locally when the touch path is in question). A parallel `ios-26` job ("iOS app (iOS 26)": macos-26, Xcode 26.5, newest iOS 26.x simulator) repeats the unit suite and XCUITest compile on the current OS; iOS 18 stays the minimum-supported lane. It needs no secrets: the app's HealthKit/Sign in with Apple entitlements make a fully unsigned build (`CODE_SIGNING_ALLOWED=NO`) crash the app-hosted test runner, so CI uses cert-less ad-hoc signing (`CODE_SIGN_IDENTITY=-`, team/profile cleared) which loads entitlements on the simulator without any certificate. The app links one third-party Swift package, Clerk's `ClerkKit` (pinned in `project.yml`, resolved from GitHub at build time; the Lottie dependency was retired by US-TP12; xcodegen is a build-time generator). The job also runs `tools/test-check-trainer-art.py` and prints the US-TP05 Trainer art gap report. The local `no-mistakes` pipeline is unchanged and still runs the same `xcodebuild test`.
+**CI:** `.github/workflows/ci.yml` gates every PR into `main` (and pushes to it, except the two iOS jobs, which run on pull requests only) in parallel jobs, all listed in its header comment. GitHub gives the account five Macs at a time, so the three Mac jobs (`coach`, `ios`, `ios-26`) run only when a file they read changed: `tools/ci-inputs.py` lists those files, and each Mac job deletes every other file before its tests, so a test that starts reading a new file outside `ios/` must be listed there or it fails in CI; a skipped Mac job counts as passed. An edit of `ci.yml` itself starts all three, so a new check that needs no Mac gets a workflow of its own, as `app-test-script.yml` has. Among the jobs are `sink` (ubuntu: `npm ci` + `npm run typecheck` + `npm run test`) and `ios` (macos-15, Xcode 26.3, iPhone 16 on an iOS 18 simulator). The iOS job `xcodegen generate`s then builds and **runs the `RepToday` unit suite** (the gate) and **build-for-testing-only** compiles the `RepTodayUITests` scheme (XCUITests are compile-checked, not run, since they launch the app out of process and are slow/flaky on a hosted runner - run them locally when the touch path is in question). A parallel `ios-26` job ("iOS app (iOS 26)": macos-26, Xcode 26.5, newest iOS 26.x simulator) repeats the unit suite and XCUITest compile on the current OS; iOS 18 stays the minimum-supported lane. It needs no secrets: the app's HealthKit/Sign in with Apple entitlements make a fully unsigned build (`CODE_SIGNING_ALLOWED=NO`) crash the app-hosted test runner, so CI uses cert-less ad-hoc signing (`CODE_SIGN_IDENTITY=-`, team/profile cleared) which loads entitlements on the simulator without any certificate. The app links one third-party Swift package, Clerk's `ClerkKit` (pinned in `project.yml`, resolved from GitHub at build time; the Lottie dependency was retired by US-TP12; xcodegen is a build-time generator). The job also runs `tools/test-check-trainer-art.py` and prints the US-TP05 Trainer art gap report. The local `no-mistakes` pipeline is unchanged and still runs the same `xcodebuild test`.
 
 **Open pull requests:** bring one up to date with `main` only when GitHub reports a conflict, or when the change needs something newer from `main`.
 For a change to the app, every push runs both iOS jobs again, about 90 minutes on GitHub's Macs.
