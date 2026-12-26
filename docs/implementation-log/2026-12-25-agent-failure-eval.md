@@ -35,6 +35,11 @@ Round 2 made the `cd` rule firmer and replaced two examples that named what a ca
 Round 3 added `git grep` and the shell setting.
 Rounds 2 and 3 are the same within noise: one run moves a case by 6 to 50 points, and the whole score by up to 5.
 
+What only the app that runs the agents can change was scored alone, with the project's files as they were before (`environments/app`): a sentence and a paragraph in its system prompt, and one line that sets up zsh.
+Over nine runs of the eight failures it can reach, that scored 84 where the old files alone scored 57.
+No run lost a search, which the project's own words never achieved, so that line is worth carrying over to the app.
+It cannot load the PRD skill, and it left the filtered test status where it was.
+
 Two failures remain.
 After round 3 a refused search is left only in the long PRD task, in both of its runs, and wording did not move it.
 A test's status is still lost when an agent filters a quick Python test, mostly one it broke on purpose to see it fail.
