@@ -12,9 +12,9 @@ Time from the tap in the app, on an iPhone 17 simulator with iOS 27 and a stand-
 | One server call takes | What | Before | After |
 | --- | --- | --- | --- |
 | 0 ms | Undo unlocks after Confirm | 41 ms | 12 ms |
-| 0 ms | The player starts to appear | 631 ms | 636 ms |
+| 0 ms | The player starts to appear | 631 ms | 627 ms |
 | 1,000 ms | Undo unlocks after Confirm | 1,029 ms | 11 ms |
-| 1,000 ms | The player starts to appear | 1,096 ms | 626 ms |
+| 1,000 ms | The player starts to appear | 1,096 ms | 623 ms |
 
 The review sheet closes before the player appears, which hides about the first half second, so only a slower call makes Accept and play feel different.
 
@@ -22,8 +22,7 @@ With a call slower than that, a person could also tap Play on the card while Acc
 The late answer then closed the player and opened it again, with the countdown running on behind it.
 That no longer happens, because Accept and play opens the player itself.
 
-One fault is older than this change and now shows with slow calls too.
-A player that opens while the review sheet is still closing appears, goes and appears again within about 20 ms, and going stops the spoken coaching.
-With the voice on (it is off by default), the first line ("Next: Standard Push-Up, 10 reps. Go.") is therefore cut off as it starts.
-Before, that happened with calls of 0 and 300 ms and not with one of 1,000 ms; now it happens with all three.
-The repair belongs in `CoachTabView`, which should open the player once the sheet has closed.
+The faster tap would have spread an older fault from fast connections to all of them.
+A player opened while the review sheet is still closing appears, goes and appears again within about 20 ms, and going stops the spoken coaching.
+With the voice on (it is off by default), the first line ("Next: Standard Push-Up, 10 reps. Go.") was cut off as it started: with calls of 0 and 300 ms before, and with one of 1,000 ms too once the tap no longer waited.
+`CoachTabView` now holds the accepted workout and opens the player from the sheet's `onDismiss`, as the profile photo's crop does, so the player appears once and says its first line whole at 0, 300 and 1,000 ms a call.
