@@ -178,15 +178,19 @@ final class PaywallViewModel {
             let token = try? await entitlements?.appAccountToken()
             switch try await subscriptionService.purchase(plan, appAccountToken: token) {
             case .resolved(let grant):
-                if grant.subscription.tier == .premium {
+                let isPremium = grant.subscription.tier == .premium
+                if isPremium, linksBeforeUnlocking {
                     await linkPremiumToAccount()
                 }
                 reflect(grant)
                 // US-T12: emit the monetization event only on a real grant. A user-cancel resolves
                 // here too but with an unchanged (typically `.free`) entitlement, so keying off the
                 // granted `.premium` tier means a cancelled or failed purchase emits nothing.
-                if grant.subscription.tier == .premium {
+                if isPremium {
                     await emitPurchaseTelemetry(for: grant.subscription, plan: plan)
+                }
+                if isPremium, !linksBeforeUnlocking {
+                    await linkPremiumToAccount()
                 }
             case .pending:
                 message = "This purchase needs approval before it unlocks. We'll switch on Premium as soon as it's approved - your workouts stay free in the meantime."
@@ -226,18 +230,26 @@ final class PaywallViewModel {
 
         do {
             let grant = try await subscriptionService.restorePurchaseGrant()
-            if grant.subscription.tier == .premium {
-                // Restore Purchases also links an existing subscription to the account (US-CA02).
+            let isPremium = grant.subscription.tier == .premium
+            // Restore Purchases also links an existing subscription to the account (US-CA02).
+            if isPremium, linksBeforeUnlocking {
                 await linkPremiumToAccount()
             }
             reflect(grant)
-            if grant.subscription.tier != .premium {
+            if isPremium, !linksBeforeUnlocking {
+                await linkPremiumToAccount()
+            }
+            if !isPremium {
                 message = "No active Premium subscription was found."
             }
         } catch {
             message = "We couldn't restore right now. Please try again later."
         }
     }
+
+    /// The server's answer is what opens the Coach: unlocked sooner, a paywall opened from it would close
+    /// onto the free preview. Everything else Premium sells is on the phone and must not wait for the server.
+    private var linksBeforeUnlocking: Bool { entryPoint == .coachUpsell }
 
     /// Sends the current Premium transactions to the server to link them to the account. Best-effort:
     /// the Coach tab links again, and says so, when the account still shows no Premium.

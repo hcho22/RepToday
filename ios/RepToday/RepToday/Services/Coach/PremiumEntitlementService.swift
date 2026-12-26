@@ -106,6 +106,8 @@ actor MockPremiumEntitlementService: PremiumEntitlementServiceProtocol {
     private var statusError: PremiumEntitlementError?
     private var holdsStatus = false
     private var heldStatus: [CheckedContinuation<Void, Never>] = []
+    private var holdsLink = false
+    private var heldLink: [CheckedContinuation<Void, Never>] = []
 
     init(premium: Bool = false) {
         current = ServerPremiumStatus(premium: premium, expiresAt: nil, productId: premium ? SubscriptionPlan.ProductID.monthly : nil)
@@ -140,6 +142,21 @@ actor MockPremiumEntitlementService: PremiumEntitlementServiceProtocol {
     /// How many `status()` calls are waiting on `releaseStatus()`.
     var waitingOnStatus: Int { heldStatus.count }
 
+    /// Makes every `link` wait until `releaseLink()`, so a test can look at a purchase the server has not
+    /// answered yet.
+    func holdLink() {
+        holdsLink = true
+    }
+
+    func releaseLink() {
+        holdsLink = false
+        heldLink.forEach { $0.resume() }
+        heldLink = []
+    }
+
+    /// How many `link` calls are waiting on `releaseLink()`.
+    var waitingOnLink: Int { heldLink.count }
+
     func status() async throws -> ServerPremiumStatus {
         if holdsStatus {
             await withCheckedContinuation { heldStatus.append($0) }
@@ -151,6 +168,9 @@ actor MockPremiumEntitlementService: PremiumEntitlementServiceProtocol {
     func appAccountToken() async throws -> UUID { token }
 
     func link(transactions: [String]) async throws -> ServerPremiumStatus {
+        if holdsLink {
+            await withCheckedContinuation { heldLink.append($0) }
+        }
         linked.append(contentsOf: transactions)
         if let linkError { throw linkError }
         if transactions.isEmpty { return current }

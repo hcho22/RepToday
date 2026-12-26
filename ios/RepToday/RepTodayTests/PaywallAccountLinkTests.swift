@@ -72,6 +72,58 @@ final class PaywallAccountLinkTests: XCTestCase {
         XCTAssertNil(paywall.message)
     }
 
+    /// `docs/implementation-log.md` (US-CA02): the paywall's on-device unlock never waits on the link.
+    /// Everything these three places sell is on the phone.
+    func testPremiumUnlocksWhileTheServerHasNotAnsweredTheLink() async throws {
+        for entryPoint in [EntryPoint.progressUpsell, .myWorkouts, .spokenCoaching] {
+            for action in GrantAction.allCases {
+                let (unlockedWhileHeld, linked) = try await grantWithAHeldLink(action, from: entryPoint)
+                XCTAssertTrue(unlockedWhileHeld, "\(action) from \(entryPoint) waited for the server")
+                XCTAssertEqual(linked, ["signed.premium.transaction"], "\(action) from \(entryPoint) still links, once")
+            }
+        }
+    }
+
+    /// The Coach asks the server for Premium, so a paywall opened from it stays up until the account is
+    /// linked instead of closing onto the free preview.
+    func testAPaywallOpenedFromTheCoachUnlocksOnceTheAccountIsLinked() async throws {
+        for action in GrantAction.allCases {
+            let (unlockedWhileHeld, linked) = try await grantWithAHeldLink(action, from: .coachUpsell)
+            XCTAssertFalse(unlockedWhileHeld, "\(action) unlocked before the account was linked")
+            XCTAssertEqual(linked, ["signed.premium.transaction"])
+        }
+    }
+
+    private enum GrantAction: CaseIterable { case purchase, restore }
+
+    /// Buys or restores against a server that holds its answer to the link, and returns whether Premium
+    /// was on at that point and what was linked once the server answered.
+    private func grantWithAHeldLink(
+        _ action: GrantAction, from entryPoint: EntryPoint
+    ) async throws -> (unlockedWhileHeld: Bool, linked: [String]) {
+        let entitlements = MockPremiumEntitlementService()
+        await entitlements.holdLink()
+        let paywall = PaywallViewModel(
+            subscriptionService: SpySubscriptionService(), entryPoint: entryPoint, entitlements: entitlements
+        )
+        let plan = try XCTUnwrap(SubscriptionPlan.samples.first)
+        var isFinished = false
+        let work = Task {
+            switch action {
+            case .purchase: await paywall.purchase(plan)
+            case .restore: await paywall.restore()
+            }
+            isFinished = true
+        }
+        while await entitlements.waitingOnLink == 0, !isFinished { await Task.yield() }
+        XCTAssertFalse(isFinished, "\(action) from \(entryPoint) ended without waiting for its link")
+        let unlockedWhileHeld = paywall.didUnlockPremium
+        await entitlements.releaseLink()
+        await work.value
+        XCTAssertTrue(paywall.didUnlockPremium)
+        return (unlockedWhileHeld, await entitlements.linked)
+    }
+
     func testWithoutAnAccountBackendThePurchaseGoesAheadWithoutAToken() async throws {
         let subscriptions = SpySubscriptionService()
         let paywall = PaywallViewModel(subscriptionService: subscriptions)
