@@ -135,6 +135,9 @@ final class CoachViewModel {
     /// Outcomes still owed to the server, in the order they happened. They are resent until stored, and
     /// shown over a reloaded history so a proposal already acted on is never offered again.
     private var unrecordedOutcomes: [UnrecordedOutcome] = []
+    /// The latest sending of those outcomes. Each one starts after the one before it, so the server hears of
+    /// an apply before its undo although neither tap waits for the server.
+    private var outcomeSending: Task<Void, Never>?
 
     init(
         coach: (any CoachServiceProtocol)?,
@@ -309,6 +312,7 @@ final class CoachViewModel {
         if let user = try? await userService.currentUser() {
             trainer = Trainer.effective(for: user.profile)
         }
+        await outcomeSending?.value
         await sendUnrecordedOutcomes()
         if let history = try? await coach.history() {
             messages = history
@@ -440,7 +444,7 @@ final class CoachViewModel {
         do {
             undos[proposal.id] = try await applier.apply(proposal.action)
             setStatus(.applied, for: proposal.id, in: message.id)
-            await record(.applied, for: proposal.id, in: message.id)
+            record(.applied, for: proposal.id, in: message.id)
         } catch CoachProposalApplier.ApplyError.notificationsOff {
             proposalErrors[proposal.id] = CoachReminderCopy.permissionDenied
         } catch {
@@ -451,7 +455,7 @@ final class CoachViewModel {
     func decline(_ proposal: CoachProposal, in message: CoachMessage) async {
         guard proposal.status == .proposed, !busyProposals.contains(proposal.id) else { return }
         setStatus(.declined, for: proposal.id, in: message.id)
-        await record(.declined, for: proposal.id, in: message.id)
+        record(.declined, for: proposal.id, in: message.id)
     }
 
     /// Whether this session can undo a proposal it applied.
@@ -468,7 +472,7 @@ final class CoachViewModel {
             undos[proposal.id] = nil
             if case .customWorkout = proposal.action { acceptedWorkouts[proposal.id] = nil }
             setStatus(.undone, for: proposal.id, in: message.id)
-            await record(.undone, for: proposal.id, in: message.id)
+            record(.undone, for: proposal.id, in: message.id)
         } catch {
             proposalErrors[proposal.id] = CoachCopy.couldNotUndo
         }
@@ -494,7 +498,7 @@ final class CoachViewModel {
             undos[proposal.id] = undo
             acceptedWorkouts[proposal.id] = accepted
             setStatus(.applied, for: proposal.id, in: message.id)
-            await record(.applied, for: proposal.id, in: message.id)
+            record(.applied, for: proposal.id, in: message.id)
             return accepted
         } catch {
             proposalErrors[proposal.id] = CoachCopy.couldNotApply
@@ -509,10 +513,15 @@ final class CoachViewModel {
         return CustomWorkoutPlayback(workout: workout, library: library, user: user, now: now())
     }
 
-    /// Records a proposal's outcome with the server, keeping it on the phone until the server stores it.
-    private func record(_ status: CoachProposal.Status, for proposalId: String, in messageId: String) async {
+    /// Records a proposal's outcome with the server, keeping it on the phone until the server stores it. The
+    /// change itself is already saved on the phone, so nothing the user does next waits for the server.
+    private func record(_ status: CoachProposal.Status, for proposalId: String, in messageId: String) {
         unrecordedOutcomes.append(UnrecordedOutcome(messageId: messageId, proposalId: proposalId, status: status))
-        await sendUnrecordedOutcomes()
+        let earlier = outcomeSending
+        outcomeSending = Task {
+            await earlier?.value
+            await sendUnrecordedOutcomes()
+        }
     }
 
     /// Sends every owed outcome in order. A proposal whose outcome fails for now keeps its later ones for

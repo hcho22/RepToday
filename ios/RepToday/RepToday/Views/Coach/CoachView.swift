@@ -23,6 +23,8 @@ struct CoachTabView: View {
     @State private var routedInjuryArea: InjuryOption?
     @State private var review: CustomWorkoutReview?
     @State private var playback: CustomWorkoutPlayback?
+    /// The workout of "Accept and play", held until the review sheet has closed.
+    @State private var acceptedToPlay: Task<CustomWorkoutPlayback?, Never>?
     @State private var deliveryTask: Task<Void, Never>?
     /// Whether the composer has the keyboard. Sending puts it away: a reply usually carries a card to
     /// confirm, and on a small phone the keyboard leaves little room to read it.
@@ -78,17 +80,17 @@ struct CoachTabView: View {
                 InjuryFlagsView(services: services, preselect: area, dismissesOnSave: true)
             }
         }
-        .sheet(item: $review) { review in
+        .sheet(item: $review, onDismiss: openAcceptedWorkout) { review in
             CustomWorkoutEditorView(
                 workout: review.workout,
                 library: viewModel.library,
                 trainer: viewModel.trainer
             ) { edited, play in
-                Task {
-                    if let accepted = await viewModel.accept(edited, for: review.proposal, in: review.message), play {
-                        playback = await viewModel.playback(of: accepted)
-                    }
+                let accepting = Task { () -> CustomWorkoutPlayback? in
+                    guard let accepted = await viewModel.accept(edited, for: review.proposal, in: review.message), play else { return nil }
+                    return await viewModel.playback(of: accepted)
                 }
+                if play { acceptedToPlay = accepting }
             }
         }
         .fullScreenCover(item: $playback) { playback in
@@ -96,6 +98,14 @@ struct CoachTabView: View {
                 if completed { appState?.markPlanInputsChanged() }
             }
         }
+    }
+
+    /// A player presented while the sheet is still closing appears, disappears and appears again, and
+    /// disappearing stops the spoken coaching in the middle of its first line.
+    private func openAcceptedWorkout() {
+        guard let accepting = acceptedToPlay else { return }
+        acceptedToPlay = nil
+        Task { if let accepted = await accepting.value { playback = accepted } }
     }
 
     @ViewBuilder

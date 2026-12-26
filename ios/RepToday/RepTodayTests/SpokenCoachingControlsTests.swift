@@ -85,6 +85,41 @@ final class SpokenCoachingControlsTests: XCTestCase {
         XCTAssertNotNil(AccessibilityTree.element(labeled: "Pause session", in: root), "the workout did not go on")
     }
 
+    // MARK: - Accept and play in the Coach
+
+    /// US-VC02: "Accept and play" opens the workout with its first line said whole. A player that appears
+    /// while the review sheet is still closing goes again at once, and going stops the voice.
+    func testAcceptAndPlayInTheCoachLeavesTheFirstLineWhole() async throws {
+        let proposed = CoachMessage(
+            id: "m1", role: .coach, text: "Try this short one.", createdAt: CoachFixture.now,
+            proposals: [CoachFixture.proposal(.customWorkout(CoachFixture.draft))]
+        )
+        let fixture = CoachFixture(coach: MockCoachService(history: [proposed]))
+        await fixture.viewModel.load()
+        let appState = AppState(userDefaults: defaults)
+        appState.markCoachDataSharingAcknowledged()
+        appState.markContinuousCircuitExplainerSeen()
+        appState.spokenCoachingEnabled = true
+        let voice = RecordingVoice()
+        var services = services(premium: true)
+        services.spokenCoachingSpeaker = voice
+        let root = host(
+            CoachTabView(viewModel: fixture.viewModel).environment(\.services, services).environment(appState)
+        )
+        let tab = try XCTUnwrap(windows.last?.rootViewController)
+
+        XCTAssertTrue(try XCTUnwrap(AccessibilityTree.element(labeled: "Review and accept", in: root)).accessibilityActivate())
+        try await HostedSurface.settle(until: { tab.presentedViewController != nil }, timeout: 10)
+        await HostedSurface.settleUntilStill()
+        let review = try XCTUnwrap(tab.presentedViewController?.view)
+        XCTAssertTrue(try XCTUnwrap(AccessibilityTree.element(labeled: "Accept and play", in: review)).accessibilityActivate())
+        try await HostedSurface.settle(until: { !voice.lines.isEmpty }, timeout: 10)
+        try await Task.sleep(for: .seconds(1)) // the player went within 20 ms of appearing
+
+        XCTAssertEqual(voice.lines, ["Next: Standard Push-Up, 10 reps. Go."])
+        XCTAssertEqual(voice.stops, 0, "the first line was cut off")
+    }
+
     // MARK: - Settings
 
     /// US-VC01: a Premium user switches the voice on in Settings.
