@@ -133,6 +133,10 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         var profileImage: (any AccountProfileImageServiceProtocol)?
         /// Asks the person to confirm with Apple once more, when Apple is linked to the account.
         var appleConfirmation: (any AppleDeletionConfirming)?
+        /// How long the sign-in provider may take to end the session. The phone is already erased by then,
+        /// and closing the app during this wait undoes a sign-out, so it is short; a slow answer still has
+        /// to fit, because a session that is not ended stays on the phone.
+        var signOutTimeout: Duration = .seconds(10)
 
         /// The account whose server data is already deleted, so a retry skips the server step.
         static let remoteDeletionMarkerKey = "Account.remoteDeletionCompletedFor"
@@ -337,14 +341,7 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         // 2. The Keychain identifier - mandatory, since it outlives a reinstall. A no-op for the
         //    local-UUID user who never signed in with Apple (`SecItemDelete` tolerates "not found").
         try await authService.signOut()
-        // The account's session on this device. The server already removed it with the Clerk user;
-        // this clears what the device kept.
-        // With no account linked there is usually no session, and then nothing is sent.
-        if await MainActor.run(body: { appState.account != nil }) {
-            await account?.auth.signOut()
-        } else {
-            await account?.auth.endUnlinkedSession()
-        }
+        await endSession(appState: appState)
         // The Coach's on-device state: accepted Custom Workouts, the reminders it scheduled (their
         // pending notifications too) and today's choices.
         try await coachState?.erase()
@@ -377,5 +374,24 @@ struct AccountDeletionService: AccountDeletionServiceProtocol {
         account?.defaults.removeObject(forKey: AccountTeardown.deletionUnderWayKey)
         account?.defaults.removeObject(forKey: AccountTeardown.remoteDeletionRequestedKey)
         account?.defaults.removeObject(forKey: AccountTeardown.appleStepsOwedKey)
+    }
+
+    /// Ends the account's session on this device, best-effort. The server already removed a deleted
+    /// account's session with its Clerk user; this clears what the device kept.
+    private func endSession(appState: AppState) async {
+        guard let account else { return }
+        let (auth, timeout) = (account.auth, account.signOutTimeout)
+        let isLinked = await MainActor.run { appState.account != nil }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                // With no account linked there is usually no session, and then nothing is sent.
+                if isLinked { await auth.signOut() } else { await auth.endUnlinkedSession() }
+            }
+            group.addTask { try? await Task.sleep(for: timeout) }
+            await group.next()
+            // The group then waits for a cancelled request to end, so it can never end the session of
+            // whoever signs in next.
+            group.cancelAll()
+        }
     }
 }
