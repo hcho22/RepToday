@@ -5,7 +5,7 @@ It scores how often each one still happens.
 Use it to see whether a change to `AGENTS.md`, a skill, a script in `tools/` or the system prompt makes agents better at the work, before you merge it.
 
 It spends your Claude plan's allowance.
-All tasks once cost about 9 US dollars at list price and take about 25 minutes, so run one case while you iterate and all of them before you merge.
+All tasks once cost about 8 US dollars at list price and take about 20 minutes, so run one case while you iterate and all of them before you merge.
 
 ## Run it
 
@@ -27,7 +27,7 @@ A stopped eval says how to carry on from the runs it has, and a run the service 
 
 `environments/` holds what an agent is given.
 
-- `current` is the one to edit. It uses the files on disk now, so an unsaved edit to `AGENTS.md`, `CLAUDE.md`, a folder in `.claude/skills/` or a script in `tools/` counts on the next run, with no commit. Its `system-prompt.md` and `personal.md` are the app's system prompt and the person's own instructions; edit them there too.
+- `current` is the one to edit. It uses the files on disk now, so an unsaved edit to `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, a folder in `.claude/skills/` or a script in `tools/` counts on the next run, with no commit. Its `system-prompt.md` and `personal.md` are the app's system prompt and the person's own instructions; edit them there too.
 - `baseline` is the project and prompts as they were when the failures were collected. Leave it alone and compare against it with `--env baseline`.
 - `app` is `baseline` with what only the app that runs the agents can change: its system prompt and `shell.sh`, which Claude Code reads before each command. It shows what those give in a project whose own files say nothing of these failures.
 - To compare two ideas, copy `current` to a new folder, change it and name it with `--env`; a `shell.sh` in it sets up the agent's shell. A commit id in `environment.json` as `repo_ref` takes the project at that commit.
@@ -42,7 +42,7 @@ An edit to `system-prompt.md` or `shell.sh` does not: those belong to the app th
 
 Each folder in `cases/` is one failure.
 
-- `case.json` names the failure, how often it was seen, and the `prompt` that starts a run. A case with `shown_by` has no task of its own: the named case's task shows it. `"mode": "direct"` runs a person's own Claude Code session instead of an agent hosted by the app.
+- `case.json` names the failure, how often it was seen, and the `prompt` that starts a run. A case with `shown_by` has no task of its own: the named case's task shows it. `"mode": "direct"` runs a person's own Claude Code session instead of an agent hosted by the app; only that one reads `.claude/settings.json`.
 - `check.py` grades. `check(run)` says whether the task was done. `habit(run)`, when a failure can show in any task, answers for every run of every case: `True` when it stayed away, `False` when it happened, `None` when the run gave it no chance.
 - `setup.sh` prepares the checkout before the agent starts.
 - `line_seconds` is how long a heavy run waits its turn, and `apple.py` shapes the stand-in `xcodebuild`: how long it takes and which tests fail.
@@ -50,6 +50,7 @@ Each folder in `cases/` is one failure.
 
 A case's score is the share of runs that stayed clear of its failure: its own runs, which must also finish the task, and every other run that gave it a chance.
 The score of the eval is the mean of its cases, out of 100.
+`results/` keeps the scores of each round, and [the log](../../docs/implementation-log/2026-12-25-agent-failure-eval.md) says what each round changed.
 
 Two or three runs of a task tell a habit from an accident, not 80% from 90%.
 Treat a move of one run in a case as noise.
