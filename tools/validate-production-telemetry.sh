@@ -8,6 +8,12 @@
 set -euo pipefail
 set +x
 
+# Any argument is a question or a mistake, and a run writes rows to production.
+if [[ $# -gt 0 ]]; then
+    echo 'usage: tools/validate-production-telemetry.sh (no arguments; writes marked rows to production)' >&2
+    exit 64
+fi
+
 readonly DEPLOYMENT='hcho22:reptoday-telemetry:prod'
 readonly ENDPOINT='https://sensible-spider-810.convex.site/logEvent'
 readonly KEYCHAIN_SERVICE='com.reptoday.analytics.production'

@@ -16,7 +16,8 @@ readonly KEYCHAIN_SERVICE="com.reptoday.analytics.production"
 readonly KEYCHAIN_ACCOUNT="release-archive"
 readonly EXPECTED_ENDPOINT="https://sensible-spider-810.convex.site"
 
-if [[ $# -lt 1 ]]; then
+# A path never starts with a dash, so `--help` is a question and must not start a release.
+if [[ $# -lt 1 || $1 == -* ]]; then
     echo "usage: tools/archive-release.sh <archive-path> [additional xcodebuild arguments]" >&2
     exit 64
 fi
