@@ -1,0 +1,71 @@
+name: Kept simulators
+
+# Keeps, in GitHub's cache, the files a simulator has after its first start, so the iOS jobs in ci.yml start
+# theirs from them (tools/ci-simulator.sh). A pull request can read only what main has cached, and those jobs
+# run on pull requests alone, so main keeps the files here.
+#
+# The first start is needed again only when GitHub's image brings a new iOS runtime. Every other day this
+# finds the files in place and gives the Mac back within a minute. Until new files are kept, the iOS jobs
+# start a new simulator as before.
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/kept-simulators.yml
+      - tools/ci-simulator.sh
+  # What a pull request keeps is seen by that pull request only.
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/kept-simulators.yml
+      - tools/ci-simulator.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  keep:
+    name: Keep a started simulator (iOS ${{ matrix.ios }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # The same Macs, Xcodes and phones as the iOS jobs in ci.yml.
+        include:
+          - { ios: 18, mac: macos-15, xcode: '26.3', phone: iPhone 16 }
+          - { ios: 26, mac: macos-26, xcode: '26.5', phone: iPhone 17 }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Choose the simulator
+        run: tools/ci-simulator.sh choose ${{ matrix.ios }} '${{ matrix.phone }}'
+
+      - name: Look for its files
+        id: kept
+        uses: actions/cache/restore@v4
+        with:
+          path: kept-simulator.tar.zst
+          key: ${{ env.SIMULATOR_FILES }}
+          lookup-only: true
+
+      - name: Start it for the first time and pack its files
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: tools/ci-simulator.sh keep
+
+      - name: Keep the files
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: kept-simulator.tar.zst
+          key: ${{ env.SIMULATOR_FILES }}
