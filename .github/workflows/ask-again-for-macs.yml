@@ -1,0 +1,61 @@
+name: Ask again for Macs
+
+# Asks again for the Mac jobs GitHub dropped because it had none free, so a pull request does not stay red
+# until somebody notices. The script says which runs it asks for and when it gives up. It needs no Mac.
+#
+# It looks when a run ends and every 15 minutes. The second is there because GitHub's documentation does not
+# say that a run which a workflow asked for again is announced when it ends.
+
+on:
+  workflow_run:
+    workflows: [CI, Kept simulators]
+    types: [completed]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/ask-again-for-macs.yml
+      - .github/scripts/*ask-again-for-macs.py
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ask-again:
+    name: Ask again for dropped jobs
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    # Two at once would both ask for the same run, and GitHub refuses the second.
+    concurrency:
+      group: ask-again-for-macs
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/ask-again-for-macs.py ci.yml kept-simulators.yml
+
+  test:
+    name: Test the script that asks again
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/test-ask-again-for-macs.py
+      - name: Read GitHub's runs with it, and ask for nothing
+        run: python3 .github/scripts/ask-again-for-macs.py --dry-run ci.yml kept-simulators.yml
