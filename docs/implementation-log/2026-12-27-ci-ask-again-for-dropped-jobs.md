@@ -17,6 +17,6 @@ Most were asked for again within two minutes by whoever watched the run, but two
 The schedule is there because GitHub's documentation does not say that a run which a workflow asked for again is announced when it ends.
 
 With the same runs and one minute from a failed run to asking again, the 26 pull request runs that had a dropped job and later passed would have taken a median 116 minutes instead of 138.
-Nearly all of the 25 hours saved are from the few that nobody was watching.
+All 30 runs that somebody asked for again would have waited 25 hours less, nearly all of it in the few that nobody was watching.
 
 Before it was merged, a trial on a temporary branch asked for the dropped jobs of `main`'s two newest runs, and a second look right after found nothing left to ask for.
