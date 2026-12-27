@@ -33,6 +33,17 @@ within() {
     return "$status"
 }
 
+# Stops a simulator's push notification service, which no test uses. On GitHub's Macs it cannot reach Apple: it
+# tries again without a pause and logs every try, which took a third of the Mac's processor for as long as the
+# iOS 18 tests ran and made StoreKit tests wait for minutes. Disabled as well, so that nothing loads it again.
+stop_push_service() {
+    local step
+    for step in disable bootout; do
+        within 60 xcrun simctl spawn "$1" launchctl "$step" system/com.apple.apsd ||
+            echo "::warning::The push service of simulator $1 may still run (launchctl $step), which slows the tests."
+    done
+}
+
 case "${1:-}" in
     choose)
         # The newest runtime of that major version, so a point update on GitHub's image needs no change here.
@@ -53,8 +64,10 @@ case "${1:-}" in
                 # Copied before the first one starts: only a simulator that is shut down can be.
                 if [[ ${2:-} == pair ]]; then second=$(xcrun simctl clone "$SIMULATOR" "$SIMULATOR copy") || true; fi
                 if within 180 xcrun simctl bootstatus "$SIMULATOR" -b; then
+                    stop_push_service "$SIMULATOR"
                     [[ ${2:-} == pair ]] || exit 0
                     if within 180 xcrun simctl bootstatus "$second" -b; then
+                        stop_push_service "$second"
                         tell_job "SECOND_SIMULATOR=$second"
                     else
                         echo '::warning::The second simulator did not start, so one runs every test.'
@@ -68,6 +81,7 @@ case "${1:-}" in
             xcrun simctl erase "$SIMULATOR"
         fi
         xcrun simctl bootstatus "$SIMULATOR" -b
+        stop_push_service "$SIMULATOR"
         ;;
     keep)
         xcrun simctl bootstatus "$SIMULATOR" -b

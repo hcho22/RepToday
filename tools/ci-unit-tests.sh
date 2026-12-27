@@ -3,8 +3,8 @@
 # Runs the app's built unit tests on the simulators tools/ci-simulator.sh started on a GitHub Mac: all of
 # them on one, or half of them on each of two at the same time.
 #
-# Xcode can split tests over copies of a simulator itself, but its copies cannot run the StoreKit tests:
-# the first of them took five minutes there and the next one never ended.
+# Xcode can split tests over copies of a simulator itself, but it makes and starts the copies during the run, so
+# their push service cannot be stopped first (tools/ci-simulator.sh), and beside it a StoreKit test never ended.
 
 set -euo pipefail
 
