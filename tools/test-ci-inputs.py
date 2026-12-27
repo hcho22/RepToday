@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Tests for ci-inputs.py: a Mac job runs when a file it reads changed, and only then.
 
-Intent: the two iOS jobs and the Coach job stop holding Macs for changes they do not read, without
+Intent: the iOS jobs and the Coach job stop holding Macs for changes they do not read, without
 letting through a change they do read. The app, Worker, Convex, Waitlist and release-script cases use file
-names from merged changes.
+names from merged changes. The iOS 26 job left pull requests to make CI faster, and must still test every app
+change that reaches main.
 """
 
+import importlib.util
+import re
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / 'ci-inputs.py'
+IOS_26_WORKFLOW = SCRIPT.parent.parent / '.github' / 'workflows' / 'ios-26.yml'
 
 
 class Repository:
@@ -91,6 +95,20 @@ class NeededJobsTests(unittest.TestCase):
         repository.git('mv', 'ios/RepToday/notes.md', 'notes.md')
         repository.commit()
         self.assertEqual(repository.run('needed', 'HEAD^1', 'HEAD'), 'ios=true\ncoach=false\n')
+
+
+class IOS26WorkflowTests(unittest.TestCase):
+    def test_a_merge_that_changes_any_file_the_ios_jobs_read_starts_it(self):
+        spec = importlib.util.spec_from_file_location('ci_inputs', SCRIPT)
+        ci_inputs = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ci_inputs)
+        on_push = IOS_26_WORKFLOW.read_text().split('\n  pull_request:')[0]
+        started_by = set(re.findall(r"^      - '(.+)'$", on_push, re.MULTILINE))
+
+        read = {name + '**' if name.endswith('/') else name for name in ci_inputs.INPUTS['ios']}
+
+        # Each workflow is started by a change to itself, not to the other.
+        self.assertEqual(started_by, read - {'.github/workflows/ci.yml'} | {'.github/workflows/ios-26.yml'})
 
 
 class KeptFilesTests(unittest.TestCase):

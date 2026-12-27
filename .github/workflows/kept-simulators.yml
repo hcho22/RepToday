@@ -1,8 +1,8 @@
 name: Kept simulators
 
-# Keeps, in GitHub's cache, the files a simulator has after its first start, so the iOS jobs in ci.yml start
-# theirs from them (tools/ci-simulator.sh). A pull request can read only what main has cached, and those jobs
-# run on pull requests alone, so main keeps the files here.
+# Keeps, in GitHub's cache, the files a simulator has after its first start, so the iOS jobs in ci.yml and
+# ios-26.yml start theirs from them (tools/ci-simulator.sh). A pull request can read only what main has cached,
+# so main keeps the files here.
 #
 # The first start is needed again only when GitHub's image brings a new iOS runtime. Every other day this
 # finds the files in place and gives the Mac back within a minute. Until new files are kept, the iOS jobs
@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The same Macs, Xcodes and phones as the iOS jobs in ci.yml.
+        # The same Macs, Xcodes and phones as the iOS jobs in ci.yml and ios-26.yml.
         include:
           - { ios: 18, mac: macos-15, xcode: '26.3', phone: iPhone 16 }
           - { ios: 26, mac: macos-26, xcode: '26.5', phone: iPhone 17 }

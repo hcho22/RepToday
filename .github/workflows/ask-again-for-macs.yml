@@ -8,7 +8,7 @@ name: Ask again for Macs
 
 on:
   workflow_run:
-    workflows: [CI, Kept simulators]
+    workflows: [CI, iOS 26, Kept simulators]
     types: [completed]
   schedule:
     - cron: '7,22,37,52 * * * *'
@@ -41,7 +41,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 .github/scripts/ask-again-for-macs.py ci.yml kept-simulators.yml
+      - run: python3 .github/scripts/ask-again-for-macs.py ci.yml ios-26.yml kept-simulators.yml
 
   test:
     name: Test the script that asks again
@@ -58,4 +58,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 .github/scripts/test-ask-again-for-macs.py
       - name: Read GitHub's runs with it, and ask for nothing
-        run: python3 .github/scripts/ask-again-for-macs.py --dry-run ci.yml kept-simulators.yml
+        run: python3 .github/scripts/ask-again-for-macs.py --dry-run ci.yml ios-26.yml kept-simulators.yml
