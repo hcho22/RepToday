@@ -9,8 +9,8 @@ name: CI
 #   - A Mac job runs only when a file it reads changed. tools/ci-inputs.py lists
 #     those files, and each Mac job deletes every other file before its tests, so a
 #     test that reads an unlisted file fails instead of being skipped unnoticed.
-#   - The two iOS jobs (ios, ios-26) run on pull requests only; the merged commit is
-#     not re-tested on a Mac.
+#   - A pull request runs the app's tests on one Mac, on iOS 18. ios-26.yml runs them on
+#     iOS 26 once the change is on main, and says why.
 #
 #   scope (ubuntu) - works out which Mac jobs the change needs, and runs the check that
 #                   no usage-data secret is committed over the whole repository.
@@ -23,7 +23,6 @@ name: CI
 #                    and the address-boundary guard (no Xcode).
 #   ios   (macos)  - the iOS app: xcodebuild build + unit tests, plus a build-only
 #                    compile of the XCUITest scheme (Xcode 26.3, iOS 18 simulators).
-#   ios-26 (macos) - the same build + unit tests on Xcode 26.5 and an iOS 26 simulator.
 
 on:
   pull_request:
@@ -317,86 +316,3 @@ jobs:
             -derivedDataPath "$DERIVED_DATA_PATH" \
             $SIGNING_FLAGS \
             build-for-testing
-
-  # ---------------------------------------------------------------------------
-  # Toolchain 2b: the same iOS unit gate on the current OS - iOS 26.
-  #
-  # The `ios` job above covers the minimum-supported side (an iOS 18 runtime, under
-  # Xcode 26.3). Most users run iOS 26, and a test race once failed only on the iOS 26.5
-  # simulator and reached main unnoticed (fixed in #191), so this job runs the same
-  # build + unit suite on a hosted macos-26 runner with Xcode 26.5 (the pin Immerse's
-  # native workflow uses on the same image). It runs in parallel with `ios`.
-  #
-  # It follows the `ios` job's patterns: xcodegen generation, the same cert-less
-  # ad-hoc SIGNING_FLAGS, and a simulator of its own from tools/ci-simulator.sh. The OS pin
-  # is the major version only, so a 26.x point update on the image does not break it. The
-  # generated-project secret, bundle-metadata and Trainer-art checks are OS-independent
-  # and stay in `ios` only, and so does the compile of the XCUITest scheme: nothing runs
-  # the tests it builds, and a second Xcode never found an error the first had not.
-  # ---------------------------------------------------------------------------
-  ios-26:
-    name: iOS app (iOS 26)
-    needs: scope
-    if: github.event_name == 'pull_request' && needs.scope.outputs.ios == 'true'
-    runs-on: macos-26
-    timeout-minutes: 75
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
-      SIGNING_FLAGS: >-
-        CODE_SIGNING_ALLOWED=YES
-        CODE_SIGNING_REQUIRED=NO
-        CODE_SIGN_IDENTITY=-
-        DEVELOPMENT_TEAM=
-        PROVISIONING_PROFILE_SPECIFIER=
-      DERIVED_DATA_PATH: ${{ github.workspace }}/build/ci-derived-data
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Keep only the files this job is listed as reading
-        run: python3 tools/ci-inputs.py keep ios
-
-      - name: Show selected Xcode
-        run: xcodebuild -version
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project from project.yml
-        working-directory: ios/RepToday
-        run: xcodegen generate
-
-      - name: Choose the iOS 26 simulator and fetch the Swift packages
-        run: |
-          set -euo pipefail
-          # Fetching the packages mostly waits for the network and the simulator list for the disk, so they run together.
-          xcodebuild -resolvePackageDependencies -project ios/RepToday/RepToday.xcodeproj -scheme RepToday \
-            -derivedDataPath "$DERIVED_DATA_PATH" &
-          packages=$!
-          tools/ci-simulator.sh choose 26 'iPhone 17'
-          wait "$packages"
-
-      - name: Fetch the files of a simulator that has started before
-        uses: actions/cache/restore@v4
-        with:
-          path: kept-simulator.tar.zst
-          key: ${{ env.SIMULATOR_FILES }}
-
-      - name: Build the app and its unit tests (RepToday scheme)
-        run: |
-          set -o pipefail
-          # shellcheck disable=SC2086 # SIGNING_FLAGS holds several flags; word splitting is intended.
-          xcodebuild \
-            -project ios/RepToday/RepToday.xcodeproj \
-            -scheme RepToday \
-            -configuration Debug \
-            -destination "$DESTINATION" \
-            -derivedDataPath "$DERIVED_DATA_PATH" \
-            $SIGNING_FLAGS \
-            build-for-testing
-
-      # One, where iOS 18 has two: a second iOS 26 simulator fills this Mac's memory and slows both.
-      - name: Start the simulator
-        run: tools/ci-simulator.sh start
-
-      - name: Run unit tests (RepToday scheme)
-        run: tools/ci-unit-tests.sh

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Which CI jobs a change needs, from the files each Mac job reads.
 
-GitHub gives the account five Macs at a time, and one pull request's three Mac jobs hold them for about
-90 minutes, so a Mac job runs only when a file it reads changed.
+GitHub gives the account five Macs at a time and often has none free, so a Mac job runs only when a file
+it reads changed.
 
 `needed BASE HEAD` prints `ios=true|false` and `coach=true|false` for the files that differ between
 two commits. `keep JOB` deletes from the working tree every tracked file outside that job's inputs. The
