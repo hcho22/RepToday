@@ -29,7 +29,7 @@ final class AccountSignOutServiceTests: XCTestCase {
     private struct Fixture {
         let stack: SyncTestStack
         let server: FakeAccountServer
-        let auth: StubAccountAuthService
+        let auth: any AccountAuthServiceProtocol
         let cursor: InMemorySyncCursorStore
         let engine: SyncEngine
         let scheduler: RecordingReminderNotificationScheduler
@@ -43,8 +43,15 @@ final class AccountSignOutServiceTests: XCTestCase {
     }
 
     /// A signed-in phone with every kind of account data on it, synced, plus one workout logged since. Two
-    /// phones given one `server` are on one account.
-    private func makeFixture(server: FakeAccountServer = FakeAccountServer()) async throws -> (Fixture, AccountDeletionService) {
+    /// phones given one `server` are on one account. Signing out ends the session of `auth`, within
+    /// `signOutTimeout` instead of the app's own limit when one is given.
+    private func makeFixture(
+        server: FakeAccountServer = FakeAccountServer(),
+        auth: any AccountAuthServiceProtocol = StubAccountAuthService(
+            isConfigured: true, identity: AccountSignOutServiceTests.identity, token: "session-token"
+        ),
+        signOutTimeout: Duration? = nil
+    ) async throws -> (Fixture, AccountDeletionService) {
         let stack = SyncTestStack()
         let user = SyncFixtures.user(phase: .strength)
         try await stack.users.save(user)
@@ -68,7 +75,6 @@ final class AccountSignOutServiceTests: XCTestCase {
         let todayChoices = DefaultsTodayChoicesStore(defaults: defaults)
         todayChoices.save(TodayChoices(day: Self.today, rest: .restToday, minutes: 10))
 
-        let auth = StubAccountAuthService(isConfigured: true, identity: Self.identity, token: "session-token")
         let appState = AppState(userDefaults: defaults)
         try appState.linkAccount(Self.identity)
         appState.isOnboarded = true
@@ -81,6 +87,15 @@ final class AccountSignOutServiceTests: XCTestCase {
             stack: stack, server: server, auth: auth, cursor: cursor, engine: engine, scheduler: scheduler,
             reminders: reminders, todayChoices: todayChoices, appState: appState
         )
+        var account = AccountDeletionService.AccountTeardown(
+            remote: server,
+            auth: auth,
+            syncStore: stack.store,
+            cursorStore: cursor,
+            engine: engine,
+            defaults: defaults
+        )
+        if let signOutTimeout { account.signOutTimeout = signOutTimeout }
         let eraser = AccountDeletionService(
             userService: stack.users,
             workoutLogService: stack.logs,
@@ -89,14 +104,7 @@ final class AccountSignOutServiceTests: XCTestCase {
             authService: MockAuthService(),
             coachState: CoachDeviceTeardown(customWorkouts: stack.customWorkouts, reminders: reminders, todayChoices: todayChoices),
             outsideActivityService: stack.activities,
-            account: AccountDeletionService.AccountTeardown(
-                remote: server,
-                auth: auth,
-                syncStore: stack.store,
-                cursorStore: cursor,
-                engine: engine,
-                defaults: defaults
-            )
+            account: account
         )
         return (fixture, eraser)
     }
@@ -328,6 +336,47 @@ final class AccountSignOutServiceTests: XCTestCase {
         XCTAssertNil(fixture.appState.legacyMigrationStage, "signing in afterwards is not a move from before accounts")
     }
 
+    // MARK: - A sign-in provider that is slow or silent
+
+    /// The owner asked for no wait a person feels where none is needed, and by this step the phone is
+    /// already erased. The request has ended, not only been cancelled, when the erase returns: no sign-in
+    /// may overlap a sign-out (`docs/implementation-log.md`, "Signing in later").
+    func testSigningOutStopsWaitingForAProviderThatNeverAnswers() async throws {
+        let provider = SlowSignOutAuthService(identity: Self.identity, answersAfter: SlowSignOutAuthService.never)
+        let (fixture, eraser) = try await makeFixture(auth: provider, signOutTimeout: .milliseconds(50))
+
+        try await fixture.service(eraser: eraser).signOut(appState: fixture.appState)
+
+        let request = await provider.request
+        XCTAssertEqual(request, .cancelled)
+        try await assertNothingOfTheAccountLeft(fixture, sessionLeft: Self.identity)
+    }
+
+    /// The same wait, for a session left on a phone with no account linked (ADR-0024).
+    func testErasingWithNoAccountLinkedStopsWaitingForAProviderThatNeverAnswers() async throws {
+        let provider = SlowSignOutAuthService(identity: Self.identity, answersAfter: SlowSignOutAuthService.never)
+        let (fixture, eraser) = try await makeFixture(auth: provider, signOutTimeout: .milliseconds(50))
+        fixture.appState.unlinkAccount()
+
+        try await eraser.eraseThisDevice(appState: fixture.appState)
+
+        let request = await provider.request
+        XCTAssertEqual(request, .cancelled)
+        try await assertNothingOfTheAccountLeft(fixture, sessionLeft: Self.identity)
+    }
+
+    /// FR-8 leaves no session on the phone, so the app's own limit leaves a slow provider time to end it.
+    func testAProviderThatAnswersLateStillEndsTheSession() async throws {
+        let provider = SlowSignOutAuthService(identity: Self.identity, answersAfter: .milliseconds(300))
+        let (fixture, eraser) = try await makeFixture(auth: provider)
+
+        try await fixture.service(eraser: eraser).signOut(appState: fixture.appState)
+
+        let request = await provider.request
+        XCTAssertEqual(request, .answered)
+        try await assertNothingOfTheAccountLeft(fixture)
+    }
+
     // MARK: - Assertions
 
     private func assertStillSignedInWithEverything(_ fixture: Fixture, file: StaticString = #filePath, line: UInt = #line) async throws {
@@ -343,8 +392,11 @@ final class AccountSignOutServiceTests: XCTestCase {
         XCTAssertEqual(session, Self.identity, file: file, line: line)
     }
 
-    /// Every item decision 15 names, and every other piece of the account found on the phone.
-    private func assertNothingOfTheAccountLeft(_ fixture: Fixture, file: StaticString = #filePath, line: UInt = #line) async throws {
+    /// Every item decision 15 names, and every other piece of the account found on the phone. `sessionLeft`
+    /// is the session a provider that never answered did not end.
+    private func assertNothingOfTheAccountLeft(
+        _ fixture: Fixture, sessionLeft: AccountIdentity? = nil, file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
         // Workouts and the rest of the history.
         let logs = try await fixture.stack.logs.workoutLogs(from: nil, to: nil)
         XCTAssertEqual(logs, [], "workouts", file: file, line: line)
@@ -370,7 +422,7 @@ final class AccountSignOutServiceTests: XCTestCase {
         XCTAssertEqual(outbox, [], "sync outbox", file: file, line: line)
         XCTAssertEqual(fixture.cursor.cursor(), 0, "sync cursor", file: file, line: line)
         let signedIn = await fixture.auth.currentIdentity()
-        XCTAssertNil(signedIn, "the account's session", file: file, line: line)
+        XCTAssertEqual(signedIn, sessionLeft, "the account's session", file: file, line: line)
         XCTAssertNil(fixture.appState.account, file: file, line: line)
         // Account-scoped settings, back to a new install's.
         XCTAssertFalse(fixture.appState.hasAcknowledgedCoachDataSharing, "Coach disclosure", file: file, line: line)
@@ -399,6 +451,48 @@ final class AccountSignOutServiceTests: XCTestCase {
             ])]
         )
     }
+}
+
+/// A sign-in service whose provider takes its time to end the session. A cancelled request leaves the
+/// session as it was, and takes a moment more to end.
+private actor SlowSignOutAuthService: AccountAuthServiceProtocol {
+    enum Request { case running, answered, cancelled }
+
+    /// Stands for no answer at all. It ends only so that a missing limit fails a test instead of hanging it.
+    static let never: Duration = .seconds(5)
+
+    nonisolated let isConfigured = true
+    private let stub: StubAccountAuthService
+    private let answerTime: Duration
+    /// The sign-out request, or `nil` when none was sent.
+    private(set) var request: Request?
+
+    init(identity: AccountIdentity, answersAfter answerTime: Duration) {
+        stub = StubAccountAuthService(isConfigured: true, identity: identity)
+        self.answerTime = answerTime
+    }
+
+    func signOut() async {
+        request = .running
+        do {
+            try await Task.sleep(for: answerTime)
+            await stub.signOut()
+            request = .answered
+        } catch {
+            // In its own task, which the cancellation does not reach.
+            await Task { try? await Task.sleep(for: .milliseconds(200)) }.value
+            request = .cancelled
+        }
+    }
+
+    func currentIdentity() async -> AccountIdentity? { await stub.currentIdentity() }
+    func signInWithApple() async throws -> AccountIdentity { try await stub.signInWithApple() }
+    func signInWithGoogle() async throws -> AccountIdentity { try await stub.signInWithGoogle() }
+    func sendEmailCode(to email: String) async throws -> EmailCodeChallenge { try await stub.sendEmailCode(to: email) }
+    func verifyEmailCode(_ code: String, for challenge: EmailCodeChallenge) async throws -> AccountIdentity {
+        try await stub.verifyEmailCode(code, for: challenge)
+    }
+    func sessionToken() async throws -> String? { try await stub.sessionToken() }
 }
 
 /// An outbox whose store fails to answer.
