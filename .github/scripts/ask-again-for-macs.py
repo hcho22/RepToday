@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Asks GitHub again for the jobs it dropped because it had no free Mac.
 
-GitHub drops a job it finds no Mac for after 15 minutes to three and a half hours. The run then fails although nothing
-in the change did, and stays failed until somebody asks again.
+GitHub drops a job it finds no Mac for after 15 minutes to three and a half hours. The run then fails
+although nothing in the change did, and stays failed until somebody asks again.
 
 A run is asked for again only while a dropped job is all that is wrong with it and its result still matters:
 an open pull request's current version, or a branch's newest run of that workflow.
