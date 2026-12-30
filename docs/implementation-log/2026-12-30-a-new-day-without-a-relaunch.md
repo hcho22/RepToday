@@ -2,7 +2,8 @@
 
 iOS can keep the app in memory overnight.
 Coming back the next morning then neither launches it nor makes a tab appear again, and those were the only moments a screen loaded.
-So Today could offer yesterday's Rest Day on a Training Day until the person switched tabs or the app was relaunched, and the Welcome Page and the TODAY mark in Progress' calendar stayed a day behind in the same way.
+So Today could offer yesterday's Rest Day on a Training Day until the person switched tabs or the app was relaunched, and the Welcome Page stayed a day behind in the same way.
+Progress' calendar stayed on the month it was opened in, so on the first of a month it marked no day as today.
 - **What moved.** `View.followsCurrentDay` (`Utilities/CurrentDay.swift`) looks at the date each time the app comes to the front, and the three screens load again when it is a later day.
   A return on the same day leaves the screen as it was.
 - **What Today drops.** The length picked and the Different workout presses are choices about one day, so a new day starts from the usual length and the default session, as a relaunch does.
