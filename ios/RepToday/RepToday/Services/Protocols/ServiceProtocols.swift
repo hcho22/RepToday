@@ -231,7 +231,30 @@ protocol UserServiceProtocol {
     /// Atomically advances only the matching user's phase. Never downgrades or overwrites other fields.
     @discardableResult
     func advancePhase(to earnedPhase: Phase, for userId: String) async throws -> User?
+    /// Atomically replaces only the matching user's session length with what `change` makes of the stored
+    /// one. Never creates a user or overwrites other fields.
+    ///
+    /// - Returns: the stored length before and after, or `nil` when that user is not stored.
+    func updateDuration(
+        for userId: String,
+        _ change: @escaping @Sendable (User.Duration) -> User.Duration
+    ) async throws -> (before: User.Duration, after: User.Duration)?
     func deleteCurrentUser() async throws
+}
+
+extension UserServiceProtocol {
+    /// For the in-memory services of tests and previews, which only read and save a whole user: not
+    /// atomic. `CoreDataUserService` has its own.
+    func updateDuration(
+        for userId: String,
+        _ change: @escaping @Sendable (User.Duration) -> User.Duration
+    ) async throws -> (before: User.Duration, after: User.Duration)? {
+        guard var user = try await currentUser(), user.id == userId else { return nil }
+        let before = user.duration
+        user.duration = change(before)
+        if user.duration != before { try await save(user) }
+        return (before, user.duration)
+    }
 }
 
 /// Reads and writes completed workout logs.
