@@ -9,6 +9,8 @@ import SwiftUI
 /// is stilled under Reduce Motion.
 struct WelcomePageView: View {
     @State private var viewModel: WelcomeViewModel
+    /// The day the page names, which moves on when the app comes back on a later one.
+    @State private var day: String
     /// Whether the app behind the page is ready to be revealed.
     let isReady: Bool
     let onContinue: () -> Void
@@ -19,6 +21,7 @@ struct WelcomePageView: View {
 
     init(viewModel: WelcomeViewModel, isReady: Bool, onContinue: @escaping () -> Void) {
         _viewModel = State(initialValue: viewModel)
+        _day = State(initialValue: viewModel.todayKey)
         self.isReady = isReady
         self.onContinue = onContinue
     }
@@ -47,7 +50,8 @@ struct WelcomePageView: View {
             .offset(y: hasAppeared || reduceMotion ? 0 : Theme.Spacing.md)
         }
         .clearsWindowControls()
-        .task { await viewModel.load() }
+        .task(id: day) { await viewModel.load() }
+        .followsCurrentDay($day) { viewModel.todayKey }
         .onAppear {
             if reduceMotion {
                 hasAppeared = true

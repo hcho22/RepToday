@@ -84,6 +84,9 @@ final class WelcomeViewModel {
         )) ?? []
     }
 
+    /// The day the page follows (`followsCurrentDay`).
+    var todayKey: String { TodayChoices.dayKey(for: now(), calendar: calendar) }
+
     /// "Good morning, Sam." - by the hour of the local clock, with the name when there is one.
     var greeting: String {
         let salutation = WelcomeCopy.salutation(forHour: calendar.component(.hour, from: now()))

@@ -738,9 +738,9 @@ final class ReadyViewModelTests: XCTestCase {
         XCTAssertEqual(recording.receivedLogCount, 2, "consistency sees the 100-day-old log, not just the 70-day window")
     }
 
-    /// The full-history Consistency Score read fires once per app open, not on every tab re-appear:
+    /// The full-history Consistency Score read fires once a day, not on every tab re-appear: within a day
     /// the score only changes when a workout completes, and none completes on the Ready Screen (US-J02).
-    func testConsistencyComputedOncePerOpen() async {
+    func testConsistencyComputedOnceADay() async {
         let recording = RecordingConsistencyService(value: consistencyValue(score: 90, longestChain: 6, total: 40))
         let vm = ReadyViewModel(
             userService: MockUserService(user: onboardedUser()),

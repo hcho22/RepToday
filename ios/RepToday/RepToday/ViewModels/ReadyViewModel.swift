@@ -170,9 +170,9 @@ final class ReadyViewModel {
     /// Ensures the on-open re-program check fires once per app open, not on every tab re-appear.
     private var hasCheckedReprogramOnOpen = false
 
-    /// Ensures the full-history Consistency Score read fires once per app open. The score only
+    /// Ensures the full-history Consistency Score read fires once a day. Within a day the score only
     /// changes when a workout completes, and none completes on the Ready Screen, so re-scanning the
-    /// entire log table on every tab re-appear is redundant.
+    /// entire log table on every tab re-appear is redundant; a new day can start a new week.
     private var hasComputedConsistency = false
 
     /// Engine inputs cached from `load()` so a chip tap regenerates the session on-device without
@@ -191,10 +191,10 @@ final class ReadyViewModel {
     /// on - including the cold-start Start Seed (US-O02) - rather than reverting to the neutral defaults.
     private(set) var policy: SessionPolicy = .default
 
-    /// True once the first successful load has seeded `selectedMinutes` from the learned default.
-    /// A re-appear (the Today tab's `.task` re-fires on every return) refreshes the engine inputs
-    /// but preserves the user's in-session chip choice rather than snapping back to the default.
-    private var hasSeededSelection = false
+    /// The day (`todayKey`) `selectedMinutes` was last seeded from the learned default for. A re-appear
+    /// on the same day (the Today tab's `.task` re-fires on every return) refreshes the engine inputs but
+    /// preserves the user's in-session chip choice rather than snapping back to the default.
+    private var seededDay: String?
 
     /// Ensures `ready_screen_shown` is emitted exactly once per Ready Screen appearance (US-T09),
     /// scoped to the first successful load. Emission lives in `load()`, not the shared `generate()`,
@@ -259,14 +259,19 @@ final class ReadyViewModel {
                 return
             }
             self.user = user
-            // Seed the selection from the learned default only on the first successful load; a
-            // later refresh keeps whatever chip the user has since tapped.
-            if !hasSeededSelection {
+            // Seed the selection from the learned default on the day's first successful load; a later
+            // refresh keeps whatever chip the user has since tapped. A length and Different workout
+            // presses are choices about one day, so an app kept in memory overnight drops yesterday's
+            // as a relaunch would.
+            let today = todayKey
+            if seededDay != today {
+                seededDay = today
                 selectedMinutes = user.duration.defaultMinutes
-                hasSeededSelection = true
+                variation = .none
+                hasComputedConsistency = false
             }
             // Today's choices win over both: a length or a rest chosen from Today or the Coach (M4).
-            todayChoices = todayChoicesStore.choices(on: todayKey)
+            todayChoices = todayChoicesStore.choices(on: today)
             if let minutes = todayChoices.minutes, durationChips.contains(minutes), minutes != selectedMinutes {
                 selectedMinutes = minutes
                 variation = .none
@@ -326,7 +331,7 @@ final class ReadyViewModel {
             // Consistency reads all history, not the bounded engine window: `longestChain` ("Best
             // run") is a historical maximum, so a run older than the 70-day lookback must still count.
             // The engine inputs keep the bounded `recentLogs` for staleness / Adaptive Overload. The
-            // score runs once per app open: it only changes when a workout completes, and none
+            // score runs once a day: within one it only changes when a workout completes, and none
             // completes on the Ready Screen, so a tab re-appear reuses the result.
             if !hasComputedConsistency {
                 hasComputedConsistency = true
@@ -636,8 +641,8 @@ final class ReadyViewModel {
         todayChoices.rest = nil
     }
 
-    /// Today's key in the choices store.
-    private var todayKey: String { TodayChoices.dayKey(for: now(), calendar: calendar) }
+    /// Today's key in the choices store, and the day the screen follows (`followsCurrentDay`).
+    var todayKey: String { TodayChoices.dayKey(for: now(), calendar: calendar) }
 
     /// The Rest Day's optional Recovery flow (US-TD05), built to start now: a short mobility-only session
     /// that neither moves the Rotation nor counts as a session. `nil` when it cannot be built. Starting it
