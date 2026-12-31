@@ -25,6 +25,8 @@ struct ReadyView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var viewModel: ReadyViewModel
+    /// The day on screen, which moves on when the app comes back on a later one.
+    @State private var day: String
     /// The Outside Activity sheet on screen (US-HO04): a new entry, or an edit of a logged one.
     @State private var activitySheet: ActivitySheet?
     /// What the active-session player is presented for (US-K01/US-K04): a fresh session started from
@@ -48,21 +50,21 @@ struct ReadyView: View {
     init(services: ServiceContainer, now: @escaping () -> Date = { Date() }) {
         self.services = services
         _myWorkouts = State(initialValue: MyWorkoutsViewModel(services: services, now: now))
-        _viewModel = State(
-            initialValue: ReadyViewModel(
-                userService: services.userService,
-                sessionPolicyService: services.sessionPolicyService,
-                workoutEngine: services.workoutEngine,
-                workoutLogService: services.workoutLogService,
-                outsideActivityService: services.outsideActivityService,
-                healthKitService: services.healthKitService,
-                consistencyService: services.consistencyService,
-                activeSessionStore: services.activeSessionStore,
-                todayChoicesStore: services.todayChoices,
-                analytics: services.analyticsService,
-                now: now
-            )
+        let viewModel = ReadyViewModel(
+            userService: services.userService,
+            sessionPolicyService: services.sessionPolicyService,
+            workoutEngine: services.workoutEngine,
+            workoutLogService: services.workoutLogService,
+            outsideActivityService: services.outsideActivityService,
+            healthKitService: services.healthKitService,
+            consistencyService: services.consistencyService,
+            activeSessionStore: services.activeSessionStore,
+            todayChoicesStore: services.todayChoices,
+            analytics: services.analyticsService,
+            now: now
         )
+        _viewModel = State(initialValue: viewModel)
+        _day = State(initialValue: viewModel.todayKey)
     }
 
     /// What the Outside Activity sheet is for (US-HO04).
@@ -106,10 +108,11 @@ struct ReadyView: View {
             }
         }
         .statusBarBacking()
-        // Re-runs on appear, whenever the user confirms an injury-flag change (US-AC08), and whenever they
-        // save new Focus Areas (US-HO02), so the session on screen is rebuilt against what they just set
-        // rather than what was in force when the tab was last opened.
-        .task(id: "\(appState?.injuryFlagsRevision ?? 0)-\(appState?.planInputsRevision ?? 0)") {
+        // Re-runs on appear, whenever the user confirms an injury-flag change (US-AC08), whenever they
+        // save new Focus Areas (US-HO02), and when the app comes back on a later day, so the session on
+        // screen is rebuilt against what they just set, and for the day it is, rather than what was in
+        // force when the tab was last opened.
+        .task(id: "\(appState?.injuryFlagsRevision ?? 0)-\(appState?.planInputsRevision ?? 0)-\(day)") {
             // Beside Today's own load, never before it, so the row cannot hold Start back.
             async let savedWorkouts: Void = myWorkouts.load()
             await viewModel.load()
@@ -119,6 +122,7 @@ struct ReadyView: View {
         // Read here so a Premium session opens already knowing it: the first move is then said aloud in full
         // (US-VC01).
         .task { await services.refreshPremiumAccess() }
+        .followsCurrentDay($day) { viewModel.todayKey }
         // A workout recorded on a watch while the app sat in the background is offered on return.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refreshHealthSuggestions() } }

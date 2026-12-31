@@ -13,6 +13,8 @@ import SwiftUI
 /// `ProgressView` (the spinner), which the app uses elsewhere.
 struct ProgressTabView: View {
     @State private var viewModel: ProgressViewModel
+    /// The day on screen, which moves on when the app comes back on a later one.
+    @State private var day: String
     @State private var showPaywall = false
     @State private var showGoalPicker = false
 
@@ -38,8 +40,8 @@ struct ProgressTabView: View {
     private let analyticsService: (any AnalyticsServiceProtocol)?
 
     init(services: ServiceContainer) {
-        _viewModel = State(
-            initialValue: ProgressViewModel(
+        self.init(
+            viewModel: ProgressViewModel(
                 userService: services.userService,
                 workoutLogService: services.workoutLogService,
                 outsideActivityService: services.outsideActivityService,
@@ -49,11 +51,11 @@ struct ProgressTabView: View {
                 consistencyService: services.consistencyService,
                 phaseService: services.phaseService,
                 sessionPolicyService: services.sessionPolicyService
-            )
+            ),
+            subscriptionService: services.subscriptionService,
+            premiumSessionAuthority: services.premiumSessionAuthority,
+            analyticsService: services.analyticsService
         )
-        self.subscriptionService = services.subscriptionService
-        self.premiumSessionAuthority = services.premiumSessionAuthority
-        self.analyticsService = services.analyticsService
     }
 
     /// Test/preview seam so a fixed clock and pre-seeded view model can be injected.
@@ -64,6 +66,7 @@ struct ProgressTabView: View {
         analyticsService: (any AnalyticsServiceProtocol)? = nil
     ) {
         _viewModel = State(initialValue: viewModel)
+        _day = State(initialValue: viewModel.todayKey)
         self.subscriptionService = subscriptionService
         self.premiumSessionAuthority = premiumSessionAuthority
         self.analyticsService = analyticsService
@@ -80,9 +83,10 @@ struct ProgressTabView: View {
             }
         }
         .statusBarBacking()
-        .task {
+        .task(id: day) {
             await viewModel.load()
         }
+        .followsCurrentDay($day) { viewModel.todayKey }
         .sheet(isPresented: $showGoalPicker) {
             GoalPickerView(
                 choices: viewModel.goalChoices,
@@ -140,6 +144,8 @@ struct ProgressTabView: View {
                         now: viewModel.displayNow,
                         calendar: viewModel.displayCalendar
                     )
+                    // The card keeps the month it is turned to, so a new day starts it over at its own.
+                    .id(day)
 
                     if let analytics = viewModel.analytics {
                         // The free legibility layer (US-M02): everyone sees where their training is

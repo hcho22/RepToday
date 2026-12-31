@@ -97,6 +97,8 @@ final class ProgressViewModel {
     /// reaching the one surface that names a date.
     var displayNow: Date { now() }
     var displayCalendar: Calendar { calendar }
+    /// The day the tab follows (`followsCurrentDay`).
+    var todayKey: String { TodayChoices.dayKey(for: now(), calendar: calendar) }
 
     private let userService: any UserServiceProtocol
     private let workoutLogService: any WorkoutLogServiceProtocol
