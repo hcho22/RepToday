@@ -49,6 +49,6 @@ Timers, tones, the voice, card sizes, the engine and saved workouts do not chang
 ## Consequences
 
 - Every movement the app offers has a clip for both Trainers, and a movement added later shows the two poses until it has one.
-- 140 clips and their first frames add about 43 MB to the app.
+- 140 clips and their first frames add 42 MB to the app: the Release build is 86.6 MB with them and 44.6 MB without.
 - A clip replaced later goes through the importer again, because its hold frames move with it.
 - VoiceOver reads one element, "<name>, trainer showing the movement".
