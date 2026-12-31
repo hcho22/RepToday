@@ -18,10 +18,10 @@ extension EnvironmentValues {
 
 // MARK: - Exercise card
 
-/// The exercise card (US-K01), drawn as the Trainer stage: the movement's Trainer start/end poses on a
-/// lit stage in the session's color, in every player state - the rep work window, a running or idle
-/// hold, a rep-based stretch - and, at a flexible height, under the rest screen's next-up preview
-/// (US-TP06/US-TP08).
+/// The exercise card (US-K01), drawn as the Trainer stage: the movement's clip, or the Trainer's start/end
+/// poses where no clip plays, on a lit stage in the session's color, in every player state - the rep work
+/// window, a running or idle hold, a rep-based stretch - and, at a flexible height, under the rest screen's
+/// next-up preview (US-TP06/US-TP08, ADR-0039).
 ///
 /// The stage has a 28 pt radius and a radial glow, an ellipse 95% x 75% anchored at the bottom centre,
 /// from the day's tint to `stageBase` at 78%. The card belongs to the poses (ADR-0008): the timer sits
@@ -37,7 +37,19 @@ struct ExerciseDemoView: View {
     /// Whether the no-art fallback mark pulses - see `ExerciseIllustration.animatesGlyph`.
     var animatesGlyph: Bool = true
 
+    /// Whether the clip stays in the pose once it is there, as during a hold. The rest screen shows the
+    /// whole clip, so the way into the pose is seen again before the next set.
+    var holdsPose: Bool = false
+
+    /// Whether the user paused the session, which stops the clip on the frame it shows.
+    var isPaused: Bool = false
+
     @Environment(\.dayTone) private var tone
+    @Environment(\.trainer) private var trainer
+    @Environment(\.exerciseClips) private var clips
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var autoplays = UIAccessibility.isVideoAutoplayEnabled
+    @State private var failedClip: URL?
 
     /// The tallest the exercise card grows in the player on a phone (`SessionLayout.maxStageHeight`):
     /// two square poses side by side across the widest phone's column, under their label band. One value
@@ -55,11 +67,43 @@ struct ExerciseDemoView: View {
     }
 
     var body: some View {
-        ExerciseIllustration(prescription: prescription, animatesGlyph: animatesGlyph, showsPoseLabels: true)
+        content
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background(Self.stageBackground(tone), in: RoundedRectangle(cornerRadius: Theme.Spacing.stageCornerRadius))
             .clipShape(RoundedRectangle(cornerRadius: Theme.Spacing.stageCornerRadius))
+            .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.videoAutoplayStatusDidChangeNotification)) { _ in
+                autoplays = UIAccessibility.isVideoAutoplayEnabled
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        // Before iOS 17.4 the display layer cannot say when it has a picture, so the poster under the
+        // see-through clip could not be taken away in time.
+        if #available(iOS 17.4, *), let clip = Self.clip(
+            for: prescription.exercise.id, trainer: trainer, holdsPose: holdsPose, in: clips,
+            reduceMotion: reduceMotion, autoplays: autoplays, failed: failedClip
+        ) {
+            ExerciseClipView(
+                exerciseName: prescription.exercise.displayName, clip: clip, isPaused: isPaused,
+                onFailure: { failedClip = clip.file }
+            )
+        } else {
+            ExerciseIllustration(prescription: prescription, animatesGlyph: animatesGlyph, showsPoseLabels: true)
+        }
+    }
+
+    /// The clip the card plays, or `nil` where the two pictures show instead: Reduce Motion on, Auto-Play
+    /// Video Previews off, a clip that failed on this card, or no clip for the movement and Trainer.
+    static func clip(
+        for exerciseId: String, trainer: Trainer?, holdsPose: Bool, in clips: ExerciseClipLibrary,
+        reduceMotion: Bool, autoplays: Bool, failed: URL?
+    ) -> TrainerClip? {
+        guard !reduceMotion, autoplays, let trainer,
+              let clip = clips.clip(exerciseId: exerciseId, trainer: trainer, holdsPose: holdsPose),
+              clip.file != failed else { return nil }
+        return clip
     }
 
     /// The stage's lit background: an ellipse 95% x 75% anchored bottom centre, from the day's tint to
@@ -71,6 +115,24 @@ struct ExerciseDemoView: View {
             startRadiusFraction: 0,
             endRadiusFraction: 1
         )
+    }
+}
+
+/// The light on the floor under the Trainer: the day's color at 70% fading to clear, across 80-93% of the
+/// height of a frame whose art stands at 87%.
+struct FloorGlow: View {
+    let tone: DayTone
+    let frame: CGSize
+    let width: CGFloat
+
+    var body: some View {
+        Ellipse()
+            .fill(EllipticalGradient(
+                colors: [tone.color.opacity(0.7), tone.color.opacity(0)],
+                center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5
+            ))
+            .frame(width: width, height: frame.height * 0.13)
+            .position(x: frame.width / 2, y: frame.height * 0.865)
     }
 }
 
@@ -170,8 +232,7 @@ struct ExerciseIllustration: View {
     }
 
     /// One square pose, shown whole (`.fit`, never cropped or stretched). On the stage it sits over a
-    /// floor glow - an ellipse across 5-95% of the frame's width and 80-93% of its height, the day's
-    /// color at 70% fading to clear, under feet the art places at 87% - with its overline label in the
+    /// floor glow across 5-95% of the frame's width, with its overline label in the
     /// band above the square, never on the art. A 1 pt warm-white outline (four 1 pt shadows) keeps the
     /// ink line off the black.
     @ViewBuilder
@@ -189,13 +250,7 @@ struct ExerciseIllustration: View {
                     .padding(.leading, 12)
                     .frame(width: side, height: Self.labelBand, alignment: .bottomLeading)
                 ZStack {
-                    Ellipse()
-                        .fill(EllipticalGradient(
-                            colors: [tone.color.opacity(0.7), tone.color.opacity(0)],
-                            center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5
-                        ))
-                        .frame(width: side * 0.9, height: side * 0.13)
-                        .position(x: side / 2, y: side * 0.865)
+                    FloorGlow(tone: tone, frame: CGSize(width: side, height: side), width: side * 0.9)
                     poseImage(name, side: side)
                 }
                 .frame(width: side, height: side)

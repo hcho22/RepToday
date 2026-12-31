@@ -1,0 +1,15 @@
+{
+  "holds": {
+    "mobility_forward_fold-male": {
+      "stopAt": 74
+    },
+    "squat_wall_sit-male": {
+      "from": 33,
+      "to": 117
+    }
+  },
+  "shownAs": {
+    "mobility_cossack": "squat_cossack",
+    "pull_bird_dog": "core_bird_dog"
+  }
+}

@@ -28,6 +28,7 @@ Showing two poses side by side needs room the card does not have while it also h
 3. The countdown ring for the rep work window and the running hold leaves the card and becomes a compact ring beside the exercise name.
    The hold no longer replaces the art with a full-size ring.
 4. Any future motion (video or animation) is designed on its own when it arrives, rather than kept alive as an empty seam.
+   Amended 2026-12-31 by [ADR-0039](0039-one-silent-clip-in-place-of-the-two-poses.md): where a clip exists it plays in place of the two poses, which stay as what the card shows otherwise.
 
 ## Considered options
 

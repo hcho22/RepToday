@@ -25,10 +25,12 @@ on:
       - 'tools/ci-inputs.py'
       - 'ios/**'
       - 'proxy/coach-internal-words.json'
+      - 'tools/check-exercise-clips.py'
       - 'tools/check-no-committed-telemetry-secret.py'
       - 'tools/check-trainer-art.py'
       - 'tools/ci-simulator.sh'
       - 'tools/ci-unit-tests.sh'
+      - 'tools/test-check-exercise-clips.py'
       - 'tools/test-check-trainer-art.py'
       - 'tools/validate-app-bundle-metadata.py'
   pull_request:

@@ -70,8 +70,13 @@ struct TrainerPoseResolver {
     }
 }
 
-/// The spoken copy for the pose art (US-TP09) - one source for the exercise card and the rest overlay.
+/// The spoken copy for the pose art (US-TP09) and the clips - one source for the exercise card and the rest
+/// overlay.
 enum TrainerPoseCopy {
+    static func clipAccessibilityLabel(exerciseName: String) -> String {
+        "\(exerciseName), trainer showing the movement"
+    }
+
     /// One label per pose group: the pair, the single pose, or (no art) today's glyph label.
     static func accessibilityLabel(exerciseName: String, art: TrainerPoseArt) -> String {
         switch art {
