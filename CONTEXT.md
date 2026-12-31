@@ -127,9 +127,10 @@ The single protectable **Back** area covers both upper and lower back complaints
 ## Trainer
 
 The illustrated person who demonstrates movements during a session: a male Trainer and a female Trainer, each drawn in a start pose and an end pose for a movement.
+Where a movement has a clip, the Trainer shows it in motion instead: one silent loop, which stays in the pose during a hold and stops while the session is paused ([ADR-0039](docs/adr/0039-one-silent-clip-in-place-of-the-two-poses.md)).
 The Trainer only demonstrates; it never talks, advises, or changes a session, and it is distinct from the **Coach**, the premium AI chat.
 A user's Trainer defaults from their onboarding answer, a user who answered "other" chooses once, and anyone can switch in Settings.
-The owning code is `Models/Trainer.swift` (the enum, `Trainer.effective(for:)` and the one write `saveTrainerChoice`), `Services/Trainer/TrainerPoseResolver.swift` (which poses exist, read off the asset catalog by exercise id) and `Views/ActiveSession/ExerciseIllustration.swift`; the spec is `.claude/agent/tasks/prd-trainer-pose-art_261002.md` (`US-TP##`) and the decision is [ADR-0008](docs/adr/0008-static-trainer-pose-art-replaces-lottie-demo.md).
+The owning code is `Models/Trainer.swift` (the enum, `Trainer.effective(for:)` and the one write `saveTrainerChoice`), `Services/Trainer/TrainerPoseResolver.swift` (which poses exist, read off the asset catalog by exercise id), `Services/Trainer/ExerciseClipLibrary.swift` (which clip plays, read off `Resources/ExerciseClips`) and `Views/ActiveSession/ExerciseIllustration.swift`; the spec is `.claude/agent/tasks/prd-trainer-pose-art_261002.md` (`US-TP##`) and the decision is [ADR-0008](docs/adr/0008-static-trainer-pose-art-replaces-lottie-demo.md).
 
 ## Waitlist
 

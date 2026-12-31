@@ -16,6 +16,16 @@ They ship in `ios/RepToday/RepToday/Resources/Assets.xcassets/Trainer/`, one ima
 
 The generation logs, prompts, manifests and verification files stay with the art outside this repository; none is committed here.
 
+## Trainer clips (ADR-0039)
+
+The Trainer's movement clips for the exercise card and the rest overlay.
+None is in the app yet: `ios/RepToday/RepToday/Resources/ExerciseClips/` holds only `clips.json`, and a clip enters it through `tools/import-exercise-clips.swift`.
+Four are committed for tests only, one of them as it was before the import.
+
+| File | Source | License | Cleared to ship |
+| --- | --- | --- | --- |
+| `Resources/ExerciseClips/<exercise id>-<male\|female>.mp4` and `.heic` (every Trainer clip, when added); `RepTodayTests/Fixtures/ExerciseClips/*` and `tools/fixtures/exercise-clips/*` (tests only) | Drawings animated in code by Claude (Anthropic) in December 2026 from the Trainer pose art above; no AI video generator, stock art, footage or sound. | The same as the Trainer pose art, which they are drawn from; ownership of the drawing work is covered by Anthropic's terms for generated output. | Yes (2026-12-31) |
+
 ## Typefaces (visual direction)
 
 The two typefaces of the visual direction: Bricolage Grotesque for headlines and every number, Inter for reading text.
@@ -55,7 +65,7 @@ Keeping it out of Copy Bundle Resources addressed the risk of shipping it inside
 Since its provenance could not be reconstructed, it was removed rather than kept as a repo-local fixture.
 
 Nothing depended on it: no `Exercises.json` entry ever referenced it, and at the time the seam it validated was covered by `ExerciseDemoView`'s fallback path plus `ExerciseLibraryTests.testEveryAnimationNameResolvesToABundledFile`, which gated `animationName` against the bundle.
-The whole animation seam has since been retired (US-TP12, ADR-0008): `Exercise.animationName`, the Lottie package and that test are gone, and the exercise card shows the static Trainer pose art above.
+The whole animation seam has since been retired (US-TP12, ADR-0008): `Exercise.animationName`, the Lottie package and that test are gone, and the exercise card shows the Trainer art above.
 Any future asset still arrives with its source and license row **before** it is added to `Resources`.
 
 ## Google "G" mark (Continue with Google)

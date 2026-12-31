@@ -458,14 +458,16 @@ struct ActiveSessionView: View {
                             }
 
                         arrangement {
-                            // The card belongs to the Trainer's poses in every state (ADR-0008): the rep
+                            // The card belongs to the Trainer in every state (ADR-0008): the rep
                             // work window, a running or idle hold, a rep-based stretch. The timer sits
                             // below (or beside) it, so starting one never changes what the card shows.
                             // The no-art mark pulses only on an idle card, as the demo slot always did.
                             ExerciseDemoView(
                                 prescription: step.prescription,
                                 height: cardHeight,
-                                animatesGlyph: !(viewModel.isHolding || viewModel.currentStepAutoAdvances)
+                                animatesGlyph: !(viewModel.isHolding || viewModel.currentStepAutoAdvances),
+                                holdsPose: step.prescription.exercise.isHold,
+                                isPaused: viewModel.isUserPaused
                             )
                             .dynamicTypeSize(...Self.columnTypeCap)
                             .frame(width: layout.arrangement == .sideBySide ? layout.stageWidth : nil)
@@ -1869,7 +1871,9 @@ private struct RestView: View {
     @ViewBuilder
     private var nextUpPoses: some View {
         if let step = viewModel.currentStep {
-            ExerciseDemoView(prescription: step.prescription, height: posesHeight, animatesGlyph: false)
+            ExerciseDemoView(
+                prescription: step.prescription, height: posesHeight, animatesGlyph: false, isPaused: viewModel.isUserPaused
+            )
         }
     }
 

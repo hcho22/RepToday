@@ -16,7 +16,8 @@ name: CI
 #                   no usage-data secret is committed over the whole repository.
 #   coach (macos) - the Cloudflare Worker's offline proxy/runtime, native operator, capture and
 #                   recovery tests (the Worker is unchanged; since M4 the app no longer calls its Coach
-#                   route), plus the tests of the release tooling (archive, telemetry secret, inspectors).
+#                   route), plus the tests of the release tooling (archive, telemetry secret, inspectors)
+#                   and of the exercise clip importer, which needs a Mac's video encoder.
 #   sink  (ubuntu) - the root Convex project (telemetry sink, account data, the Coach): npm ci +
 #                   typecheck + vitest.
 #   waitlist (ubuntu) - the Waitlist contract file, anonymous-view checker, landing-page checks, Mac-side tooling
@@ -102,6 +103,8 @@ jobs:
         run: bash tools/test-rotate-production-telemetry-secret.sh
       - name: Test app bundle metadata validator
         run: python3 tools/test-app-bundle-metadata.py
+      - name: Test the exercise clip importer
+        run: python3 tools/test-import-exercise-clips.py
 
   # ---------------------------------------------------------------------------
   # Toolchain 1: Convex telemetry sink (repo root, TypeScript) - Linux.
@@ -261,6 +264,11 @@ jobs:
         run: |
           python3 tools/test-check-trainer-art.py
           python3 tools/check-trainer-art.py ios/RepToday/RepToday/Resources/Exercises.json ios/RepToday/RepToday/Resources/Assets.xcassets
+
+      - name: Check exercise clips
+        run: |
+          python3 tools/test-check-exercise-clips.py
+          python3 tools/check-exercise-clips.py ios/RepToday/RepToday/Resources/Exercises.json ios/RepToday/RepToday/Resources/ExerciseClips
 
       - name: Choose the iOS 18 simulator and fetch the Swift packages
         run: |

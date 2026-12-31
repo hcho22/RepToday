@@ -36,8 +36,14 @@ targets:
         # to Copy Bundle Resources, then re-add it in no build phase so it stays visible/referenced.
         excludes:
           - Resources/RepToday.storekit
+          - Resources/ExerciseClips
       - path: RepToday/Resources/RepToday.storekit
         buildPhase: none
+      # The Trainer's clips ship as one folder, so a clip dropped into it needs no project change
+      # (ADR-0039).
+      - path: RepToday/Resources/ExerciseClips
+        type: folder
+        buildPhase: resources
     # US-TP05: every build lists each served movement lacking a full Trainer start/end pose pair (and
     # any Trainer image set whose name maps to nothing) as Xcode warnings. Gaps never fail the build -
     # the player degrades per movement on its own - but an unreadable input does, so a broken check
@@ -51,6 +57,17 @@ targets:
           - $(SRCROOT)/../../tools/check-trainer-art.py
           - $(SRCROOT)/RepToday/Resources/Exercises.json
           - $(SRCROOT)/RepToday/Resources/Assets.xcassets
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
+      # Lists each served movement without a clip as a warning, and fails the build on a clip too big to
+      # ship (ADR-0039).
+      - name: Check exercise clips
+        script: |
+          /usr/bin/python3 "${SRCROOT}/../../tools/check-exercise-clips.py" "${SRCROOT}/RepToday/Resources/Exercises.json" "${SRCROOT}/RepToday/Resources/ExerciseClips"
+        inputFiles:
+          - $(SRCROOT)/../../tools/check-exercise-clips.py
+          - $(SRCROOT)/RepToday/Resources/Exercises.json
+          - $(SRCROOT)/RepToday/Resources/ExerciseClips
         basedOnDependencyAnalysis: false
         showEnvVars: false
     dependencies:
@@ -158,6 +175,11 @@ targets:
     platform: iOS
     sources:
       - path: RepTodayTests
+        excludes:
+          - Fixtures/ExerciseClips
+      - path: RepTodayTests/Fixtures/ExerciseClips
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: RepToday
     settings:

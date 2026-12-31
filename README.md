@@ -229,7 +229,7 @@ RepToday/
 │   ├── ViewModels/          # @Observable view models
 │   ├── Views/               # SwiftUI screens (Onboarding, Ready, ActiveSession, Progress, Paywall, Settings, plus RootView)
 │   ├── Utilities/           # AppState (routing and telemetry identity/consent), LegalLinks, and shared helpers
-│   └── Resources/           # Exercises.json, Assets.xcassets, RepToday.storekit (Trainer pose art under Assets.xcassets/Trainer - see docs/asset-attribution.md)
+│   └── Resources/           # Exercises.json, Assets.xcassets, RepToday.storekit (Trainer pose art under Assets.xcassets/Trainer, Trainer clips under ExerciseClips - see docs/asset-attribution.md)
 ├── ios/RepToday/RepTodayTests/     # The default suite (XCTestCase + @testable import), plus the shared seams every suite is expected to use instead of its own copy: EvidenceOutput, HostedSurface/AccessibilityTree, DefaultsSnapshot
 ├── ios/RepToday/RepTodayUITests/   # The out-of-process XCUITest bundle under its own scheme, for the few things only a real touch can exercise; HealthAccessPrompt is its shared helper
 ├── convex/                  # Account data sync (M3), the Coach agent and Premium entitlement (M4), and the anonymous-telemetry sink; no core-loop backend

@@ -1,0 +1,9 @@
+{
+  "holds" : {
+
+  },
+  "shownAs" : {
+    "mobility_cossack" : "squat_cossack",
+    "pull_bird_dog" : "core_bird_dog"
+  }
+}
