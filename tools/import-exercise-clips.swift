@@ -145,9 +145,12 @@ func cutOut(_ p: Picture) -> [UInt8] {
             middle = further
         }
         let ground = [Format.background.r, Format.background.g, Format.background.b]
-        let off = (0..<3).map { c in
-            abs(middle.reduce(Float(0)) { $0 + Float(p[$1 * 4 + c]) } / Float(middle.count) - ground[c])
-        }.max()!
+        var off: Float = 0
+        for c in 0..<3 {
+            var sum: Float = 0
+            for i in middle { sum += Float(p[i * 4 + c]) }
+            off = max(off, abs(sum / Float(middle.count) - ground[c]))
+        }
         return off <= (warmShare >= 0.96 || inside.count >= 130 ? 8 : 5)
     }
 
