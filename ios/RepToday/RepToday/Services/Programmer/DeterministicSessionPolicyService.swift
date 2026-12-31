@@ -124,22 +124,28 @@ final class DeterministicSessionPolicyService: SessionPolicyServiceProtocol {
         var next = leveled(current, for: trigger, recentLogs: recentLogs, library: library, level: user.profile.fitnessLevel)
 
         // 2. Fold Default Duration learning over only the newly-completed sessions, so the EWMA
-        //    never double-counts a session across re-programs.
-        let learnedDuration = DefaultDurationLearning.learned(
-            user.duration,
-            from: newlyCompletedLogs(recentLogs, since: current)
-        )
-        let durationChange = PolicyNote.DurationChange(
-            before: user.duration.defaultMinutes,
-            after: learnedDuration.defaultMinutes
-        )
+        //    never double-counts a session across re-programs. `user` was read when the app opened, so
+        //    the fold runs on the stored length and writes nothing else: an injury flag or another
+        //    phone's change saved since then stays.
+        //
+        //    This is saved before the policy (step 5). The policy's `updatedAt` is the dedup boundary
+        //    for `newlyCompletedLogs`, so it must only advance after the duration derived from those
+        //    sessions is durably saved. If the policy write then fails, the next re-program re-folds
+        //    those sessions (a minor, self-correcting EWMA smoothing artifact) rather than permanently
+        //    losing them to Default Duration learning.
+        let newLogs = newlyCompletedLogs(recentLogs, since: current)
+        let duration = try await userService.updateDuration(for: user.id) {
+            DefaultDurationLearning.learned($0, from: newLogs)
+        }
 
         // 3. Write the honest note from the real diff between the current and re-weighted policy,
         //    plus any learned-duration change - never from the trigger's intent.
         let note = PolicyNote.templated(
             policyBefore: current,
             policyAfter: next,
-            durationChange: durationChange
+            durationChange: duration.map {
+                PolicyNote.DurationChange(before: $0.before.defaultMinutes, after: $0.after.defaultMinutes)
+            }
         )
 
         // 4. Stamp provenance. The version increment marks this as the newest policy; the injected
@@ -149,16 +155,7 @@ final class DeterministicSessionPolicyService: SessionPolicyServiceProtocol {
         next.updatedAt = trigger.detectedAt
         next.note = note
 
-        // 5. Persist the learned duration onto the user aggregate first, then the policy. The
-        //    policy's `updatedAt` is the dedup boundary for `newlyCompletedLogs`, so it must only
-        //    advance after the duration derived from those sessions is durably saved. If the policy
-        //    write then fails, the next re-program re-folds those sessions (a minor, self-correcting
-        //    EWMA smoothing artifact) rather than permanently losing them to Default Duration learning.
-        if learnedDuration != user.duration {
-            var updated = user
-            updated.duration = learnedDuration
-            try await userService.save(updated)
-        }
+        // 5. Persist the policy.
         try await store.save(next, for: user.id)
         return next
     }

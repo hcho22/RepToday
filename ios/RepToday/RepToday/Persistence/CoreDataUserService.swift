@@ -87,6 +87,27 @@ final class CoreDataUserService: UserServiceProtocol, @unchecked Sendable {
         }
     }
 
+    func updateDuration(
+        for userId: String,
+        _ change: @escaping @Sendable (User.Duration) -> User.Duration
+    ) async throws -> (before: User.Duration, after: User.Duration)? {
+        try await context.perform {
+            let request = CDUser.fetchRequest()
+            request.predicate = NSPredicate(format: "id == %@", userId)
+            request.fetchLimit = 1
+            guard let record = try self.context.fetch(request).first else { return nil }
+
+            let before = try record.toUser().duration
+            let after = change(before)
+            guard after != before else { return (before, after) }
+
+            record.durationData = try PersistenceCoder.encoder.encode(after)
+            try CDSyncChange.markChanged(.profile, recordId: userId, in: self.context)
+            try self.context.save()
+            return (before, after)
+        }
+    }
+
     /// Account deletion only: it records nothing in the sync outbox, because deletion removes the
     /// account's server data itself (`AccountDeletionService`).
     func deleteCurrentUser() async throws {
