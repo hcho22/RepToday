@@ -1,6 +1,219 @@
 {
   "holds" : {
-
+    "core_bear_hold-female" : {
+      "from" : 28,
+      "to" : 122
+    },
+    "core_bear_hold-male" : {
+      "from" : 28,
+      "to" : 122
+    },
+    "core_forearm_plank-female" : {
+      "from" : 31,
+      "to" : 119
+    },
+    "core_forearm_plank-male" : {
+      "from" : 31,
+      "to" : 119
+    },
+    "core_hollow_hold-female" : {
+      "from" : 32,
+      "to" : 118
+    },
+    "core_hollow_hold-male" : {
+      "from" : 32,
+      "to" : 118
+    },
+    "core_l_sit-female" : {
+      "from" : 32,
+      "to" : 118
+    },
+    "core_l_sit-male" : {
+      "from" : 33,
+      "to" : 117
+    },
+    "core_one_leg_l_sit-female" : {
+      "from" : 33,
+      "to" : 117
+    },
+    "core_one_leg_l_sit-male" : {
+      "from" : 33,
+      "to" : 117
+    },
+    "core_side_plank-female" : {
+      "from" : 31,
+      "to" : 119
+    },
+    "core_side_plank-male" : {
+      "from" : 31,
+      "to" : 119
+    },
+    "core_tuck_l_sit-female" : {
+      "from" : 31,
+      "to" : 118
+    },
+    "core_tuck_l_sit-male" : {
+      "from" : 31,
+      "to" : 119
+    },
+    "mobility_9090_hip-female" : {
+      "from" : 31,
+      "to" : 116
+    },
+    "mobility_9090_hip-male" : {
+      "from" : 31,
+      "to" : 117
+    },
+    "mobility_butterfly-female" : {
+      "from" : 39,
+      "to" : 107
+    },
+    "mobility_butterfly-male" : {
+      "from" : 39,
+      "to" : 107
+    },
+    "mobility_childs_pose-female" : {
+      "from" : 32,
+      "to" : 116
+    },
+    "mobility_childs_pose-male" : {
+      "from" : 32,
+      "to" : 116
+    },
+    "mobility_cobra-female" : {
+      "from" : 46,
+      "to" : 104
+    },
+    "mobility_cobra-male" : {
+      "from" : 46,
+      "to" : 104
+    },
+    "mobility_deep_squat_hold-female" : {
+      "from" : 32,
+      "to" : 116
+    },
+    "mobility_deep_squat_hold-male" : {
+      "from" : 33,
+      "to" : 116
+    },
+    "mobility_down_dog-female" : {
+      "from" : 32,
+      "to" : 118
+    },
+    "mobility_down_dog-male" : {
+      "from" : 32,
+      "to" : 118
+    },
+    "mobility_figure_four-female" : {
+      "from" : 46,
+      "to" : 104
+    },
+    "mobility_figure_four-male" : {
+      "from" : 46,
+      "to" : 104
+    },
+    "mobility_forward_fold-female" : {
+      "stopAt" : 74
+    },
+    "mobility_forward_fold-male" : {
+      "stopAt" : 74
+    },
+    "mobility_frog-female" : {
+      "from" : 31,
+      "to" : 116
+    },
+    "mobility_frog-male" : {
+      "from" : 32,
+      "to" : 116
+    },
+    "mobility_kneeling_hip_flexor-female" : {
+      "from" : 31,
+      "to" : 119
+    },
+    "mobility_kneeling_hip_flexor-male" : {
+      "from" : 31,
+      "to" : 119
+    },
+    "mobility_lizard_lunge-female" : {
+      "from" : 40,
+      "to" : 106
+    },
+    "mobility_lizard_lunge-male" : {
+      "from" : 40,
+      "to" : 106
+    },
+    "mobility_pigeon-female" : {
+      "from" : 32,
+      "to" : 116
+    },
+    "mobility_pigeon-male" : {
+      "from" : 32,
+      "to" : 116
+    },
+    "mobility_puppy_pose-female" : {
+      "from" : 41,
+      "to" : 105
+    },
+    "mobility_puppy_pose-male" : {
+      "from" : 40,
+      "to" : 105
+    },
+    "mobility_standing_quad-female" : {
+      "from" : 28,
+      "to" : 123
+    },
+    "mobility_standing_quad-male" : {
+      "from" : 29,
+      "to" : 123
+    },
+    "mobility_supine_twist-female" : {
+      "from" : 45,
+      "to" : 105
+    },
+    "mobility_supine_twist-male" : {
+      "from" : 45,
+      "to" : 105
+    },
+    "mobility_thread_needle-female" : {
+      "from" : 58,
+      "to" : 89
+    },
+    "mobility_thread_needle-male" : {
+      "from" : 58,
+      "to" : 89
+    },
+    "mobility_wall_calf-female" : {
+      "from" : 30,
+      "to" : 120
+    },
+    "mobility_wall_calf-male" : {
+      "from" : 30,
+      "to" : 120
+    },
+    "mobility_wall_chest_opener-female" : {
+      "from" : 29,
+      "to" : 122
+    },
+    "mobility_wall_chest_opener-male" : {
+      "from" : 29,
+      "to" : 122
+    },
+    "pull_superman-female" : {
+      "from" : 32,
+      "to" : 116
+    },
+    "pull_superman-male" : {
+      "from" : 32,
+      "to" : 117
+    },
+    "squat_wall_sit-female" : {
+      "from" : 33,
+      "to" : 117
+    },
+    "squat_wall_sit-male" : {
+      "from" : 33,
+      "to" : 117
+    }
   },
   "shownAs" : {
     "mobility_cossack" : "squat_cossack",

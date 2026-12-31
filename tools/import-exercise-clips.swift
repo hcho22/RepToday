@@ -82,8 +82,8 @@ func marginIsClear(_ p: Picture) -> Bool {
 /// The picture with its flat background see-through, as premultiplied BGRA.
 ///
 /// Background is what connects to the frame's edge without crossing the Trainer's warm-white outline, plus
-/// closed gaps such as the one between an arm and the floor. A gap counts only when that outline runs around
-/// it, so dark clothing, which an ink line surrounds, is never cut out.
+/// closed gaps such as the one between an arm and the floor. The ink is as dark as the background, so a gap
+/// counts only when that outline runs all around it and its color is the background's (`isGap`).
 func cutOut(_ p: Picture) -> [UInt8] {
     let w = Format.width, h = Format.height
     var region = [Int32](repeating: 0, count: pixels) // 0 = not visited, -1 = part of the Trainer
@@ -107,28 +107,53 @@ func cutOut(_ p: Picture) -> [UInt8] {
             if y > 0, region[i - w] == 0 { region[i - w] = next; queue.append(i - w) }
             if y < h - 1, region[i + w] == 0 { region[i + w] = next; queue.append(i + w) }
         }
-        if touchesEdge || (queue.count >= 40 && isRimmedByOutline(queue)) {
+        if touchesEdge || (queue.count >= 40 && isGap(queue)) {
             for i in queue { isOut[i] = true }
         }
         next += 1
     }
 
-    /// Whether most of what lies three and four pixels outside the region is the bright outline.
-    func isRimmedByOutline(_ inside: [Int]) -> Bool {
-        var seen = Set(inside), edge = inside, rim = 0, bright = 0
+    /// Whether a closed dark region shows the background and not the Trainer's own ink. Three and four pixels
+    /// outside it lies the outline, which is warm white: a pupil has pure white around it, and the line of a
+    /// shoe has the outline on one side and a gray sole on the other. Compression washes some of the warmth out
+    /// of an outline that moves, never as much as half. In its middle the color is the background's: ink is
+    /// pure black for one Trainer and brown-black for the other. That color drifts too, so it may be further
+    /// off where the outline is complete or the region is larger than any line of ink inside an outline.
+    func isGap(_ inside: [Int]) -> Bool {
+        var seen = Set(inside), edge = inside, rim = 0, bright = 0, warm = 0
         for step in 1...4 {
             var grown: [Int] = []
             for i in edge {
-                let x = i % w, y = i / w
-                for n in [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]
-                where n >= 0 && seen.insert(n).inserted {
+                for n in neighbors(i) where seen.insert(n).inserted {
                     grown.append(n)
-                    if step >= 3 { rim += 1; if brightness(n) > 150 { bright += 1 } }
+                    guard step >= 3 else { continue }
+                    rim += 1
+                    if brightness(n) > 150 { bright += 1 }
+                    if brightness(n) > 170, Int(p[n * 4]) - Int(p[n * 4 + 2]) >= 6 { warm += 1 }
                 }
             }
             edge = grown
         }
-        return rim > 0 && Float(bright) / Float(rim) > 0.6
+        let brightShare = Float(bright) / Float(max(rim, 1)), warmShare = Float(warm) / Float(max(rim, 1))
+        guard warmShare >= 0.92 || (brightShare >= 0.93 && warmShare >= 0.65) else { return false }
+
+        // The pixels furthest from the region's edge, as long as a few are left to average.
+        var middle = Set(inside)
+        for _ in 1...3 {
+            let further = middle.filter { neighbors($0).allSatisfy(middle.contains) }
+            if further.count < 8 { break }
+            middle = further
+        }
+        let ground = [Format.background.r, Format.background.g, Format.background.b]
+        let off = (0..<3).map { c in
+            abs(middle.reduce(Float(0)) { $0 + Float(p[$1 * 4 + c]) } / Float(middle.count) - ground[c])
+        }.max()!
+        return off <= (warmShare >= 0.96 || inside.count >= 130 ? 8 : 5)
+    }
+
+    func neighbors(_ i: Int) -> [Int] {
+        let x = i % w, y = i / w
+        return [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1].filter { $0 >= 0 }
     }
 
     // The outline's outer pixels blend into the background: their brightness is how solid they are. Going

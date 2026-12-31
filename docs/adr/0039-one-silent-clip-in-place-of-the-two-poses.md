@@ -1,6 +1,6 @@
 # ADR-0039: One silent looping clip in place of the two Trainer poses
 
-- Status: Accepted (2026-12-31, with the change that implements the player); the clips themselves are added afterwards.
+- Status: Accepted (2026-12-31); the player came first and the 140 clips after it.
 - Date: 2026-12-31
 - Deciders: captain
 - Amends: [ADR-0008](0008-static-trainer-pose-art-replaces-lottie-demo.md) - its decision 4 left motion to a design of its own, and this is that design. Its two poses stay as what the card shows when no clip plays.
@@ -18,6 +18,8 @@ The card is not near-black: it is lit in the day's color, with a glow on the flo
 
 1. **The clip is shown whole, at the speed it was made**, over today's stage and floor glow.
    The importer makes its background see-through (HEVC with alpha), so the stage shows through and is not redrawn in the video.
+   The ink is as dark as the background, so a dark patch inside the Trainer is cut out only when the drawing's warm white outline runs all around it and its color is the background's.
+   Where the two cannot be told apart it stays: a dark spot is not seen on the dark stage, and a hole in an eye or a shoe is.
    The first frame stands in until the clip has a picture, and is hidden then, because it would show behind a see-through clip.
 2. **In a hold the Trainer stays in the pose.**
    The clip plays into the pose, then loops between two frames the importer found inside the still part.
@@ -46,7 +48,7 @@ Timers, tones, the voice, card sizes, the engine and saved workouts do not chang
 
 ## Consequences
 
-- With no clip in the folder the app looks as it did, so the player ships before the clips.
+- Every movement the app offers has a clip for both Trainers, and a movement added later shows the two poses until it has one.
 - 140 clips and their first frames add about 43 MB to the app.
 - A clip replaced later goes through the importer again, because its hold frames move with it.
 - VoiceOver reads one element, "<name>, trainer showing the movement".

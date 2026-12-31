@@ -19,12 +19,13 @@ The generation logs, prompts, manifests and verification files stay with the art
 ## Trainer clips (ADR-0039)
 
 The Trainer's movement clips for the exercise card and the rest overlay.
-None is in the app yet: `ios/RepToday/RepToday/Resources/ExerciseClips/` holds only `clips.json`, and a clip enters it through `tools/import-exercise-clips.swift`.
+`ios/RepToday/RepToday/Resources/ExerciseClips/` holds 140 clips and the first picture of each, for the 70 movements that have art of their own and both Trainers.
+A clip enters it only through `tools/import-exercise-clips.swift`.
 Four are committed for tests only, one of them as it was before the import.
 
 | File | Source | License | Cleared to ship |
 | --- | --- | --- | --- |
-| `Resources/ExerciseClips/<exercise id>-<male\|female>.mp4` and `.heic` (every Trainer clip, when added); `RepTodayTests/Fixtures/ExerciseClips/*` and `tools/fixtures/exercise-clips/*` (tests only) | Drawings animated in code by Claude (Anthropic) in December 2026 from the Trainer pose art above; no AI video generator, stock art, footage or sound. | The same as the Trainer pose art, which they are drawn from; ownership of the drawing work is covered by Anthropic's terms for generated output. | Yes (2026-12-31) |
+| `Resources/ExerciseClips/<exercise id>-<male\|female>.mp4` and `.heic` (all 140 Trainer clips); `RepTodayTests/Fixtures/ExerciseClips/*` and `tools/fixtures/exercise-clips/*` (tests only) | Drawings animated in code by Claude (Anthropic) in December 2026 from the Trainer pose art above; no AI video generator, stock art, footage or sound. | The same as the Trainer pose art, which they are drawn from; ownership of the drawing work is covered by Anthropic's terms for generated output. | Yes (2026-12-31) |
 
 ## Typefaces (visual direction)
 

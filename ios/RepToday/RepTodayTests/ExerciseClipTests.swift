@@ -6,7 +6,7 @@ import XCTest
 /// The Trainer's clips on the exercise card (ADR-0039): which clip a card plays, when it shows the two
 /// pictures instead, and how a clip loops, holds its pose, pauses and comes back.
 ///
-/// They run over three finished clips that `tools/import-exercise-clips.swift` made, in
+/// All but one run over three finished clips that `tools/import-exercise-clips.swift` made, in
 /// `Fixtures/ExerciseClips`: a movement (Bodyweight Squat, 126 frames), a hold that loops (Wall Sit, frames
 /// 33 to 117) and a hold that stops on one frame (Standing Forward Fold, frame 74).
 @MainActor
@@ -60,6 +60,26 @@ final class ExerciseClipTests: XCTestCase {
         let clips = ExerciseClipLibrary(folder: try folder(naming: ["core_bird_dog-male", "squat_cossack-male"]))
         XCTAssertEqual(clips.clip(exerciseId: "pull_bird_dog", trainer: .male, holdsPose: false)?.file.lastPathComponent, "core_bird_dog-male.mp4")
         XCTAssertEqual(clips.clip(exerciseId: "mobility_cossack", trainer: .male, holdsPose: false)?.file.lastPathComponent, "squat_cossack-male.mp4")
+    }
+
+    /// Every exercise the app offers plays a clip for both Trainers, on the rest screen and in its own set, and
+    /// each hold's stored frames fit the clip they belong to.
+    func testEveryExerciseTheAppOffersHasAClipForBothTrainers() async throws {
+        let offered = try await MockExerciseService().exercises()
+        XCTAssertFalse(offered.isEmpty)
+        for exercise in offered {
+            for trainer in Trainer.allCases {
+                let name = "\(exercise.id)-\(trainer.rawValue)"
+                guard let whole = ExerciseClipLibrary.bundled.clip(exerciseId: exercise.id, trainer: trainer, holdsPose: false),
+                      let set = ExerciseClipLibrary.bundled.clip(exerciseId: exercise.id, trainer: trainer, holdsPose: exercise.isHold),
+                      let read = await ExerciseClip.load(whole.file) else {
+                    XCTFail("\(name) plays no clip")
+                    continue
+                }
+                XCTAssertNotNil(UIImage(contentsOfFile: whole.poster.path), "\(name) has no first picture")
+                XCTAssertNotNil(ClipFeed(read, playback: set.playback), "\(name) cannot hold where clips.json says")
+            }
+        }
     }
 
     func testAClipWithoutItsFirstPictureIsNoClip() throws {

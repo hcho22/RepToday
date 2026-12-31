@@ -83,10 +83,10 @@ final class PushLegsCardEvidenceTests: XCTestCase {
         return predicate()
     }
 
-    private func host(_ workout: Workout, _ variant: Variant, sex: Sex = .female) {
+    private func host(_ workout: Workout, _ variant: Variant, sex: Sex = .female, clips: ExerciseClipLibrary = .bundled) {
         window = nil
         let (_, hosted) = HostedSurface.host(
-            ActiveSessionView(workout: workout, user: user(sex: sex)),
+            ActiveSessionView(workout: workout, user: user(sex: sex)).environment(\.exerciseClips, clips),
             size: variant.size, settleFor: 1.5, style: variant.style, emulatingSafeArea: variant.safeArea
         )
         window = hosted
@@ -131,9 +131,9 @@ final class PushLegsCardEvidenceTests: XCTestCase {
         }
     }
 
-    /// Each movement ADR-0020 added and kept shows the user's Trainer in start and end poses rather than the
-    /// card's icon, and no cue line of its own. The icon fallback itself is
-    /// `TrainerPoseEvidenceTests.testNoArtMovementKeepsTheGlyphFallback`.
+    /// Where no clip plays, as with Reduce Motion on, each movement ADR-0020 added and kept shows the user's
+    /// Trainer in start and end poses rather than the card's icon, and no cue line of its own. The icon
+    /// fallback itself is `TrainerPoseEvidenceTests.testNoArtMovementKeepsTheGlyphFallback`.
     func testNewMovementsShowTheTrainerPoses() async throws {
         let ids = ["push_wide", "push_one_leg", "push_spider", "push_explosive", "push_burpee", "squat_burpee"]
         for id in ids {
@@ -143,7 +143,7 @@ final class PushLegsCardEvidenceTests: XCTestCase {
             for sex in [Sex.female, .male] {
                 for variant in id == "push_wide" ? variants : [variants[0]] {
                     let label = "\(id) \(sex.rawValue) \(variant.suffix)"
-                    host(workout, variant, sex: sex)
+                    host(workout, variant, sex: sex, clips: ExerciseClipLibrary(folder: nil))
                     XCTAssertTrue(pump(until: { self.labels().contains("\(name), trainer showing start and end positions") }, timeout: 5),
                                   "\(label): \(labels())")
                     XCTAssertFalse(labels().contains("\(name) demonstration"), "\(label): the icon fallback is gone")
