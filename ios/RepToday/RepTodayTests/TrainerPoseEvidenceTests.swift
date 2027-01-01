@@ -6,7 +6,8 @@ import SwiftUI
 ///
 /// Every test hosts the **production** `ActiveSessionView` (or `SettingsView`) over real catalog
 /// movements and the real bundled art, at the default phone size (393x852 pt) and the small phone size
-/// (375x667 pt), in dark and light, and:
+/// (375x667 pt), in dark and light. The tests named for the poses run without the Trainer's clips, as the
+/// card is with Reduce Motion on; the others run with the app's own clips (ADR-0039). They:
 /// - asserts the US-TP09 pose labels and the timer labels on the live accessibility tree, and that no
 ///   element exists per individual pose image;
 /// - asserts the small-phone fit: the round tracker and the workout timer are above the controls, and on
@@ -19,6 +20,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
 
     private let story = "US-TP13"
     private var window: UIWindow?
+    private let noClips = ExerciseClipLibrary(folder: nil)
 
     private struct Variant {
         let size: CGSize
@@ -113,10 +115,10 @@ final class TrainerPoseEvidenceTests: XCTestCase {
         return predicate()
     }
 
-    private func host<V: View>(_ view: V, _ variant: Variant) {
+    private func host<V: View>(_ view: V, _ variant: Variant, clips: ExerciseClipLibrary = .bundled) {
         window = nil
         let (_, hosted) = HostedSurface.host(
-            view, size: variant.size, settleFor: 1.5, style: variant.style, emulatingSafeArea: variant.safeArea
+            view.environment(\.exerciseClips, clips), size: variant.size, settleFor: 1.5, style: variant.style, emulatingSafeArea: variant.safeArea
         )
         window = hosted
     }
@@ -206,7 +208,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
     func testRepWorkWindowShowsThePairAndTheTimer() throws {
         let session = workout([("Strength", .strength, [try prescription("hinge_glute_bridge", sets: 2), try prescription("push_wall", sets: 2)])])
         for variant in variants {
-            host(ActiveSessionView(workout: session, user: user(sex: .female)), variant)
+            host(ActiveSessionView(workout: session, user: user(sex: .female)), variant, clips: noClips)
             assertPoseLabel("Glute Bridge, trainer showing start and end positions", exerciseName: "Glute Bridge")
             XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix("Work window, ") } }, timeout: 5), "\(labels())")
             assertTimerAboveTheFold(prefix: "Work window, ", primary: "Done")
@@ -230,7 +232,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
             host(
                 ActiveSessionView(workout: session, user: user(sex: .female))
                     .environment(\.dynamicTypeSize, .accessibility5),
-                variant
+                variant, clips: noClips
             )
             assertPoseLabel(
                 "Long-Lever Single-Leg Bridge, trainer showing start and end positions",
@@ -254,7 +256,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
             ("Strength", .strength, [try prescription("push_wall")]),
         ])
         for variant in variants {
-            host(ActiveSessionView(workout: session, user: user(sex: .male)), variant)
+            host(ActiveSessionView(workout: session, user: user(sex: .male)), variant, clips: noClips)
             assertPoseLabel("Deep Squat Hold, trainer showing start and end positions", exerciseName: "Deep Squat Hold")
             XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix("Hold, ") } }, timeout: 5), "\(labels())")
             assertTimerAboveTheFold(prefix: "Hold, ", primary: "Stop hold")
@@ -268,7 +270,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
     func testIdleTrainingHoldShowsThePosesAndNoCountdown() throws {
         let session = workout([("Strength", .strength, [try prescription("core_forearm_plank", sets: 2)])])
         for variant in variants {
-            host(ActiveSessionView(workout: session, user: user(sex: .female)), variant)
+            host(ActiveSessionView(workout: session, user: user(sex: .female)), variant, clips: noClips)
             assertPoseLabel("Forearm Plank, trainer showing start and end positions", exerciseName: "Forearm Plank")
             XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix("Hold, ") } }, timeout: 5), "the hold starts on its own: \(labels())")
             XCTAssertNil(element { $0.hasPrefix("Start hold") }, "no Start-hold tap is needed")
@@ -295,7 +297,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
             ("Strength", .strength, [try prescription("push_wall")]),
         ])
         for variant in variants {
-            host(ActiveSessionView(workout: session, user: user(sex: .male)), variant)
+            host(ActiveSessionView(workout: session, user: user(sex: .male)), variant, clips: noClips)
             assertPoseLabel("Cat-Cow Flow, trainer showing start and end positions", exerciseName: "Cat-Cow Flow")
             XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix("Work window, ") } }, timeout: 5), "a rep stretch counts down on its own: \(labels())")
             assertTimerAboveTheFold(prefix: "Work window, ", primary: "Done")
@@ -303,8 +305,8 @@ final class TrainerPoseEvidenceTests: XCTestCase {
         }
     }
 
-    /// After an in-session swap the card shows the substitute's poses, with no extra surface.
-    func testSwapShowsTheSubstitutesPoses() throws {
+    /// After an in-session swap the card shows the substitute's clip, with no extra surface.
+    func testSwapShowsTheSubstitute() throws {
         let session = workout([("Strength", .strength, [try prescription("push_standard", sets: 2), try prescription("squat_bodyweight", sets: 2)])])
         host(
             ActiveSessionView(
@@ -314,15 +316,15 @@ final class TrainerPoseEvidenceTests: XCTestCase {
             ),
             variants[0]
         )
-        assertPoseLabel("Standard Push-Up, trainer showing start and end positions", exerciseName: "Standard Push-Up")
+        assertPoseLabel("Standard Push-Up, trainer showing the movement", exerciseName: "Standard Push-Up")
         activate("Swap this exercise")
         XCTAssertTrue(
             pump(until: {
-                self.labels().contains { $0.hasSuffix(", trainer showing start and end positions") && !$0.hasPrefix("Standard Push-Up") }
+                self.labels().contains { $0.hasSuffix(", trainer showing the movement") && !$0.hasPrefix("Standard Push-Up") }
             }, timeout: 10), // the swap runs the real engine off the main actor
-            "the card must show the substitute's poses after a swap; tree reads \(labels())"
+            "the card must show the substitute after a swap; tree reads \(labels())"
         )
-        XCTAssertFalse(labels().contains("Standard Push-Up, trainer showing start and end positions"))
+        XCTAssertFalse(labels().contains("Standard Push-Up, trainer showing the movement"))
         // The substitute gets a live countdown again (a fast swap once left it frozen at full).
         XCTAssertTrue(pump(until: { self.labels().contains("Pause session") }, timeout: 5),
                       "the work window must restart for the substitute; tree reads \(labels())")
@@ -345,7 +347,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
         for movement in movements {
             for sex in [Sex.male, .female] {
                 for variant in variants where !variant.isSmall {
-                    host(ActiveSessionView(workout: movement.session, user: user(sex: sex)), variant)
+                    host(ActiveSessionView(workout: movement.session, user: user(sex: sex)), variant, clips: noClips)
                     assertPoseLabel("\(movement.name), trainer showing start and end positions", exerciseName: movement.name)
                     try capture("05-pair-\(movement.id)-\(sex.rawValue)", variant)
                 }
@@ -366,7 +368,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
             let session = workout([("Strength", .strength, [try prescription(movement.id, sets: 4)])])
             for sex in [Sex.male, .female] {
                 for variant in variants {
-                    host(ActiveSessionView(workout: session, user: user(sex: sex)), variant)
+                    host(ActiveSessionView(workout: session, user: user(sex: sex)), variant, clips: noClips)
                     assertPoseLabel("\(movement.name), trainer showing start and end positions", exerciseName: movement.name)
                     try capture("05-pair-\(movement.id)-\(sex.rawValue)", variant)
                 }
@@ -413,13 +415,13 @@ final class TrainerPoseEvidenceTests: XCTestCase {
     }
 
     private func foldStates() throws -> [FoldState] {
-        let pair = ", trainer showing start and end positions"
+        let clip = ", trainer showing the movement"
         return [
             // A long name wraps above its target - the tallest rep headline.
             FoldState(
                 name: "rep-work-window-wrapped-name",
                 session: workout([("Strength", .strength, [try prescription("hinge_long_lever_bridge", sets: 4)])]),
-                posesLabel: "Long-Lever Single-Leg Bridge\(pair)",
+                posesLabel: "Long-Lever Single-Leg Bridge\(clip)",
                 ready: { $0.hasPrefix("Work window, ") }
             ),
             // An auto-started per-side bookend hold adds "Side 1 of 2" under the set label.
@@ -429,14 +431,14 @@ final class TrainerPoseEvidenceTests: XCTestCase {
                     ("Warm-up", .warmup, [try prescription("mobility_kneeling_hip_flexor")]),
                     ("Strength", .strength, [try prescription("push_wall")]),
                 ]),
-                posesLabel: "Kneeling Hip-Flexor Stretch\(pair)",
+                posesLabel: "Kneeling Hip-Flexor Stretch\(clip)",
                 ready: { $0.hasPrefix("Hold, ") }
             ),
             // A per-side training hold, running on its own (ADR-0010) with its timer and side line.
             FoldState(
                 name: "running-per-side-training-hold",
                 session: workout([("Strength", .strength, [try prescription("core_side_plank", sets: 4)])]),
-                posesLabel: "Side Plank\(pair)",
+                posesLabel: "Side Plank\(clip)",
                 ready: { $0.hasPrefix("Hold, ") }
             ),
             FoldState(
@@ -445,13 +447,13 @@ final class TrainerPoseEvidenceTests: XCTestCase {
                     ("Warm-up", .warmup, [try prescription("mobility_cat_cow")]),
                     ("Strength", .strength, [try prescription("push_wall")]),
                 ]),
-                posesLabel: "Cat-Cow Flow\(pair)",
+                posesLabel: "Cat-Cow Flow\(clip)",
                 ready: { $0.hasPrefix("Work window, ") }
             ),
             FoldState(
-                name: "wall-scapular-pull-pair",
+                name: "wall-scapular-pull",
                 session: workout([("Strength", .strength, [try prescription("pull_wall_scapular_pull", sets: 4)])]),
-                posesLabel: "Wall Scapular Pull\(pair)",
+                posesLabel: "Wall Scapular Pull\(clip)",
                 ready: { $0.hasPrefix("Work window, ") }
             ),
             FoldState(
@@ -546,8 +548,9 @@ final class TrainerPoseEvidenceTests: XCTestCase {
 
     // MARK: - Rest overlay (US-TP08)
 
-    /// The transition beat and the between-round rest show the upcoming movement's poses, and fit.
-    func testRestOverlayShowsTheNextMovementsPosesAndFits() throws {
+    /// The transition beat and the between-round rest show the upcoming movement, and fit: Bodyweight Squat in
+    /// its clip, and the retired Wall Push-Up, which has none, in its poses.
+    func testRestOverlayShowsTheNextMovementAndFits() throws {
         let session = workout([("Strength", .strength, [try prescription("push_wall", sets: 2), try prescription("squat_bodyweight", sets: 2)])])
         for variant in variants {
             host(ActiveSessionView(workout: session, user: user(sex: .female)), variant)
@@ -556,9 +559,9 @@ final class TrainerPoseEvidenceTests: XCTestCase {
             // Station 1 done -> the between-station transition beat, previewing station 2.
             activate("Done")
             XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix("Next: Bodyweight Squat") } }, timeout: 5), "\(labels())")
-            assertPoseLabel("Bodyweight Squat, trainer showing start and end positions", exerciseName: "Bodyweight Squat")
+            assertPoseLabel("Bodyweight Squat, trainer showing the movement", exerciseName: "Bodyweight Squat")
             assertRestFits(heading: "Rest", nextUpPrefix: "Next: Bodyweight Squat",
-                           posesLabel: "Bodyweight Squat, trainer showing start and end positions", variant)
+                           posesLabel: "Bodyweight Squat, trainer showing the movement", variant)
             try capture("07-transition-beat", variant)
 
             // Station 2 done -> the between-round rest, previewing round 2's first movement.
@@ -573,7 +576,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
         }
     }
 
-    /// The per-side switch-sides beat shows the same stretch's poses (decision 11), and fits.
+    /// The per-side switch-sides beat shows the same stretch (decision 11), and fits.
     func testSwitchSidesBeatShowsTheSameStretch() throws {
         let session = workout([
             ("Warm-up", .warmup, [try prescription("mobility_kneeling_hip_flexor", seconds: 2)]),
@@ -582,7 +585,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
         for variant in variants {
             host(ActiveSessionView(workout: session, user: user(sex: .male)), variant)
             XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix("Same stretch") } }, timeout: 10), "\(labels())")
-            let label = "Kneeling Hip-Flexor Stretch, trainer showing start and end positions"
+            let label = "Kneeling Hip-Flexor Stretch, trainer showing the movement"
             assertPoseLabel(label, exerciseName: "Kneeling Hip-Flexor Stretch")
             assertRestFits(heading: "Switch sides", nextUpPrefix: "Same stretch", posesLabel: label, variant)
             try capture("09-switch-sides-beat", variant)
@@ -623,7 +626,7 @@ final class TrainerPoseEvidenceTests: XCTestCase {
 
             activate("Female Trainer")
             XCTAssertTrue(
-                pump(until: { self.labels().contains("Glute Bridge, trainer showing start and end positions") }, timeout: 5),
+                pump(until: { self.labels().contains("Glute Bridge, trainer showing the movement") }, timeout: 5),
                 "the chosen Trainer's art shows at once: \(labels())"
             )
             XCTAssertTrue(pump(until: { self.labels().contains { $0.hasPrefix("Your session drives itself") } }, timeout: 5),

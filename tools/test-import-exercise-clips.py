@@ -2,11 +2,12 @@
 """Tests for the exercise clip importer (`import-exercise-clips.swift`), over one finished clip. Needs a Mac.
 
 Intent: ADR-0039 - a clip outside the accepted format never reaches the app, and one inside it arrives
-see-through, small enough and with the frames its hold loops over.
+see-through without losing any of the drawing, small enough and with the frames its hold loops over.
 """
 import json
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -70,6 +71,25 @@ class ImporterTests(unittest.TestCase):
         self.assertIn('pixelWidth: 1280', poster)
         hold = json.loads((self.app / 'clips.json').read_text())['holds'][CLIP]
         self.assertEqual(hold, {'from': 33, 'to': 117})
+
+    def test_a_gap_between_the_legs_is_cut_out_and_the_ink_of_the_shoe_stays(self):
+        """The two are equally dark and both lie inside the Trainer's outline."""
+        self.add()
+        result = self.run_importer()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        bitmap = self.source / 'poster.bmp'
+        subprocess.run(['sips', '-s', 'format', 'bmp', str(self.app / f'{CLIP}.heic'), '--out', str(bitmap)],
+                       stdout=subprocess.DEVNULL, check=True)
+        data = bitmap.read_bytes()
+        start, (width, height, _, bits) = struct.unpack('<I', data[10:14])[0], struct.unpack('<iiHH', data[18:30])
+        self.assertEqual((width, height, bits), (1280, -720, 32), 'the poster is not read the way this test reads it')
+        for what, (x, y), alpha in (
+            ('between the calves', (699, 543), 0),
+            ('the line over the sole', (726, 600), 255),
+            ('the line under the sole', (703, 622), 255),
+        ):
+            with self.subTest(what):
+                self.assertAlmostEqual(data[start + (y * width + x) * 4 + 3], alpha, delta=15)
 
     def test_a_clip_tagged_hev1_is_refused(self):
         self.add(change=lambda clip: clip.replace(b'hvc1', b'hev1'))
